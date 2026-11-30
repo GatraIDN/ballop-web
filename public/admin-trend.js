@@ -29,14 +29,13 @@
         if (partial) est.push({ m: ym, v: end });
         est.push({ m: shift(ym, 1), v: end * GROWTH });
       }
-      const closed = partial ? pts.slice(0, -1) : pts;
       // TikTok: GMV Max only, reach and video view campaigns have no sales to compare with
       const rows = ads.filter((a) => a.channel === ch && months.includes((a.date || '').slice(0, 7)) && (ch !== 'tiktok' || /GMV Max/i.test(a.campaign || '')));
       const adSum = (r) => {
         const seen = r.filter((a) => a.impressions > 0), clicks = sum(seen, 'clicks'), imp = sum(seen, 'impressions'), spend = sum(r, 'spend'), gmv = sum(r, 'revenue'), n = sum(r, 'orders');
         return { spend, gmv, n, roas: spend ? gmv / spend : null, ctr: imp ? clicks / imp : null, cpc: clicks ? sum(seen, 'spend') / clicks : null };
       };
-      return { ch, pts, est, total: sum(mine, 'net'), n: count(mine), first: closed[0], last: closed[closed.length - 1],
+      return { ch, pts, est, total: sum(mine, 'net'), n: count(mine),
         now: { v: pts[pts.length - 1].v, n: count(mine.filter((o) => o.date.startsWith(ym))), prev: pts.length > 1 ? pts[pts.length - 2].v : null }, ads: ((r) => (r.length ? adSum(r) : null))(rows.filter((a) => a.date.startsWith(ym))) };
     });
     return { ym, months, partial, guess, lastDay, short: cur && lastDay < full, list, now: list.reduce((a, x) => a + x.now.v, 0) };
@@ -47,7 +46,7 @@
       op: { shopee: 'Iklan Produk, Iklan Toko, Banner, dan Meta CPAS', tiktok: 'Product & LIVE GMV Max, affiliate, dan LIVE harian', tokopedia: 'Produk terhubung dengan TikTok Shop; pembeli datang dari GMV Max dan konten TikTok' },
       note: 'Angka grafik = penjualan bersih dalam juta rupiah (jt): tanpa pesanan batal dan retur, sebelum potongan marketplace.', ads: 'Penjualan dari iklan = data dashboard iklan, bisa termasuk pesanan yang kemudian batal. CTR dan CPC hanya dari iklan yang punya data tayangan. TikTok hanya GMV Max.',
       est: (p, d) => `Garis putus-putus (*) = perkiraan${p ? `: bulan ini dihitung dari rata-rata harian sampai tanggal ${d},` : ':'} bulan depan +10%. Perkiraan tidak masuk total.`, early: (d) => `Bulan ini baru sampai tanggal ${d}.` },
-    en: { mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], orders: 'orders', spend: 'Ads spending', gmv: 'Sales from ads', roas: 'Ads ROAS', adn: 'Orders from ads', cnt: 'Orders', avg: 'Average order value', net: 'Net sales', vs: 'Compared with', only: 'Numbers for', budget: 'Ads budget', shared: 'Shared with GMV Max', share: 'Share of online sales', none: 'No data yet', via: 'via TikTok Shop', ops: 'Activities',
+    en: { mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], orders: 'orders', spend: 'Ads spending', gmv: 'Sales from ads', roas: 'Ads ROAS', adn: 'Orders from ads', cnt: 'Orders', avg: 'Average order value', net: 'Net sales', vs: 'vs', only: 'Numbers for', budget: 'Ads budget', shared: 'Shared with GMV Max', share: 'Share of online sales', none: 'No data yet', via: 'via TikTok Shop', ops: 'Activities',
       op: { shopee: 'Product Ads, Shop Ads, Banner and Meta CPAS', tiktok: 'Product & LIVE GMV Max, affiliates and daily LIVE', tokopedia: 'Products are linked with TikTok Shop; buyers come from GMV Max and TikTok content' },
       note: 'Chart numbers = net sales in million rupiah (jt): without cancelled and returned orders, before marketplace fees.', ads: 'Sales from ads come from the ads dashboards and may include orders cancelled later. CTR and CPC only use ads with impression data. TikTok is GMV Max only.',
       est: (p, d) => `Dashed line (*) = estimate${p ? `: this month uses the daily average up to day ${d},` : ':'} next month +10%. Estimates are not in the totals.`, early: (d) => `This month only has data up to day ${d}.` },
@@ -77,18 +76,19 @@
     const t = TXT[lang], mon = (m) => t.mon[Number(m.slice(5)) - 1], span = (a, b) => (a === b ? mon(a) : `${mon(a)}–${mon(b)}`);
     const num = (v) => Math.round(v).toLocaleString(lang === 'en' ? 'en-US' : 'id-ID');
     const card = (c) => {
-      const grow = c.first && c.last && c.first !== c.last && c.first.v > 0 ? c.last.v / c.first.v : null;
-      const trend = grow === null ? '' : grow > 10 ? ` · ${jt(c.first.v)}jt → ${jt(c.last.v)}jt` : ` · ${span(c.first.m, c.last.m)} ${grow >= 1 ? '+' : '−'}${Math.abs(Math.round((grow - 1) * 100))}%`;
+      // a running month is not compared with a whole month
+      const prevM = M.months[M.months.length - 2], diff = c.now.prev && !M.partial ? `${c.now.v >= c.now.prev ? '+' : '−'}${Math.abs(Math.round((c.now.v / c.now.prev - 1) * 100))}%` : '';
+      const trend = diff ? ` · ${diff} ${t.vs.toLowerCase()} ${mon(prevM)}` : '';
       const a = c.ads, max = c.ch === 'tiktok' ? 'GMV Max · ' : '';
       const rows = c.ch === 'tokopedia' ? [
-        [t.net, rpJt(c.now.v)], [t.cnt, num(c.now.n)], [t.avg, c.now.n ? `Rp ${(c.now.v / c.now.n / 1e6).toFixed(2)}jt` : '–'],
-        [`${t.vs} ${M.months.length > 1 ? mon(M.months[M.months.length - 2]) : '–'}`, c.now.prev ? `${c.now.v >= c.now.prev ? '+' : '−'}${Math.abs(Math.round((c.now.v / c.now.prev - 1) * 100))}%` : '–'],
+        [t.cnt, num(c.now.n)], [t.avg, c.now.n ? `Rp ${(c.now.v / c.now.n / 1e6).toFixed(2)}jt` : '–'],
+        [prevM ? `${t.net} ${mon(prevM)}` : t.net, c.now.prev === null ? '–' : rpJt(c.now.prev)],
         [t.budget, t.shared], [t.share, M.now ? `${Math.round((c.now.v / M.now) * 100)}%` : '–'],
       ] : a ? [
         [`${max}${t.spend}`, rpJt(a.spend)], [`${max}${t.gmv}`, rpJt(a.gmv)], [t.roas, x(a.roas)],
         ['CTR', a.ctr === null ? '–' : `${(a.ctr * 100).toFixed(2)}%`], ['CPC', a.cpc === null ? '–' : `Rp ${num(a.cpc)}`], [t.adn, num(a.n)],
       ] : [[t.spend, t.none]];
-      return `<section class="ct-card ${solid}"><h3>${NAME[c.ch]}</h3><b class="ct-total">${rpJt(c.total)}</b><p class="ct-sub">${num(c.n)} ${t.orders}${c.ch === 'tokopedia' ? ` · ${t.via}` : trend}</p>
+      return `<section class="ct-card ${solid}"><h3>${NAME[c.ch]}</h3><b class="ct-total">${rpJt(c.now.v)}</b><p class="ct-sub">${mon(M.ym)} ${M.ym.slice(0, 4)} · ${num(c.now.n)} ${t.orders}${trend}</p>
         ${chart(c, t, lang === 'en')}<p class="ct-only">${t.only} ${mon(M.ym)} ${M.ym.slice(0, 4)}</p><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="ct-op">${t.ops}: ${t.op[c.ch]}</p></section>`;
     };
     return `<div class="ct-grid">${M.list.map(card).join('')}</div><p class="ct-note">${t.note} ${t.ads} ${M.guess ? t.est(M.partial, M.lastDay) : ''} ${M.short && !(M.guess && M.partial) ? t.early(M.lastDay) : ''}</p>`;
