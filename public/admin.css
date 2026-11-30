@@ -1099,3 +1099,13 @@ table.data tr.tot td { font-weight: 800; border-top: 2px solid var(--ink); }
 .ads-days tr.ad-day.on td { background: color-mix(in srgb, #e8552b 8%, transparent); }
 .ads-days tr.ad-sub td { font-size: 12.5px; color: var(--ink-2); background: color-mix(in srgb, var(--line) 18%, transparent); }
 .ads-days td:first-child { color: var(--muted); }
+
+/* Sales summary: GMV − fee = revenue */
+.sl-sec { margin-bottom: 14px; border-top: 4px solid var(--sl); }
+.sl-row { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+.sl-row .k-value { font-size: clamp(18px, 2vw, 26px); }
+.sl-row .neg .k-value { color: var(--danger); }
+.sl-row .hero { background: var(--ink); color: #fff; }
+.sl-row .hero .k-label, .sl-row .hero .k-sub { color: rgba(255,255,255,.7); }
+.sl-op { align-self: center; font-size: 24px; font-weight: 800; color: var(--muted); text-align: center; }
+@media (max-width: 760px) { .sl-row { grid-template-columns: 1fr; gap: 4px; } }
