@@ -175,7 +175,7 @@
     const of = (k) => list.find((p) => p.key === k)?.r;
     const sales = of('sales'), ads = of('ads'), stock = of('stock');
     const tiles = [R.tile('Daily task', `${R.num(s.done)} done`, 'tasks completed', true),
-      ...(sales ? [R.tile('Income + carry over', R.rp(sales.key.income), sales.period), R.tile('GMV', R.rp(sales.key.gmv), `${R.num(sales.key.orders)} orders`)] : []),
+      ...(sales ? [R.tile('Income + carry over', R.rp(sales.key.income), sales.period), R.tile('GMV', R.rp(sales.key.gmv), `${R.num(sales.key.orders)} orders, cancelled excluded`)] : []),
       ...(ads ? [R.tile('Ads spending', R.rp(ads.key.spend), ads.period), R.tile('ROAS', ads.key.roas, 'sales from ads ÷ spending')] : []),
       ...(stock ? [R.tile('Good stock', `${R.num(stock.key.good)} pcs`, `${stock.period} · ${R.num(stock.key.damaged)} damaged`)] : [])];
     const body = `

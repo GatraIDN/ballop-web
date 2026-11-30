@@ -298,14 +298,6 @@
     ['Content & social', 'Threads / X post target', 'postTarget', 'in', 'posts', '2–3 creators, 60 posts per month'],
     ['Content & social', 'Threads / X posts', 'post', 'in', 'posts', ''],
     ['Content & social', 'Threads / X engagement', 'engage', 'in', 'actions', ''],
-    ['Live team', 'Live hours target', 'liveTarget', 'in', 'hours', '240 hours per month (8 per day)'],
-    ['Live team', 'Live hours', 'liveHours', 'in', 'hours', ''],
-    ['Live team', 'Live hours achievement', ratio('liveHours', 'liveTarget'), 'au', '%', ''],
-    ['Live team', 'Live sales (GMV)', 'liveGmv', 'in', 'IDR', 'Live dashboard'],
-    ['Live team', 'Target live sales (GMV)', 'liveGmvTarget', 'in', 'IDR', ''],
-    ['Live team', 'Sales per live hour', ratio('liveGmv', 'liveHours'), 'au', 'IDR', 'Target: Rp 300,000 in Sep to Rp 1,200,000 in Feb'],
-    ['Live team', 'LIVE Ads spending', 'liveAds', 'in', 'IDR', ''],
-    ['Live team', 'New followers from live', 'followers', 'in', 'people', ''],
   ];
   let kpi = null; // unsaved planner: { rows, rev }
   const kpiRows = () => [...(kpi ? kpi.rows : rows('cc_kpi'))].sort((a, b) => a.month.localeCompare(b.month));
@@ -328,10 +320,10 @@
     const rpj = (v) => jt(v), V = (k, d = 1) => past.map((x) => (x[k] === null || x[k] === undefined ? null : x[k] / d));
     const period = monY(cur);
     return [
-      { key: 'summary', title: 'Content & Live Summary', about: 'Main results of the month and the monthly trend', period, color: '#1f3864', tables: [], body: `
-        <div class="dv-k">${K('Videos uploaded', val('video'), ach('video', 'videoTarget'), 'r')}${K('Sales from videos', val('gmv', rpj), ach('gmv', 'gmvTarget'))}${K('Live hours', val('liveHours'), ach('liveHours', 'liveTarget'))}${K('Live sales', val('liveGmv', rpj), ach('liveGmv', 'liveGmvTarget'), 'dark')}</div>
+      { key: 'summary', title: 'Content Summary', about: 'Main results of the month and the monthly trend', period, color: '#1f3864', tables: [], body: `
+        <div class="dv-k">${K('Videos uploaded', val('video'), ach('video', 'videoTarget'), 'r')}${K('Sales from videos', val('gmv', rpj), ach('gmv', 'gmvTarget'))}${K('Boosted videos', val('boost'), 'top 10%, with GMV Max')}${K('Threads / X posts', val('post'), ach('post', 'postTarget'), 'dark')}</div>
         ${past.length ? `<div class="dv-g c2"><div class="dv-c"><h3>Videos per month</h3>${Bars(lab, [['Target', '#a5a8ae', V('videoTarget')], ['Uploaded', '#c8102e', V('video')]])}</div><div class="dv-c"><h3>Sales from videos (jt)</h3>${Bars(lab, [['Target', '#a5a8ae', V('gmvTarget', 1e6)], ['Actual', '#1f3864', V('gmv', 1e6)]], (v) => n(v, 1))}</div>
-        <div class="dv-c"><h3>Live hours per month</h3>${Bars(lab, [['Target', '#a5a8ae', V('liveTarget')], ['Actual', '#c8102e', V('liveHours')]])}</div><div class="dv-c"><h3>Live sales (jt)</h3>${Bars(lab, [['Target', '#a5a8ae', V('liveGmvTarget', 1e6)], ['Actual', '#1f3864', V('liveGmv', 1e6)]], (v) => n(v, 1))}</div></div>` : ''}<p class="dv-src">A missing bar or – means the data is not filled in yet. 1 jt = 1 million rupiah.</p>` },
+        <div class="dv-c"><h3>Boosted videos per month</h3>${Bars(lab, [['Boosted', '#1f3864', V('boost')]])}</div><div class="dv-c"><h3>Threads / X posts per month</h3>${Bars(lab, [['Target', '#a5a8ae', V('postTarget')], ['Posted', '#c8102e', V('post')]])}</div></div>` : ''}<p class="dv-src">A missing bar or – means the data is not filled in yet. 1 jt = 1 million rupiah.</p>` },
       { key: 'kpi', title: 'Monthly KPI', about: 'Targets, results and achievement', period, color: '#c8102e', tables: ['cc_kpi'], planner: true, body: all.length ? planner(all, cur, edit) : '<p class="dv-src">No data yet.</p>' },
     ];
   }
@@ -464,7 +456,7 @@
         const l = kpiRows().pop(), d = l ? new Date(Number(l.month.slice(0, 4)), Number(l.month.slice(5)), 1) : new Date(`${to.slice(0, 7)}-01T00:00`);
         const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         // targets that stay the same every month are copied, results and sales targets stay empty
-        kpi.rows.push({ ...Object.fromEntries(T.cc_kpi.fields.map((f) => [f.key, null])), month: m, videoTarget: l?.videoTarget ?? null, postTarget: l?.postTarget ?? null, liveTarget: l?.liveTarget ?? null });
+        kpi.rows.push({ ...Object.fromEntries(T.cc_kpi.fields.map((f) => [f.key, null])), month: m, videoTarget: l?.videoTarget ?? null, postTarget: l?.postTarget ?? null });
         again();
       });
       $('[data-kundo]', host)?.addEventListener('click', () => { kpi = null; again(); });

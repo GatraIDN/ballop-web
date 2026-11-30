@@ -83,15 +83,16 @@
   .sign div { text-align: center; min-width: 150px; font-size: 9.5px; color: #5c616b; }
   .sign div i { display: block; height: 46px; border-bottom: 1px solid #15171c; margin-bottom: 4px; }
   a { color: #0b6f96; }
-  .ct-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ct-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .ct-card { padding: 11px 12px; background: #f3f3f4; border-radius: 9px; min-width: 0; display: flex; flex-direction: column; }
   .ct-card h3 { margin: 0; font-size: 12.5px; } .ct-total { font-size: 18px; font-weight: 900; letter-spacing: -.02em; color: #c8102e; }
   .ct-sub { margin: 1px 0 4px; font-size: 8.5px; color: #5c616b; } .ct-card svg { width: 100%; display: block; }
   .ct-line { fill: none; stroke: #15171c; stroke-width: 2.6; } .ct-dash { fill: none; stroke: #a5a7ac; stroke-width: 2.6; stroke-dasharray: 8 6; }
   .ct-dot { fill: #15171c; } .ct-sq { fill: #a5a7ac; } .ct-axis { stroke: #a5a7ac; }
-  .ct-card text { font: 600 12.5px Inter, sans-serif; fill: #15171c; } .ct-card text.ct-e { fill: #c8102e; font-weight: 800; } .ct-card text.ct-m { fill: #5c616b; font-weight: 500; }
+  .ct-card text { font: 600 15px Inter, sans-serif; fill: #15171c; } .ct-card text.ct-e { fill: #c8102e; font-weight: 800; } .ct-card text.ct-m { fill: #5c616b; font-weight: 500; }
   .ct-only { margin: 6px 0 0; font-size: 8.5px; font-weight: 800; color: #c8102e; }
   .ct-card dl { margin: 2px 0 0; } .ct-card dl div { display: flex; justify-content: space-between; gap: 6px; padding: 2.5px 0; font-size: 8.5px; }
+  .ct-card dl .sum { border-top: 1px solid #15171c; } .ct-card dl .sum dt, .ct-card dl .sum dd { color: #c8102e; font-weight: 800; }
   .ct-card dt { color: #5c616b; } .ct-card dd { margin: 0; font-weight: 800; text-align: right; }
   .ct-op { margin: 6px 0 0; font-size: 8.5px; font-weight: 700; } .ct-note { margin: 6px 0 0; font-size: 8px; color: #6b7079; }
   .access { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 11px; background: #15171c; color: #fff; break-inside: avoid; }

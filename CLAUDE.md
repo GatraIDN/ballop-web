@@ -220,12 +220,12 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan masuk Platform Fee. Penyesuaian (iklan dari saldo, refund setelah cair) tidak masuk Ringkasan/Sales; dijelaskan di Income data per channel.
 - Carry over = order bulan sebelumnya yang cair bulan ini. Carry out = order bulan ini yang belum cair di akhir bulan (GMV, sebelum fee).
 - Ringkasan per bulan: grafik income per hari cair + 9 kartu v3 + tabel Sales / Carry Over / Carry Out / GMV. Jangan tambahkan lagi kartu order/iklan/offline. Data live ada di menu Live (`admin-live.js`).
-- Kartu bulanan per channel (`public/admin-trend.js`, format slide annual report) dipakai di Ringkasan, PDF Ringkasan, dan Daily Report. Penjualan bersih = `net` order tanpa batal dan retur (bukan GMV v3, yang termasuk retur). TikTok Ads di kartu hanya GMV Max. Perkiraan (garis putus-putus) hanya untuk bulan berjalan (rata-rata harian, minimal 7 hari) dan bulan depan (+10%), tidak masuk total.
-- Di kartu itu, hanya grafik yang memuat semua bulan. Angka besar dan angka di bawah grafik = bulan yang dipilih (permintaan user).
+- Dua grafik bulanan (`public/admin-trend.js`) dipakai di Ringkasan, PDF Ringkasan, dan Daily Report (permintaan user): **GMV** = semua order termasuk batal dan retur, tanpa potongan (harga setelah diskon seller); **NMV** = GMV − batal − retur/refund − semua fee + subsidi ± penyesuaian − spending iklan. Bulan = bulan order.
+- Iklan di NMV memakai data spending (`ads`, semua campaign). Potongan iklan dari order dan saldo tidak dihitung supaya tidak dobel. Order yang belum cair memakai perkiraan fee dengan label sendiri. Grafik = semua bulan, angka = bulan yang dipilih. Garis putus-putus: rata-rata harian (minimal 7 hari) dan bulan depan +10%.
 - "Copy teks report" tetap memakai hitungan daily report lama; tanggalnya diatur lewat tombol ✎.
 
 # Report divisi BD & Content Creator (30 Nov 2026)
-- `public/admin-division.js` + `lib/division.js` (kv `div_<tabel>`, cek `rev` per tabel). Halaman `dailytask_bd` dan `dailytask_cc` dibuka di tab Report; HTML yang sama dipakai di PDF (bahasa Inggris). BD mengikuti PPTX "경영성과 및 2027 운영계획", CC mengikuti Excel KPI bulanan.
+- `public/admin-division.js` + `lib/division.js` (kv `div_<tabel>`, cek `rev` per tabel). Halaman `dailytask_bd` dan `dailytask_cc` dibuka di tab Report; HTML yang sama dipakai di PDF (bahasa Inggris). BD mengikuti PPTX "경영성과 및 2027 운영계획", CC mengikuti Excel KPI bulanan, tetapi tanpa bagian Live team (permintaan user; kolom live di `cc_kpi` hanya disimpan, jangan ditampilkan lagi).
 - Penjualan offline, piutang, dan stok di report BD dihitung dari data admin, jangan diketik manual. Sisanya dari tabel yang diedit lewat tombol ✎. Angka kosong = belum diisi, bukan 0.
 - Laba rugi (`bd_pnl`) hanya untuk modul `finance`, dan masuk PDF hanya kalau kotaknya dicentang. Target dan biaya 2027 dalam juta rupiah.
 - Event online (`on_events`, `on_rules`): menu E-commerce > Event online, juga tampil di report BD. Event internal, tidak tampil di website publik.
