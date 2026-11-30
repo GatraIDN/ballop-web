@@ -62,8 +62,8 @@ User mengirim Excel harian di `Downloads`. Update data ke kode/DB lalu commit + 
   `stocktaking-to-json.py`, `apply-bundle.js`, `split-tokopedia.js`) sebelum membuat importer baru.
 
 ## Sinkron stok via BigSeller (TIDAK DIPAKAI LAGI sejak 2026-11-30, hanya arsip)
-Jangan jalankan langkah di bagian ini kecuali user memintanya lagi. Selama rule "STOK PUSH" masih ON, BigSeller bisa
-menimpa stok hasil edit manual. Cek statusnya; kalau masih ON, beri tahu user (jangan dimatikan tanpa izin user).
+Jangan jalankan langkah di bagian ini kecuali user memintanya lagi. Rule "STOK PUSH" sudah DIMATIKAN 2026-11-30
+(permintaan user). Jangan dinyalakan lagi tanpa izin, karena akan menimpa stok hasil edit manual.
 
 BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Ballop Official Store" dan TikTok
 "Ballop Tiktok". Setup yang sudah dibuat:
@@ -116,7 +116,11 @@ Permintaan rutin: "update stock di tiktok & shopee pake data gudang terbaru".
   MARY/MERY JANE, Bed King Acupressure (EU 39/40/42/43) = BEDKING DIET SLIPPERS, warna Black di Attivo/Ready Walk =
   ALL BLACK, Gradient White = OFF WHITE. Ukuran gudang seperti `235~240 (EU 36.5~37)` = Shopee `EU 36.5/37`.
   Kalau ragu, jangan diubah; laporkan ke user.
-- Shopee punya "Stok Dikunci untuk Promosi". Total stok tetap di-set sama dengan angka gudang.
+- Shopee punya "Stok Dikunci untuk Promosi". Total stok tetap di-set sama dengan angka gudang. Kalau angka gudang di
+  bawah stok terkunci, Shopee menolak dan SEMUA perubahan di popup itu batal: keluarkan varian itu, simpan varian
+  lain, lalu laporkan. Popup yang tertahan juga membuat produk berikutnya di `__shopeeApply()` terlewat ("nochange").
+  Pakai `/portal/product/list/live/all?page=1&size=48`, pindah halaman lewat tombol next, dan muat ulang sebelum cek.
+- TikTok bisa memunculkan CAPTCHA kalau produk dibuka terlalu cepat. Berhenti, biarkan tab terbuka, minta user menyelesaikannya.
 - Helper siap pakai di `tools/daily/`: `wh-map.py` (stok gudang → wh.json), `match.js` (pencocokan nama/warna/size),
   `shopee-stock.js` (`__shopeeScan()` lalu `__shopeeApply()` per halaman), `tiktok-stock.js` (cara pakai ada di komentar
   file: state disimpan di localStorage karena halaman sering reload; jalankan per 30 detik sampai `complete`, scroll
