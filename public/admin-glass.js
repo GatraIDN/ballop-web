@@ -8,7 +8,7 @@
 
   // ---------- menu icons (24px line icons) ----------
   const P = {
-    dailytask: 'M4 4h16v16H4zM8 12l3 3 5-6',
+    dailytask: 'M4 4h16v16H4zM8 12l3 3 5-6', dailytask_cc: 'M4 4h16v16H4zM8 12l3 3 5-6', dailytask_bd: 'M4 4h16v16H4zM8 12l3 3 5-6',
     dashboard: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', salesum: 'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
     online: 'M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0', income: 'M3 7h18v12H3zM3 11h18M16 15h2', sales: 'M12 5v14M5 12h14',
     cs: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z', ads: 'M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6',

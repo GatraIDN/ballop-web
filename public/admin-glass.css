@@ -437,7 +437,7 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .dt-ring small { font-size: 11px; color: var(--muted); }
 .dt-sum { flex: 1 1 170px; }
 .dt-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-#view-dailytask .panel-head > div { margin-right: auto; }
+[id^="view-dailytask"] .panel-head > div { margin-right: auto; }
 .dt-days { display: grid; grid-template-columns: repeat(14, minmax(46px, 1fr)); gap: 8px; overflow-x: auto; padding: 4px; }
 .dt-days button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; border-radius: 16px; background: rgba(255, 255, 255, .42); transition: transform .3s var(--ease), background .25s; }
 .dt-days button:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .75); }
@@ -451,6 +451,7 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .dt-item:hover { box-shadow: var(--shadow); }
 .dt-item.s-done { background: rgba(226, 248, 238, .82); }
 .dt-item.s-progress { background: rgba(255, 246, 219, .82); }
+.dt-group { margin: 14px 4px 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
 .dt-tick { width: 40px; height: 40px; border-radius: 14px; border: 2px solid rgba(10, 45, 65, .4); background: rgba(255, 255, 255, .75); color: transparent; font-size: 20px; font-weight: 900; transition: background .3s, color .3s, transform .4s var(--ease); }
 .dt-tick:hover { transform: scale(1.08); }
 .s-done .dt-tick { background: #0b7a4b; border-color: #0b7a4b; color: #fff; transform: rotate(-6deg); }

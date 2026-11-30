@@ -2,7 +2,7 @@
 // one file; each part comes from the same function as its own PDF, so the numbers are always equal.
 // The page is in Indonesian, the PDF in simple English like the other reports.
 (() => {
-  const { $, $$, api, json, toast } = window.A;
+  const { $$, api, json, toast } = window.A;
   const B = window.Biz;
   const { esc, num, fmtDate, today, addDays } = B;
   const SITE = 'ballop.web.id/admin';
@@ -34,16 +34,37 @@
   const MOD = { stock: 'stock3pl', ads: 'ads', orders: 'online', income: 'online', live: 'online', budget: 'ads' };
   const newest = (c) => (CHECK[c] && window.A.can(MOD[c]) ? CHECK[c][2]() : '');
 
+  // one entry per daily task page. `shared`: everyone with access works on the same list, so the owner sees the team's work.
+  const CC = ['Take content', 'Editing content', 'Posting content', 'Search content reference (TikTok)'].map((n, i) => T(`cc${i + 1}`, n, n));
+  const BD = [
+    ['Partnership & distribution', ['Business Partnership Development', 'B2B Partnership & Client Acquisition', 'Strategic Partnership Negotiation', 'Wholesale & Consignment Management', 'Retail Store Development', 'Offline Market Expansion', 'Brand Collaboration & Sponsorship', 'Sports Community Engagement', 'Padel Club & Venue Partnership', 'Corporate & Institutional Networking']],
+    ['Research, sales & strategy', ['Business Opportunity Research', 'Market Research & Competitor Analysis', 'Sales Strategy Development', 'Revenue & Business Growth Strategy', 'Distribution Channel Development', 'Partnership Proposal & Presentation Development', 'Commercial Agreement & Contract Negotiation', 'Partner Relationship Management', 'Offline Sales Performance Monitoring']],
+    ['Marketing & event', ['Brand Awareness & Market Penetration', 'Retail Activation & Promotion', 'Marketing Campaign Collaboration', 'Event & Tournament Planning', 'Sponsorship Proposal Development', 'Event Logistics & Operational Management']],
+    ['KOL & PR', ['KOL & Influencer Sourcing', 'KOL & Influencer Relationship Management', 'KOL Collaboration & Campaign Coordination', 'Product Seeding & Gifting Management', 'PR Package Development & Distribution', 'KOL Shipment & Logistics Coordination', 'Product Distribution & Delivery Management']],
+    ['Merchandise & production', ['Merchandise Development & Planning', 'Jersey & Apparel Development', 'Merchandise Vendor & Supplier Sourcing', 'Vendor Negotiation & Management', 'Merchandise Design & Production Coordination', 'Product Sampling & Quality Control', 'Merchandise Costing & Budget Management', 'Production Timeline Monitoring', 'Merchandise Procurement & Inventory Management', 'Packaging & Promotional Merchandise Development', 'Marketing Material & Promotional Merchandise Distribution']],
+    ['Stock, shipping & reporting', ['Inventory & Stock Coordination', 'Shipping & Logistics Management', 'Business Performance Monitoring & Reporting']],
+  ];
+  const BD_TASKS = BD.flatMap(([, l]) => l).map((n, i) => T(`bd${i + 1}`, n, n));
+  const BD_GROUP = new Map(BD.flatMap(([g, l]) => l.map(() => g)).map((g, i) => [`bd${i + 1}`, g]));
+  const BOARDS = [
+    { id: 'dailytask', title: 'Daily task', sub: 'Checklist harian e-commerce.', tasks: DEFAULT, full: true, note: 'Daily e-commerce tasks.' },
+    { id: 'dailytask_cc', title: 'Daily task Content Creator', sub: 'Checklist harian Sam.', tasks: CC, shared: true, by: 'Sam', job: 'Content Creator', note: 'Daily content creator tasks.' },
+    { id: 'dailytask_bd', title: 'Daily task BD', sub: 'Checklist harian Business Development.', tasks: BD_TASKS, group: (id) => BD_GROUP.get(id) || 'Tugas lain', shared: true, by: '', job: 'Business Development', note: 'Daily business development tasks.' },
+  ];
+
+  function board(cfg) {
+  const view = () => document.getElementById(`view-${cfg.id}`);
+  const $ = (s, root = view()) => window.A.$(s, root); // the pages share element ids, so look only inside this one
   const st = { date: today(), ads: 'mtd', me: null, day: null, owner: '', state: '', loading: false };
   const copy = (x) => JSON.parse(JSON.stringify(x));
-  const tasks = () => (st.me.tasks && st.me.tasks.length ? st.me.tasks : DEFAULT);
+  const tasks = () => (st.me.tasks && st.me.tasks.length ? st.me.tasks : cfg.tasks);
   const fresh = () => ({ items: tasks().map((t) => ({ ...t, status: 'todo', note: '', at: '' })), note: '', rev: 0, savedAt: '' });
   const pick = (d) => { st.date = d; st.day = st.me.days[d] ? copy(st.me.days[d]) : fresh(); };
   const stats = (items) => {
     const need = items.filter((t) => t.status !== 'na'), done = need.filter((t) => t.status === 'done').length;
     return { total: need.length, done, progress: need.filter((t) => t.status === 'progress').length, todo: need.filter((t) => t.status === 'todo').length, pct: need.length ? done / need.length : 1 };
   };
-  const byName = () => st.me.by || window.A.me?.user.name || '';
+  const byName = () => st.me.by || (cfg.shared ? cfg.by : window.A.me?.user.name) || '';
 
   // ---------- saving: automatic, one request at a time ----------
   let timer = 0, dirty = false, sending = null, withTasks = false;
@@ -55,7 +76,7 @@
     if (!dirty) return Promise.resolve(true);
     dirty = false;
     const { date, day, me, owner } = st, body = { date, rev: day.rev, items: day.items, note: day.note, by: me.by, ...(withTasks ? { tasks: me.tasks } : {}) };
-    sending = api('/api/dailytask', json('POST', body)).then((saved) => {
+    sending = api(`/api/${cfg.id}`, json('POST', body)).then((saved) => {
       if (st.owner !== owner) return true; // signed out meanwhile
       withTasks = false;
       day.rev = saved.rev; day.savedAt = saved.savedAt;
@@ -73,11 +94,11 @@
     st.loading = true;
     const owner = window.A.me.user.id;
     try {
-      const me = await api('/api/dailytask');
-      if (window.A.me?.user.id !== owner) return;
+      const me = await api(`/api/${cfg.id}`);
+      if (window.A.me?.user.id !== owner || dirty || sending) return; // never replace what was just changed here
       st.me = me; st.owner = owner; pick(st.date);
       st.state = st.day.rev ? 'Tersimpan' : 'Belum diisi';
-    } catch (e) { $('#view-dailytask').innerHTML = `<section class="panel solid"><p class="v3-neg">${esc(e.message)}</p><button class="btn sm" type="button" id="dtRetry">Coba lagi</button></section>`; $('#dtRetry').addEventListener('click', () => { load().then(render); }); } finally { st.loading = false; }
+    } catch (e) { view().innerHTML = `<section class="panel solid"><p class="v3-neg">${esc(e.message)}</p><button class="btn sm" type="button" id="dtRetry">Coba lagi</button></section>`; $('#dtRetry').addEventListener('click', () => { load().then(render); }); } finally { st.loading = false; }
   }
   // nothing of the previous account may stay in this tab
   document.addEventListener('admin:ready', () => { clearTimeout(timer); dirty = false; withTasks = false; Object.assign(st, { me: null, day: null, owner: '', state: '', date: today() }); });
@@ -92,10 +113,10 @@
       ${st.day.note ? `${R.h2('Additional notes')}<div class="box"><p>${esc(st.day.note).replace(/\n/g, '<br>')}</p></div>` : ''}`;
   }
   const access = () => `<div class="access"><span>All data can be accessed at</span><a href="https://${SITE}">${SITE}</a></div>`;
-  const metaBy = () => [['Report date', window.PdfReport.longDate(st.date)], ['Prepared by', esc(byName() || '–')]];
+  const metaBy = () => [['Report date', window.PdfReport.longDate(st.date)], ...(cfg.job ? [['Position', cfg.job]] : []), ['Prepared by', esc(byName() || '–')]];
   function taskPdf() {
     const R = window.PdfReport;
-    R.open({ title: 'Daily Task Report', period: R.longDate(st.date), meta: metaBy(), body: `${taskBody()}${access()}`, note: 'Daily e-commerce tasks.' });
+    R.open({ title: 'Daily Task Report', period: R.longDate(st.date), meta: metaBy(), body: `${taskBody()}${access()}`, fileName: `BALLOP Daily Task ${cfg.job || 'E-Commerce'} ${st.date}`, note: cfg.note });
   }
   // the parts this account may see
   function parts() {
@@ -173,25 +194,25 @@
       <div class="dt-sum"><h2>${s.done} dari ${s.total} tugas selesai</h2><p class="muted">${s.progress} sedang proses · ${s.todo} belum dikerjakan</p></div>`;
   }
   function render() {
-    const v = $('#view-dailytask');
+    const v = view();
     if (!B.loaded || !window.A.me) return;
-    if (!st.me || st.owner !== window.A.me.user.id) { v.innerHTML = '<p class="muted">Memuat…</p>'; load().then(() => { if (st.me && !v.hidden) { render(); document.dispatchEvent(new CustomEvent('admin:loaded', { detail: 'dailytask' })); } }); return; }
+    if (!st.me || st.owner !== window.A.me.user.id) { v.innerHTML = '<p class="muted">Memuat…</p>'; load().then(() => { if (st.me && !v.hidden) { render(); document.dispatchEvent(new CustomEvent('admin:loaded', { detail: cfg.id })); } }); return; }
     const week = [...Array(14)].map((_, i) => addDays(today(), i - 13));
-    const inc = parts().map((p) => p.title).join(' + ');
+    const inc = cfg.full ? parts().map((p) => p.title).join(' + ') : '';
     v.innerHTML = `
-      <header class="bar"><div><h1>Daily task</h1><p class="muted">Checklist harian e-commerce. Perubahan tersimpan otomatis. <span id="dtState" role="status"></span></p></div>
+      <header class="bar"><div><h1>${cfg.title}</h1><p class="muted">${cfg.sub} Perubahan tersimpan otomatis. <span id="dtState" role="status"></span></p></div>
         <button class="btn sm" type="button" id="dtTasks">✎ Atur tugas</button></header>
       <div class="dt-top">
         <section class="panel solid dt-prog" id="dtProg">${summaryHtml()}</section>
-        <section class="panel solid dt-export"><div class="panel-head"><div><h2>Export untuk grup</h2><p class="muted small">1 file berisi: ${esc(inc)}</p></div></div>
+        <section class="panel solid dt-export"><div class="panel-head"><div><h2>Export untuk grup</h2><p class="muted small">${cfg.full ? `1 file berisi: ${esc(inc)}` : 'Yang masuk PDF hanya tugas yang selesai'}</p></div></div>
           <div class="row"><label>Nama pembuat report<input id="dtBy" maxlength="60" value="${esc(byName())}"></label>
-          ${window.A.can('ads') ? `<label>Periode iklan di report<select id="dtAds"><option value="mtd">Awal bulan sampai tanggal report</option><option value="day">Tanggal report saja</option><option value="yday">Sehari sebelumnya</option></select></label>` : ''}</div>
-          <div class="dt-btns"><button class="btn primary" type="button" id="dtAll">⬇ Export semua (1 PDF)</button><button class="btn" type="button" id="dtPdf">⬇ PDF daily task saja</button></div></section>
+          ${cfg.full && window.A.can('ads') ? `<label>Periode iklan di report<select id="dtAds"><option value="mtd">Awal bulan sampai tanggal report</option><option value="day">Tanggal report saja</option><option value="yday">Sehari sebelumnya</option></select></label>` : ''}</div>
+          <div class="dt-btns">${cfg.full ? '<button class="btn primary" type="button" id="dtAll">⬇ Export semua (1 PDF)</button>' : ''}<button class="btn${cfg.full ? '' : ' primary'}" type="button" id="dtPdf">⬇ ${cfg.full ? 'PDF daily task saja' : 'Export PDF'}</button></div></section>
       </div>
       <section class="panel solid"><div class="panel-head"><div><h2>${fmtDate(st.date)}</h2><p class="muted small">14 hari terakhir, klik tanggal untuk membuka</p></div>
           <span class="v3-month"><button class="btn sm" type="button" data-dd="-1" aria-label="Hari sebelumnya">‹</button><input class="field" type="date" id="dtDate" value="${st.date}" max="${today()}" aria-label="Pilih tanggal"><button class="btn sm" type="button" data-dd="1" aria-label="Hari berikutnya"${st.date >= today() ? ' disabled' : ''}>›</button></span></div>
         <div class="dt-days">${week.map((d) => { const x = st.me.days[d], p = x ? Math.round(stats(x.items).pct * 100) : null; return `<button type="button" data-day="${d}" class="${d === st.date ? 'on' : ''}" aria-pressed="${d === st.date}"><b>${Number(d.slice(8))}</b><i><u style="height:${p || 0}%"></u></i><small>${p === null ? '–' : `${p}%`}</small></button>`; }).join('')}</div></section>
-      <div class="dt-list">${st.day.items.map((t, i) => { const c = CHECK[t.check], can = c && window.A.can(MOD[t.check]), d = can ? newest(t.check) : ''; return `<article class="panel solid dt-item s-${t.status}" data-t="${i}">
+      <div class="dt-list">${st.day.items.map((t, i) => { const c = CHECK[t.check], can = c && window.A.can(MOD[t.check]), d = can ? newest(t.check) : '', g = cfg.group?.(t.id); return `${g && (!i || g !== cfg.group(st.day.items[i - 1].id)) ? `<h2 class="dt-group">${esc(g)}</h2>` : ''}<article class="panel solid dt-item s-${t.status}" data-t="${i}">
         <button type="button" class="dt-tick" data-tick aria-pressed="${t.status === 'done'}" aria-label="Tandai selesai: ${esc(t.name)}">✓</button>
         <div class="dt-main"><h3><span>${i + 1}.</span> ${esc(t.name)}</h3>
           <p class="muted small">${can ? `Data ${c[0]} terakhir: <b>${d ? fmtDate(d) : 'belum ada'}</b> <button type="button" class="v3-id" data-go="${c[1]}">Buka</button>` : ''}<span data-at>${t.status === 'done' && t.at ? `Selesai jam ${t.at}` : ''}</span></p></div>
@@ -207,7 +228,7 @@
       if (!(await flush())) { $('#dtDate').value = st.date; return; }
       pick(d); st.state = st.day.rev ? 'Tersimpan' : 'Belum diisi';
       render();
-      document.dispatchEvent(new CustomEvent('admin:loaded', { detail: 'dailytask' }));
+      document.dispatchEvent(new CustomEvent('admin:loaded', { detail: cfg.id }));
     };
     $$('[data-day]', v).forEach((b) => b.addEventListener('click', () => go(b.dataset.day)));
     $$('[data-dd]', v).forEach((b) => b.addEventListener('click', () => go(addDays(st.date, Number(b.dataset.dd)))));
@@ -215,7 +236,7 @@
     $('#dtTasks').addEventListener('click', editor);
     $('#dtBy').addEventListener('input', (e) => { st.me.by = e.target.value; change(); });
     $('#dtAds')?.addEventListener('change', (e) => { st.ads = e.target.value; });
-    $('#dtAll').addEventListener('click', () => exportNow(allPdf));
+    $('#dtAll')?.addEventListener('click', () => exportNow(allPdf));
     $('#dtPdf').addEventListener('click', () => exportNow(taskPdf));
     $('#dtNote').addEventListener('input', (e) => { st.day.note = e.target.value; change(); });
     $$('[data-go]', v).forEach((b) => b.addEventListener('click', () => window.A.showView(b.dataset.go)));
@@ -238,5 +259,9 @@
       $('[data-note]', row).addEventListener('input', (e) => { t.note = e.target.value; change(); });
     });
   }
-  B.registerView('dailytask', render);
+  B.registerView(cfg.id, render);
+  // a shared list may have changed on someone else's screen: fetch it again when the page is opened
+  if (cfg.shared) document.addEventListener('admin:view', (e) => { if (e.detail === cfg.id && st.me && st.owner === window.A.me?.user.id && !dirty && !sending) load().then(() => { if (st.me && !dirty) render(); }); });
+  }
+  BOARDS.forEach(board);
 })();
