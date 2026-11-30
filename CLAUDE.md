@@ -31,8 +31,9 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
 1. **Stok gudang → dashboard.** Pakai file stok gudang hari ini (`Stock DD.MM.xlsx` terbaru di Downloads). Kalau file
    hari ini belum ada, minta user mengirim filenya, atau minta link dashboard gudang lalu catat di sini. Import:
    `import-stock-file.js --date=<hari ini>` (lihat "Excel harian").
-2. **Stok Shopee & TikTok = stok gudang, lewat BigSeller saja** (mulai 2026-11-23, lihat "Sinkron stok via
-   BigSeller"). Jangan edit stok di Seller Centre lagi kecuali BigSeller bermasalah (cara lama di "Sinkron stok").
+2. **Stok Shopee & TikTok = stok gudang, edit manual di Seller Centre** (permintaan user 2026-11-30, BigSeller sering
+   error). Shopee: ikon pensil di kolom Stok → popup "Atur Stok" → Update. TikTok: popover "Total stock" → Save.
+   Lihat "Sinkron stok Shopee & TikTok dari data gudang". Jangan pakai Stock Count / Push Again BigSeller lagi.
 3. **Order Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
 4. **Income Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
 5. **Spending iklan** Shopee (Produk, Toko, Banner, Live, Eksternal/Meta) + TikTok (Product & LIVE GMV Max), per hari
@@ -60,7 +61,10 @@ User mengirim Excel harian di `Downloads`. Update data ke kode/DB lalu commit + 
 - Format lain: cek dulu `tools/` (`import-market-file.js`, `import-ads-json.js`, `import-consign.js`, `ops-to-json.py`,
   `stocktaking-to-json.py`, `apply-bundle.js`, `split-tokopedia.js`) sebelum membuat importer baru.
 
-## Sinkron stok via BigSeller (cara utama, mulai 2026-11-23)
+## Sinkron stok via BigSeller (TIDAK DIPAKAI LAGI sejak 2026-11-30, hanya arsip)
+Jangan jalankan langkah di bagian ini kecuali user memintanya lagi. Selama rule "STOK PUSH" masih ON, BigSeller bisa
+menimpa stok hasil edit manual. Cek statusnya; kalau masih ON, beri tahu user (jangan dimatikan tanpa izin user).
+
 BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Ballop Official Store" dan TikTok
 "Ballop Tiktok". Setup yang sudah dibuat:
 - **Merchant SKU** = kode Pickpack `GBI-SPRT-xxxxxx` (347 item gudang), judul `BALLOP <nama item gudang>`.
@@ -73,7 +77,7 @@ BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Bal
   Warehouse, 100% available, status ON (auto push).
 - Harga tidak pernah diubah lewat BigSeller.
 
-**Update harian (langkah 2 daily routine):**
+**Update harian (cara lama, arsip):**
 1. `cd C:/Claude/ballop-web; python -I tools/daily/bigseller-stock.py "<Stock file>" <scratchpad>/bs`
    → `bs-count-skus.xlsx`, `bs-count-results.xlsx` (+ `bs-new-skus.xlsx` kalau ada item gudang baru).
 2. BigSeller › Inventory › Warehouse › **Stock Count** › Add Count Task › By Merchant SKU › Import & Update
@@ -85,14 +89,14 @@ BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Bal
    gudang; laporkan ke user (harus dikurangi di Seller Centre), jangan diubah sendiri.
 5. Cek task di tab Completed. Kalau statusnya "Partially Successful", buka Details › Count Failed (mis. "count qty is
    less than allocated stock + reserved inventory"). SKU yang gagal itu **langsung edit manual** di Shopee & TikTok
-   Seller Centre (cara lama di "Sinkron stok ... cara lama") ke angka gudang, tanpa tanya user dulu, lalu laporkan.
+   Seller Centre (lihat "Sinkron stok Shopee & TikTok dari data gudang") ke angka gudang, tanpa tanya user dulu, lalu laporkan.
 - Ada produk/varian baru di toko: Sync Product di BigSeller, lalu mapping varian baru ke Merchant SKU-nya
   (SKU Mapping › Map Merchant SKU › Import to Edit Mapping: export "No Merchant SKU Mapped", isi kolom Merchant SKU,
   import). Item gudang baru: buat Merchant SKU dulu (Merchant SKU › Import & Export › Create Merchant SKU) lalu tambahkan
   ke rule STOK PUSH. Kalau ragu cocoknya, jangan di-mapping; laporkan.
 - Download dari bigseller.com di Brave harus diizinkan (multiple downloads); sudah diizinkan user 2026-11-23.
 
-## Sinkron stok Shopee & TikTok dari data gudang (cara lama, cadangan)
+## Sinkron stok Shopee & TikTok dari data gudang (cara utama, langkah 2 daily routine)
 Permintaan rutin: "update stock di tiktok & shopee pake data gudang terbaru".
 - Sumber angka: file stok gudang terbaru. **Stok = jumlah `Ending` gudang NORMAL** (Bintaro + Gunung Sindur);
   gudang DAMAGED tidak dihitung.
