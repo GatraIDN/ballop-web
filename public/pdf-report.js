@@ -107,6 +107,7 @@
   .part h2 { border-bottom-color: var(--c); color: var(--c); }
   .part .tile.hero { background: var(--c); border-color: var(--c); } .part .tile.hero > span, .part .tile.hero small { color: #fff; }
   .part-head + h2 { display: none; } .part h2 { margin-top: 12px; }
+  .part.multi h2 { display: flex; }
   .part-note { margin: 12px 0 0; font-size: 8.5px; color: #6b7079; }
   @media print { .part { break-before: page; margin-top: 0; } }
   .one-page .page { min-height: 0; }

@@ -506,3 +506,11 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .dt-all { margin: 16px 0 0; }
 .dt-all + .dt-list { margin-top: 10px; }
 .dv-host[hidden], .dt-pane[hidden] { display: none; }
+
+/* ---------- Journal ---------- */
+.dt-tabs .dv-edit { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.fin-lines { width: 100%; margin: 14px 0 10px; }
+.fin-pop .raw-body > label { display: block; margin-top: 12px; }
+.fin-pop td.num { text-align: right; }
+#view-journal table.data td { vertical-align: top; }
+#view-journal .panel { margin-top: 16px; }

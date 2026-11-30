@@ -46,25 +46,61 @@
   ];
   const BD_TASKS = BD.flatMap(([, l]) => l).map((n, i) => T(`bd${i + 1}`, n, n));
   const BD_GROUP = new Map(BD.flatMap(([g, l]) => l.map(() => g)).map((g, i) => [`bd${i + 1}`, g]));
+  // finance: [activity, work, result, English name]; weekly and monthly lists are saved per week / per month
+  const FIN = {
+    d: [['Pembukuan', 'Memeriksa bukti transaksi dan mencatat transaksi harian', 'Jurnal transaksi', 'Check transaction documents and record daily transactions'],
+      ['Kas & Bank', 'Memeriksa uang masuk dan keluar', 'Rekap kas dan bank', 'Check money in and money out'],
+      ['Kas & Bank', 'Memeriksa bukti transfer dan pembayaran', 'Bukti transaksi tervalidasi', 'Check transfer and payment proof'],
+      ['Payroll', 'Memeriksa data absensi dan perubahan data karyawan untuk kebutuhan penggajian', 'Data payroll', 'Check attendance and employee changes for payroll'],
+      ['Rekonsiliasi', 'Memeriksa transaksi bank yang terjadi pada hari berjalan', 'Catatan rekonsiliasi', "Check today's bank transactions"],
+      ['Administrasi', 'Mengarsipkan invoice, bukti pembayaran, dan dokumen transaksi', 'Arsip transaksi', 'File invoices, payment proof and transaction documents']],
+    w: [['Pembukuan', 'Memeriksa kelengkapan jurnal dan transaksi yang belum tercatat', 'Rekap jurnal mingguan', 'Check the journal and find transactions not recorded yet'],
+      ['Kas & Bank', 'Memeriksa posisi saldo rekening perusahaan', 'Monitoring saldo', 'Check company bank balances'],
+      ['Rekonsiliasi', 'Mencocokkan mutasi bank dengan pembukuan', 'Rekonsiliasi mingguan', 'Match bank transactions with the books'],
+      ['Payroll', 'Memeriksa rekap absensi dan komponen penggajian', 'Rekap payroll', 'Check the attendance summary and salary components']],
+    m: [['Pembukuan', 'Melakukan penutupan pembukuan bulanan', 'Closing jurnal', 'Close the monthly books'],
+      ['Kas & Bank', 'Memeriksa saldo akhir kas dan bank', 'Rekap saldo akhir', 'Check the closing cash and bank balances'],
+      ['Rekonsiliasi', 'Melakukan rekonsiliasi seluruh rekening bank', 'Bank Reconciliation', 'Reconcile all bank accounts'],
+      ['Payroll', 'Menghitung gaji, tunjangan, dan potongan karyawan', 'Payroll Report', 'Calculate salaries, allowances and deductions'],
+      ['Payroll Accounting', 'Membuat jurnal biaya gaji dan kewajiban terkait', 'Jurnal payroll', 'Record salary costs and related liabilities'],
+      ['PPh 21', 'Menghitung PPh 21', 'Dokumen PPh 21', 'Calculate PPh 21'],
+      ['PPh 23', 'Menghitung PPh 23', 'Dokumen PPh 23', 'Calculate PPh 23'],
+      ['PPN', 'Melakukan pemeriksaan dan administrasi pelaporan PPN', '', 'Check and prepare the VAT (PPN) report'],
+      ['Financial Reporting', 'Menyusun laporan laba rugi', 'Profit & Loss', 'Prepare the profit and loss report'],
+      ['Financial Reporting', 'Menyusun laporan posisi keuangan', 'Balance Sheet', 'Prepare the balance sheet']],
+  };
+  const FIN_INFO = new Map(Object.entries(FIN).flatMap(([k, l]) => l.map(([act, , res], i) => [`fin${k}${i + 1}`, [act, res]])));
+  const finTasks = (k) => FIN[k].map(([, work, , en], i) => T(`fin${k}${i + 1}`, work, en));
+  const monday = (d) => addDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
+  const first = (d) => `${d.slice(0, 7)}-01`;
+  const FIN_SLOTS = [
+    { id: 'dailytask_fin', label: 'Harian', en: 'Daily tasks', tasks: finTasks('d'), key: (d) => d },
+    { id: 'dailytask_finw', label: 'Mingguan', en: 'Weekly tasks', tasks: finTasks('w'), key: monday, step: 'week' },
+    { id: 'dailytask_finm', label: 'Bulanan', en: 'Monthly tasks', tasks: finTasks('m'), key: first, step: 'month' },
+  ];
   const BOARDS = [
+    { id: 'dailytask_fin', title: 'Daily task Finance', sub: 'Checklist harian, mingguan, dan bulanan Finance.', slots: FIN_SLOTS, tasks: FIN_SLOTS[0].tasks, group: (id) => (FIN_INFO.get(id) || ['Tugas lain'])[0], shared: true, by: '', report: 'fin', secret: 'Masukkan payroll per karyawan ke PDF', job: 'Finance', note: '' },
     { id: 'dailytask', title: 'Daily task', sub: 'Checklist harian e-commerce.', tasks: DEFAULT, full: true, note: 'Daily e-commerce tasks.' },
     { id: 'dailytask_cc', title: 'Daily task Content Creator', sub: 'Checklist harian Sam.', tasks: CC, shared: true, by: 'Sam', report: 'cc', job: 'Content Creator', note: 'Daily content creator tasks.' },
-    { id: 'dailytask_bd', title: 'Daily task BD', sub: 'Checklist harian Business Development.', tasks: BD_TASKS, group: (id) => BD_GROUP.get(id) || 'Tugas lain', shared: true, by: '', report: 'bd', job: 'Business Development', note: 'Daily business development tasks.' },
+    { id: 'dailytask_bd', title: 'Daily task BD', sub: 'Checklist harian Business Development.', tasks: BD_TASKS, group: (id) => BD_GROUP.get(id) || 'Tugas lain', shared: true, by: '', report: 'bd', secret: 'Masukkan laba rugi ke PDF (ada gaji dan laba)', job: 'Business Development', note: 'Daily business development tasks.' },
   ];
 
   function board(cfg) {
   const view = () => document.getElementById(`view-${cfg.id}`);
   const $ = (s, root = view()) => window.A.$(s, root); // the pages share element ids, so look only inside this one
-  const st = { tab: 'report', secret: false, date: today(), ads: 'mtd', me: null, day: null, owner: '', state: '', loading: false };
+  // most pages have one list; finance has three, each with its own period
+  const SL = cfg.slots || [{ id: cfg.id, label: 'Daily task', tasks: cfg.tasks, key: (d) => d }];
+  const slot = () => SL[st.slot], keyOf = (d = st.date) => slot().key(d);
+  const st = { slot: 0, sets: [], tab: 'report', secret: false, date: today(), ads: 'mtd', me: null, day: null, owner: '', state: '', loading: false };
   const copy = (x) => JSON.parse(JSON.stringify(x));
-  const tasks = () => (st.me.tasks && st.me.tasks.length ? st.me.tasks : cfg.tasks);
+  const tasks = () => (st.me.tasks && st.me.tasks.length ? st.me.tasks : slot().tasks);
   const fresh = () => ({ items: tasks().map((t) => ({ ...t, status: 'todo', note: '', at: '' })), note: '', rev: 0, savedAt: '' });
-  const pick = (d) => { st.date = d; st.day = st.me.days[d] ? copy(st.me.days[d]) : fresh(); };
+  const pick = (d) => { st.date = d; st.me = st.sets[st.slot]; const k = keyOf(d); st.day = st.me.days[k] ? copy(st.me.days[k]) : fresh(); };
   const stats = (items) => {
     const need = items.filter((t) => t.status !== 'na'), done = need.filter((t) => t.status === 'done').length;
     return { total: need.length, done, progress: need.filter((t) => t.status === 'progress').length, todo: need.filter((t) => t.status === 'todo').length, pct: need.length ? done / need.length : 1 };
   };
-  const byName = () => st.me.by || (cfg.shared ? cfg.by : window.A.me?.user.name) || '';
+  const byName = () => st.me.by || st.sets.map((x) => x.by).find(Boolean) || (cfg.shared ? cfg.by : window.A.me?.user.name) || '';
 
   // ---------- saving: automatic, one request at a time ----------
   let timer = 0, dirty = false, sending = null, withTasks = false;
@@ -75,8 +111,8 @@
     if (sending) return sending.then((ok) => (ok && dirty ? flush() : ok));
     if (!dirty) return Promise.resolve(true);
     dirty = false;
-    const { date, day, me, owner } = st, body = { date, rev: day.rev, items: day.items, note: day.note, by: me.by, ...(withTasks ? { tasks: me.tasks } : {}) };
-    sending = api(`/api/${cfg.id}`, json('POST', body)).then((saved) => {
+    const { day, me, owner } = st, date = keyOf(), path = `/api/${slot().id}`, body = { date, rev: day.rev, items: day.items, note: day.note, by: me.by, ...(withTasks ? { tasks: me.tasks } : {}) };
+    sending = api(path, json('POST', body)).then((saved) => {
       if (st.owner !== owner) return true; // signed out meanwhile
       withTasks = false;
       day.rev = saved.rev; day.savedAt = saved.savedAt;
@@ -94,30 +130,31 @@
     st.loading = true;
     const owner = window.A.me.user.id;
     try {
-      const me = await api(`/api/${cfg.id}`);
+      const sets = await Promise.all(SL.map((s) => api(`/api/${s.id}`)));
       if (window.A.me?.user.id !== owner || dirty || sending) return; // never replace what was just changed here
-      st.me = me; st.owner = owner; pick(st.date);
+      st.sets = sets; st.owner = owner; pick(st.date);
       st.state = st.day.rev ? 'Tersimpan' : 'Belum diisi';
     } catch (e) { view().innerHTML = `<section class="panel solid"><p class="v3-neg">${esc(e.message)}</p><button class="btn sm" type="button" id="dtRetry">Coba lagi</button></section>`; $('#dtRetry').addEventListener('click', () => { load().then(render); }); } finally { st.loading = false; }
   }
   // nothing of the previous account may stay in this tab
-  document.addEventListener('admin:ready', () => { clearTimeout(timer); dirty = false; withTasks = false; Object.assign(st, { tab: 'report', secret: false, me: null, day: null, owner: '', state: '', date: today() }); });
+  document.addEventListener('admin:ready', () => { clearTimeout(timer); dirty = false; withTasks = false; Object.assign(st, { tab: 'report', secret: false, slot: 0, sets: [], me: null, day: null, owner: '', state: '', date: today() }); });
 
   // ---------- PDF ----------
   const adsRange = () => (st.ads === 'day' ? [st.date, st.date] : st.ads === 'yday' ? [addDays(st.date, -1), addDays(st.date, -1)] : [`${st.date.slice(0, 7)}-01`, st.date]);
   // only ticked tasks go into the report; the notes column only shows when there is a note
-  function taskBody() {
-    const R = window.PdfReport, done = st.day.items.filter((t) => t.status === 'done'), notes = done.some((t) => t.note);
-    return `${R.h2('Completed tasks', `${done.length} tasks`)}
+  function taskBody(d = st.day, title = 'Completed tasks') {
+    const R = window.PdfReport, done = d.items.filter((t) => t.status === 'done'), notes = done.some((t) => t.note);
+    return `${R.h2(title, `${done.length} tasks`)}
       ${R.table([['No'], ['Task'], ['Status'], ...(notes ? [['Notes']] : [])], done.map((t, i) => [`${i + 1}`, `<b>${esc(t.en || t.name)}</b>`, `<span class="chip ok">${STATUS.done[1]}</span>`, ...(notes ? [esc(t.note || '').replace(/\n/g, '<br>')] : [])]), null, 'No completed tasks on this date.')}
-      ${st.day.note ? `${R.h2('Additional notes')}<div class="box"><p>${esc(st.day.note).replace(/\n/g, '<br>')}</p></div>` : ''}`;
+      ${d.note ? `${R.h2('Additional notes')}<div class="box"><p>${esc(d.note).replace(/\n/g, '<br>')}</p></div>` : ''}`;
   }
   const access = () => `<div class="access"><span>All data can be accessed at</span><a href="https://${SITE}">${SITE}</a></div>`;
   const metaBy = () => [['Report date', window.PdfReport.longDate(st.date)], ...(cfg.job ? [['Position', cfg.job]] : []), ['Prepared by', esc(byName() || '–')]];
   function taskPdf() {
     if (cfg.report) {
-      const done = st.day.items.some((t) => t.status === 'done') || st.day.note;
-      window.Division.pdf(cfg.report, { to: st.date, by: byName(), job: cfg.job, tasks: done ? taskBody() : '', secret: st.secret });
+      const days = SL.map((s, i) => [s, i === st.slot ? st.day : st.sets[i].days[s.key(st.date)]]).filter(([, d]) => d && (d.items.some((t) => t.status === 'done') || d.note));
+      const R = window.PdfReport, when = (s) => (s.step === 'week' ? ` · ${R.longDate(s.key(st.date))} – ${R.longDate(addDays(s.key(st.date), 6))}` : s.step === 'month' ? ` · ${R.longDate(s.key(st.date)).replace(/^1 /, '')}` : ` · ${R.longDate(st.date)}`);
+      window.Division.pdf(cfg.report, { to: st.date, by: byName(), job: cfg.job, tasks: days.map(([s, d]) => `<div>${cfg.slots ? taskBody(d, `${s.en}${when(s)}`) : taskBody(d)}</div>`).join(''), multi: !!cfg.slots, secret: st.secret });
       return;
     }
     const R = window.PdfReport;
@@ -202,13 +239,20 @@
     const v = view();
     if (!B.loaded || !window.A.me) return;
     if (!st.me || st.owner !== window.A.me.user.id) { v.innerHTML = '<p class="muted">Memuat…</p>'; load().then(() => { if (st.me && !v.hidden) { render(); document.dispatchEvent(new CustomEvent('admin:loaded', { detail: cfg.id })); } }); return; }
-    const week = [...Array(14)].map((_, i) => addDays(today(), i - 13));
+    const step = slot().step, cur = keyOf(), nowKey = keyOf(today());
+    const prevKey = (k) => (step === 'month' ? first(addDays(k, -1)) : addDays(k, step === 'week' ? -7 : -1)), nextKey = (k) => (step === 'month' ? first(addDays(k, 32)) : addDays(k, step === 'week' ? 7 : 1));
+    const week = [nowKey];
+    while (week.length < (step ? 8 : 14)) week.unshift(prevKey(week[0]));
+    const monId = (k) => new Date(`${k}T12:00:00`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+    // opening a week or month puts the report date on its last day (or today), so the report covers all of it
+    const endOf = (k) => { const e = step === 'month' ? addDays(nextKey(k), -1) : step === 'week' ? addDays(k, 6) : k; return e > today() ? today() : e; };
+    const head = step === 'week' ? `${fmtDate(cur)} – ${fmtDate(addDays(cur, 6))}` : step === 'month' ? monId(cur) : fmtDate(st.date);
     const inc = cfg.full ? parts().map((p) => p.title).join(' + ') : '';
     v.innerHTML = `
       <header class="bar"><div><h1>${cfg.title}</h1><p class="muted">${cfg.sub} Perubahan tersimpan otomatis. <span id="dtState" role="status"></span></p></div>
         <button class="btn sm" type="button" id="dtTasks"${cfg.report && st.tab === 'report' ? ' hidden' : ''}>✎ Atur tugas</button>${cfg.report ? '<button class="btn primary" type="button" id="dtTop">⬇ Export PDF</button>' : ''}</header>
-      ${cfg.report ? `<div class="toolbar dt-tabs"><div class="seg glass"><button type="button" data-tab="report" class="${st.tab === 'report' ? 'on' : ''}" aria-pressed="${st.tab === 'report'}">Report</button><button type="button" data-tab="task" class="${st.tab === 'task' ? 'on' : ''}" aria-pressed="${st.tab === 'task'}">Daily task</button></div>
-        <label class="dt-date">Tanggal report <input class="field" type="date" data-rdate value="${st.date}" max="${today()}"></label>${cfg.report === 'bd' && window.A.can('finance') ? `<label class="dt-secret"><input type="checkbox" id="dtSecret"${st.secret ? ' checked' : ''}> Masukkan laba rugi ke PDF (ada gaji dan laba)</label>` : ''}</div>
+      ${cfg.report ? `<div class="toolbar dt-tabs"><div class="seg glass"><button type="button" data-tab="report" class="${st.tab === 'report' ? 'on' : ''}" aria-pressed="${st.tab === 'report'}">Report</button>${SL.map((s, i) => { const on = st.tab === 'task' && st.slot === i; return `<button type="button" data-tab="task" data-slot="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}">${s.label}</button>`; }).join('')}</div>
+        <label class="dt-date">Tanggal report <input class="field" type="date" data-rdate value="${st.date}" max="${today()}"></label>${cfg.secret && window.A.can('finance') ? `<label class="dt-secret"><input type="checkbox" id="dtSecret"${st.secret ? ' checked' : ''}> ${cfg.secret}</label>` : ''}</div>
       <div class="dv-host"${st.tab === 'report' ? '' : ' hidden'}></div>` : ''}
       <div class="dt-pane"${cfg.report && st.tab === 'report' ? ' hidden' : ''}>
       <div class="dt-top">
@@ -218,14 +262,14 @@
           ${cfg.full && window.A.can('ads') ? `<label>Periode iklan di report<select id="dtAds"><option value="mtd">Awal bulan sampai tanggal report</option><option value="day">Tanggal report saja</option><option value="yday">Sehari sebelumnya</option></select></label>` : ''}</div>
           <div class="dt-btns">${cfg.full ? '<button class="btn primary" type="button" id="dtAll">⬇ Export semua (1 PDF)</button>' : ''}<button class="btn${cfg.full ? '' : ' primary'}" type="button" id="dtPdf">⬇ ${cfg.full ? 'PDF daily task saja' : 'Export PDF'}</button></div></section>
       </div>
-      <section class="panel solid"><div class="panel-head"><div><h2>${fmtDate(st.date)}</h2><p class="muted small">14 hari terakhir, klik tanggal untuk membuka</p></div>
-          <span class="v3-month"><button class="btn sm" type="button" data-dd="-1" aria-label="Hari sebelumnya">‹</button><input class="field" type="date" id="dtDate" value="${st.date}" max="${today()}" aria-label="Pilih tanggal"><button class="btn sm" type="button" data-dd="1" aria-label="Hari berikutnya"${st.date >= today() ? ' disabled' : ''}>›</button></span></div>
-        <div class="dt-days">${week.map((d) => { const x = st.me.days[d], p = x ? Math.round(stats(x.items).pct * 100) : null; return `<button type="button" data-day="${d}" class="${d === st.date ? 'on' : ''}" aria-pressed="${d === st.date}"><b>${Number(d.slice(8))}</b><i><u style="height:${p || 0}%"></u></i><small>${p === null ? '–' : `${p}%`}</small></button>`; }).join('')}</div></section>
+      <section class="panel solid"><div class="panel-head"><div><h2>${head}</h2><p class="muted small">${step === 'week' ? '8 minggu terakhir, klik minggu' : step === 'month' ? '8 bulan terakhir, klik bulan' : '14 hari terakhir, klik tanggal'} untuk membuka</p></div>
+          <span class="v3-month"><button class="btn sm" type="button" data-dd="-1" aria-label="Periode sebelumnya">‹</button><input class="field" type="date" id="dtDate" value="${st.date}" max="${today()}" aria-label="Pilih tanggal"><button class="btn sm" type="button" data-dd="1" aria-label="Periode berikutnya"${cur >= nowKey ? ' disabled' : ''}>›</button></span></div>
+        <div class="dt-days">${week.map((d) => { const x = st.me.days[d], p = x ? Math.round(stats(x.items).pct * 100) : null; return `<button type="button" data-day="${d}" class="${d === cur ? 'on' : ''}" aria-pressed="${d === cur}"><b>${step === 'month' ? monId(d).slice(0, 3) : step === 'week' ? fmtDate(d).split(' ').slice(0, 2).join(' ') : Number(d.slice(8))}</b><i><u style="height:${p || 0}%"></u></i><small>${p === null ? '–' : `${p}%`}</small></button>`; }).join('')}</div></section>
       <div class="toolbar dt-all"><button class="btn sm" type="button" id="dtCheck"></button></div>
       <div class="dt-list">${st.day.items.map((t, i) => { const c = CHECK[t.check], can = c && window.A.can(MOD[t.check]), d = can ? newest(t.check) : '', g = cfg.group?.(t.id); return `${g && (!i || g !== cfg.group(st.day.items[i - 1].id)) ? `<h2 class="dt-group">${esc(g)}</h2>` : ''}<article class="panel solid dt-item s-${t.status}" data-t="${i}">
         <button type="button" class="dt-tick" data-tick aria-pressed="${t.status === 'done'}" aria-label="Tandai selesai: ${esc(t.name)}">✓</button>
         <div class="dt-main"><h3><span>${i + 1}.</span> ${esc(t.name)}</h3>
-          <p class="muted small">${can ? `Data ${c[0]} terakhir: <b>${d ? fmtDate(d) : 'belum ada'}</b> <button type="button" class="v3-id" data-go="${c[1]}">Buka</button>` : ''}<span data-at>${t.status === 'done' && t.at ? `Selesai jam ${t.at}` : ''}</span></p></div>
+          <p class="muted small">${can ? `Data ${c[0]} terakhir: <b>${d ? fmtDate(d) : 'belum ada'}</b> <button type="button" class="v3-id" data-go="${c[1]}">Buka</button>` : ''}${FIN_INFO.get(t.id)?.[1] ? `Output: <b>${esc(FIN_INFO.get(t.id)[1])}</b> ` : ''}<span data-at>${t.status === 'done' && t.at ? `Selesai jam ${t.at}` : ''}</span></p></div>
         <select data-st aria-label="Status ${esc(t.name)}">${Object.entries(STATUS).map(([k, s]) => `<option value="${k}"${t.status === k ? ' selected' : ''}>${s[0]}</option>`).join('')}</select>
         <textarea data-note rows="1" maxlength="500" placeholder="Catatan (masuk PDF kalau tugas selesai)" aria-label="Catatan ${esc(t.name)}">${esc(t.note)}</textarea></article>`; }).join('')}</div>
       <section class="panel solid"><label>Catatan tambahan untuk report<textarea id="dtNote" rows="3" maxlength="2000" placeholder="Misalnya kendala atau rencana besok. Catatan ini ikut di PDF apa adanya.">${esc(st.day.note)}</textarea></label></section></div>`;
@@ -234,7 +278,14 @@
     if (cfg.report) {
       window.Division.mount($('.dv-host'), cfg.report, st.date);
       $('#dtTop').addEventListener('click', () => exportNow(taskPdf));
-      $$('[data-tab]', v).forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.tab; render(); }));
+      $$('[data-tab]', v).forEach((b) => b.addEventListener('click', async () => {
+        const i = Number(b.dataset.slot || st.slot);
+        if (i !== st.slot) {
+          if (!(await flush())) return;
+          st.slot = i; pick(st.date); st.state = st.day.rev ? 'Tersimpan' : 'Belum diisi';
+        }
+        st.tab = b.dataset.tab; render();
+      }));
       $('[data-rdate]').addEventListener('change', (e) => go(e.target.value));
       $('#dtSecret')?.addEventListener('change', (e) => { st.secret = e.target.checked; });
     }
@@ -247,8 +298,8 @@
       render();
       document.dispatchEvent(new CustomEvent('admin:loaded', { detail: cfg.id }));
     };
-    $$('[data-day]', v).forEach((b) => b.addEventListener('click', () => go(b.dataset.day)));
-    $$('[data-dd]', v).forEach((b) => b.addEventListener('click', () => go(addDays(st.date, Number(b.dataset.dd)))));
+    $$('[data-day]', v).forEach((b) => b.addEventListener('click', () => go(endOf(b.dataset.day))));
+    $$('[data-dd]', v).forEach((b) => b.addEventListener('click', () => go(endOf(Number(b.dataset.dd) < 0 ? prevKey(cur) : nextKey(cur)))));
     $('#dtDate').addEventListener('change', (e) => go(e.target.value));
     $('#dtTasks').addEventListener('click', editor);
     $('#dtBy').addEventListener('input', (e) => { st.me.by = e.target.value; change(); });

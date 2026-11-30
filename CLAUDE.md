@@ -231,6 +231,13 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Event online (`on_events`, `on_rules`): menu E-commerce > Event online, juga tampil di report BD. Event internal, tidak tampil di website publik.
 - Foto disimpan sebagai data URL di kv (privat, dikompres di browser), bukan di folder public.
 
+# Finance (30 Nov 2026)
+- Daily task Finance: satu halaman, tiga daftar (harian / mingguan / bulanan, kv `dailytask_fin|finw|finm`, disimpan di tanggal Senin atau tanggal 1). Report memakai kerangka `Division` (kind `fin`, `public/admin-finance.js`).
+- Rumus ada di `public/admin-fincalc.js`. Jurnal di `lib/journal.js`, satu kv per tahun; satu request mengubah satu jurnal. Jurnal harus seimbang, akunnya harus ada, dan bulan yang "Ditutup" terkunci. `source` mencegah kas dan payroll dijurnal dua kali.
+- Kas & bank dari Keuangan (`cashflow`). Laba rugi dan neraca hanya dari jurnal; kalau belum ada jurnal, tampilkan "belum tersedia", bukan 0.
+- Tarif PPh 21 (TER), PPh 23, nominal PPN, dan tenggat pajak diisi Finance. Jangan mengarang tarif atau tenggat di kode.
+- Semua data finance hanya untuk modul `finance`. Payroll per karyawan masuk PDF hanya kalau kotaknya dicentang.
+
 # Daily task & PDF gabungan (30 Nov 2026)
 - Tiga halaman dari kode yang sama (`BOARDS` di `admin-daily.js` dan `lib/daily.js`): `dailytask` (E-commerce, per akun), `dailytask_cc` (Creative, Sam, modul `content`), `dailytask_bd` (Offline, 46 tugas, modul `offline`). CC dan BD memakai satu checklist bersama untuk semua akun yang punya akses.
 - Halaman `public/admin-daily.js`, API `lib/daily.js` (kv `dailytask`). Daftar tugas dan isinya milik tiap akun, disimpan per tanggal dengan cek `rev`. Akses: modul `online`. Status hanya diubah user; jangan ditandai selesai otomatis.

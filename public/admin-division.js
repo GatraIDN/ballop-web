@@ -69,7 +69,7 @@
   .dv-edit { margin: 0 0 .9em; display: flex; flex-wrap: wrap; gap: .5em; }
   @media screen and (max-width: 1100px) { .dv:not(.pdf) .dv-g.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dv:not(.pdf) .dv-g.c3, .dv:not(.pdf) .dv-g.w { grid-template-columns: minmax(0, 1fr); } .dv:not(.pdf) .dv-k, .dv:not(.pdf) .dv-k.k5, .dv:not(.pdf) .dv-k.k3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media screen and (max-width: 640px) { .dv:not(.pdf) .dv-g.c4, .dv:not(.pdf) .dv-g.c2 { grid-template-columns: minmax(0, 1fr); } .dv:not(.pdf) .dv-sec { padding: 1em; } .dv:not(.pdf) .dv-k b { font-size: 1.2em; } }
-  .dv.pdf { font-size: 10.6px; } .dv.pdf.s-events { font-size: 9.2px; } .dv.pdf.s-community, .dv.pdf.s-pnl, .dv.pdf.s-kpi { font-size: 9.6px; } .dv.pdf.s-overview .dv-g.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dv.pdf .dv-sec { padding: 0; margin: 0; background: none; border-radius: 0; } .dv.pdf .dv-t { overflow: visible; }`;
+  .dv.pdf { font-size: 10.6px; } .dv h3 { margin: 1em 0 .5em; font-size: 1.1em; } .dv.pdf.s-events { font-size: 9.2px; } .dv.pdf.s-payroll, .dv.pdf.s-recon, .dv.pdf.s-balance { font-size: 9.4px; } .dv.pdf.s-community, .dv.pdf.s-pnl, .dv.pdf.s-kpi { font-size: 9.6px; } .dv.pdf.s-overview .dv-g.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dv.pdf .dv-sec { padding: 0; margin: 0; background: none; border-radius: 0; } .dv.pdf .dv-t { overflow: visible; }`;
   const st = document.createElement('style');
   st.textContent = `${css}
   .dv-editor { width: min(1180px, 96vw); } .dv-editor .raw-body { overflow: auto; } .dv-editor table { border-collapse: collapse; } .dv-editor th { text-align: left; font-size: 12px; padding: 6px; white-space: nowrap; } .dv-editor td { padding: 4px; vertical-align: top; }
@@ -341,8 +341,10 @@
     if (T?.[table]) Object.assign(T[table], saved);
     toast('Tersimpan');
   }
-  function edit(name, done) {
-    const t = T[name], list = JSON.parse(JSON.stringify(t.rows)), rev = t.rev, opener = document.activeElement;
+  // `only` = month: a long table is edited one month at a time, the other months stay as they are
+  function edit(name, done, only = '') {
+    const t = T[name], inMonth = (r) => !only || !t.monthly || String(r.date || r.month || '').startsWith(only);
+    const other = t.rows.filter((r) => !inMonth(r)), list = JSON.parse(JSON.stringify(t.rows.filter(inMonth))), rev = t.rev, opener = document.activeElement;
     const box = document.createElement('div');
     let dirty = false, busy = 0;
     box.className = 'raw-pop dv-pop';
@@ -359,7 +361,7 @@
     };
     const draw = () => {
       const keep = $('.raw-body', box), pos = keep ? [keep.scrollLeft, keep.scrollTop] : [0, 0];
-      box.innerHTML = `<div class="raw-card dv-editor" role="dialog" aria-modal="true" aria-label="${esc(t.label)}"><header><div><span class="muted small">Edit data</span><h2>${esc(t.label)}</h2></div><button class="btn sm" type="button" data-close aria-label="Tutup">✕</button></header>
+      box.innerHTML = `<div class="raw-card dv-editor" role="dialog" aria-modal="true" aria-label="${esc(t.label)}"><header><div><span class="muted small">Edit data</span><h2>${esc(t.label)}${only && t.monthly ? ` · ${monY(only)}` : ''}</h2></div><button class="btn sm" type="button" data-close aria-label="Tutup">✕</button></header>
         <div class="raw-body"><table><thead><tr><th></th>${t.fields.map((f) => `<th>${esc(f.label)}${f.req ? ' *' : ''}</th>`).join('')}</tr></thead><tbody>${list.map((r, i) => `<tr data-i="${i}"><td><button type="button" class="icon-btn" data-rm aria-label="Hapus baris ${i + 1}">✕</button></td>${t.fields.map((f) => `<td>${field(f, r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <footer><button class="btn sm" type="button" data-add>+ Tambah baris</button><span class="spacer"></span><span class="muted small">${t.at ? `Terakhir diubah ${esc(t.by)} · ${esc(B.fmtDate(t.at.slice(0, 10)))}` : ''}</span><button class="btn sm" type="button" data-close>Batal</button><button class="btn sm primary" type="button" data-save>Simpan</button></footer></div>`;
       const b = $('.raw-body', box); [b.scrollLeft, b.scrollTop] = pos;
@@ -387,7 +389,7 @@
       const i = Number(e.target.closest('[data-i]')?.dataset.i);
       if (e.target.matches('[data-rm]')) { list.splice(i, 1); dirty = true; draw(); }
       if (e.target.dataset.noimg) { list[i][e.target.dataset.noimg] = ''; dirty = true; draw(); }
-      if (e.target.matches('[data-add]')) { list.push(Object.fromEntries(t.fields.map((f) => [f.key, f.type === 'num' ? null : f.type === 'sel' ? f.options[0] : '']))); dirty = true; draw(); const b = $('.raw-body', box); b.scrollTop = b.scrollHeight; b.scrollLeft = 0; }
+      if (e.target.matches('[data-add]')) { list.push(Object.fromEntries(t.fields.map((f) => [f.key, f.type === 'num' ? null : f.type === 'sel' ? f.options[0] : f.type === 'month' && only && t.monthly ? only : '']))); dirty = true; draw(); const b = $('.raw-body', box); b.scrollTop = b.scrollHeight; b.scrollLeft = 0; }
       if (e.target.matches('[data-save]')) {
         if (busy) { toast('Foto masih diproses', true); return; }
         const out = list.map((r) => ({ ...r }));
@@ -398,24 +400,26 @@
           if ((f.key === 'end' || f.key === 'to') && end && start && end < start) { toast(`Baris ${x + 1}: tanggal selesai lebih awal dari tanggal mulai`, true); return; }
         }
         e.target.disabled = true;
-        try { await save(name, out, rev); shut(); done(); } catch (err) { toast(err.message, true); e.target.disabled = false; }
+        try { await save(name, [...other, ...out], rev); shut(); done(); } catch (err) { toast(err.message, true); e.target.disabled = false; }
       }
     });
   }
 
   // ---------- on the page ----------
-  const wait = (host, again) => {
+  const kinds = {}; // reports added by other files: { sections(to), ready(), load() }
+  const wait = (host, again, more) => {
     host.innerHTML = '<p class="muted">Memuat…</p>';
-    load().then(() => { if (host.isConnected && ready()) again(); }).catch((e) => { host.innerHTML = `<section class="panel solid"><p class="v3-neg">${esc(e.message)}</p><button class="btn sm" type="button" data-again>Coba lagi</button></section>`; $('[data-again]', host).addEventListener('click', () => wait(host, again)); });
+    Promise.all([load(), more ? more() : null]).then(() => { if (host.isConnected && ready()) again(); }).catch((e) => { host.innerHTML = `<section class="panel solid"><p class="v3-neg">${esc(e.message)}</p><button class="btn sm" type="button" data-again>Coba lagi</button></section>`; $('[data-again]', host).addEventListener('click', () => wait(host, again, more)); });
   };
   const editBtns = (tables) => { const l = tables.filter((x) => T[x]?.write && !window.A.me?.readOnly); return l.length ? `<div class="dv-edit">${l.map((x) => `<button class="btn sm" type="button" data-edit="${x}">✎ ${esc(T[x].label)}</button>`).join('')}</div>` : ''; };
   const secHtml = (s, extra = '') => `<section class="dv-sec" id="dv-${s.key}"><div class="dv-h"><div><h2>${s.title}</h2><p>${s.about}</p></div><b>${esc(s.period)}</b></div>${extra}${s.body}</section>`;
 
   function mount(host, kind, to) {
-    if (!ready()) { wait(host, () => mount(host, kind, to)); return; }
+    const own = kinds[kind];
+    if (!ready() || (own && !own.ready())) { wait(host, () => mount(host, kind, to), own?.load); return; }
     const again = () => mount(host, kind, to);
-    if (kind === 'bd') {
-      host.innerHTML = `<div class="dv">${bdSections(to).map((s) => secHtml(s, editBtns(s.tables))).join('')}</div>`;
+    if (kind === 'bd' || own) {
+      host.innerHTML = `<div class="dv">${(own ? own.sections(to) : bdSections(to)).map((s) => secHtml(s, editBtns(s.tables))).join('')}</div>`;
     } else {
       const can = T.cc_kpi?.write && !window.A.me?.readOnly;
       host.innerHTML = `<div class="dv">${ccSections(to, can).map((s) => secHtml(s, s.planner && can ? `<div class="dv-edit"><button class="btn sm primary" type="button" data-ksave${kpi ? '' : ' disabled'}>Simpan KPI</button><button class="btn sm" type="button" data-kadd>+ Tambah bulan</button><button class="btn sm" type="button" data-kundo${kpi ? '' : ' hidden'}>Batalkan perubahan</button><span class="muted small" role="status">${kpi ? 'Ada perubahan yang belum disimpan' : 'Isi kolom kuning, lalu klik Simpan KPI'}</span></div>` : '')).join('')}</div>`;
@@ -445,21 +449,22 @@
         try { await save('cc_kpi', [...sent.rows].sort((a, b) => a.month.localeCompare(b.month)), sent.rev); if (kpi === sent) kpi = null; again(); } catch (err) { toast(err.message, true); e.target.disabled = false; }
       });
     }
-    $$('[data-edit]', host).forEach((b) => b.addEventListener('click', () => edit(b.dataset.edit, again)));
+    $$('[data-edit]', host).forEach((b) => b.addEventListener('click', () => edit(b.dataset.edit, again, to.slice(0, 7))));
   }
   addEventListener('beforeunload', (e) => { if (kpi) e.preventDefault(); });
 
   // ---------- PDF ----------
-  function pdf(kind, { to, by, job, tasks, secret }) {
-    if (!ready()) { toast('Data report masih dimuat, coba lagi sebentar', true); return; }
+  function pdf(kind, { to, by, job, tasks, multi, secret }) {
+    const own = kinds[kind];
+    if (!ready() || (own && !own.ready())) { toast('Data report masih dimuat, coba lagi sebentar', true); return; }
     if (kind === 'cc' && kpi) { toast('Simpan atau batalkan perubahan KPI dulu sebelum export', true); return; }
-    const secs = (kind === 'bd' ? bdSections(to) : ccSections(to)).filter((s) => !s.secret || secret);
-    const list = [...(tasks ? [{ key: 'task', title: 'Daily Task', about: 'Tasks completed on this date', period: P.longDate(to), color: '#15171c', body: tasks, plain: true }] : []), ...secs];
+    const secs = (own ? own.sections(to) : kind === 'bd' ? bdSections(to) : ccSections(to)).filter((s) => !s.secret || secret);
+    const list = [...(tasks ? [{ key: 'task', title: multi ? 'Completed Tasks' : 'Daily Task', about: multi ? 'Daily, weekly and monthly tasks' : 'Tasks completed on this date', period: P.longDate(to), color: '#15171c', body: tasks, plain: true }] : []), ...secs];
     const name = `${job} Report`;
     const toc = `<div class="toc">${list.map((s, i) => `<a href="#part-${s.key}" style="--c:${s.color}"><b>${i + 1}</b><span><strong>${s.title}</strong><small>${s.about}</small></span><em>${esc(s.period)}</em></a>`).join('')}</div>`;
     P.open({ title: name, period: P.longDate(to), meta: [['Report date', P.longDate(to)], ['Position', job], ['Prepared by', esc(by || '–')]], fileName: `BALLOP ${name} ${to}`,
       body: `<style>${css}</style>${P.h2('What is in this report')}${toc}<div class="access"><span>All data can be accessed at</span><a href="https://ballop.web.id/admin">ballop.web.id/admin</a></div>
-        ${list.map((s, i) => `<section class="part" id="part-${s.key}" style="--c:${s.color}"><div class="part-head"><b>${i + 1}</b><div><h1>${s.title}</h1><p>${s.about}</p></div><span>${esc(s.period)}</span></div>${s.plain ? s.body : `<div class="dv pdf s-${s.key}"><div class="dv-sec">${s.body}</div></div>`}</section>`).join('')}`,
+        ${list.map((s, i) => `<section class="part${s.plain && multi ? ' multi' : ''}" id="part-${s.key}" style="--c:${s.color}"><div class="part-head"><b>${i + 1}</b><div><h1>${s.title}</h1><p>${s.about}</p></div><span>${esc(s.period)}</span></div>${s.plain ? s.body : `<div class="dv pdf s-${s.key}"><div class="dv-sec">${s.body}</div></div>`}</section>`).join('')}`,
       note: 'All data can be accessed at <a href="https://ballop.web.id/admin">ballop.web.id/admin</a>.' });
   }
 
@@ -479,9 +484,9 @@
   B.registerView('onevents', onlinePage);
   // other people edit these tables too: fetch them again when one of the pages is opened
   document.addEventListener('admin:view', (e) => {
-    if (!['onevents', 'dailytask_bd', 'dailytask_cc'].includes(e.detail) || !ready() || kpi || $('.dv-pop')) return;
-    load().then(() => { if (kpi || $('.dv-pop')) return; if (e.detail === 'onevents') onlinePage(); else document.dispatchEvent(new CustomEvent('division:fresh', { detail: e.detail })); }).catch(() => {});
+    if (!['onevents', 'dailytask_bd', 'dailytask_cc', 'dailytask_fin'].includes(e.detail) || !ready() || kpi || $('.dv-pop')) return;
+    Promise.all([load(), e.detail === 'dailytask_fin' ? kinds.fin?.load() : null]).then(() => { if (kpi || $('.dv-pop')) return; if (e.detail === 'onevents') onlinePage(); else document.dispatchEvent(new CustomEvent('division:fresh', { detail: e.detail })); }).catch(() => {});
   });
 
-  window.Division = { mount, pdf, hasSecret: () => !!T?.bd_pnl };
+  window.Division = { mount, pdf, add: (kind, def) => { kinds[kind] = def; }, kit: { K, L, Tbl, Bar, Bars, rows, n, rp, pct, day, monY, sum, parseNum, ready, load, wait, edit, editBtns } };
 })();
