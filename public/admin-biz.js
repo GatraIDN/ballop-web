@@ -509,19 +509,33 @@
     });
     X.writeFile(wb, `Sales Ballop ${monthName(M.ym)} ${M.ym.slice(0, 4)}.xlsx`);
   }
-  function pdfV3(M) {
-    const R = window.PdfReport, T = V3.total, cards = v3Cards(M);
-    const part = (title, rows) => {
-      const t = T(rows), per = V3.byCh(rows, T);
-      return `${R.h2(title, `${R.num(rows.length)} pesanan`)}${R.table([['Channel'], ['Pesanan', 1], ['GMV', 1], ['Platform Fee', 1], ['Ongkir', 1], ['Affiliate', 1], ['Subsidi', 1], ['Income', 1]],
-        V3.CH.map(([k, l]) => { const x = per[k]; return [`${R.dot(SALES_CH[k].color)}${l}`, R.num(x.n), R.rp(x.gmv), R.rp(x.platform), R.rp(x.ongkir), R.rp(x.affiliate), R.rp(x.subsidi), `<b>${R.rp(x.income)}</b>`]; }),
-        ['Total', R.num(t.n), R.rp(t.gmv), R.rp(t.platform), R.rp(t.ongkir), R.rp(t.affiliate), R.rp(t.subsidi), R.rp(t.income)])}`;
+  function salesReport(ym) {
+    const R = window.PdfReport, T = V3.total, M = v3Month(ym);
+    const label = (k) => { const [y, m] = shiftYm(ym, k).split('-'); return R.longDate(`${y}-${m}-01`).replace(/^1 /, ''); };
+    const mo = label(0), older = M.carryOver.some((r) => r.date < `${shiftYm(ym, -1)}-01`);
+    const prev = `${label(-1)}${older ? ' and earlier' : ''}`, n = (rows) => R.num(rows.length);
+    const inc = (r) => T(r).income, gm = (r) => T(r).gmv, pcs = (x) => `${R.num(x)} pcs`;
+    const cards = [
+      ['Income', M.sales, inc, R.rp, `${n(M.sales)} orders made and paid out in ${mo}`],
+      ['Carry over', M.carryOver, inc, R.rp, `${n(M.carryOver)} orders from ${prev}, paid out in ${mo}`],
+      ['Total income + carry over', M.income, inc, R.rp, `${n(M.income)} orders paid out`, true],
+      ['Carry out', M.carryOut, gm, R.rp, `${n(M.carryOut)} orders not paid out yet, GMV before fees`],
+      ['Orders', M.gmv, (r) => r.length, R.num, 'unpaid and returned included, cancelled excluded'],
+      ['Items sold', M.gmv, (r) => T(r).qty, pcs, 'unpaid and returned included, cancelled excluded'],
+      ['GMV', M.gmv, gm, R.rp, 'price after seller discount'],
+      ['Cancelled', M.cancelled, gm, R.rp, `${n(M.cancelled)} orders, not in GMV`],
+      ['Returned / refunded', M.returned, gm, R.rp, `${n(M.returned)} orders, already in GMV`],
+    ];
+    const part = (title, sub, rows) => {
+      const t = T(rows), per = V3.byCh(rows, T), line = (x) => [R.num(x.n), R.rp(x.gmv), R.rp(x.platform), R.rp(x.ongkir), R.rp(x.affiliate), R.rp(x.subsidi), `<b>${R.rp(x.income)}</b>`];
+      return `${R.h2(title, sub)}${R.table([['Channel'], ['Orders', 1], ['GMV', 1], ['Platform fee', 1], ['Shipping', 1], ['Affiliate', 1], ['Subsidy', 1], ['Income', 1]],
+        V3.CH.map(([k]) => [`${R.dot(SALES_CH[k].color)}${SALES_CH[k].label}`, ...line(per[k])]), ['Total', ...line(t)])}`;
     };
-    R.open({ title: `Sales Report ${monthName(M.ym)} ${M.ym.slice(0, 4)}`, period: R.period(M.from, M.to), meta: [['Period', R.period(M.from, M.to)], ['Channel', 'Shopee, TikTok, Tokopedia']],
-      body: `${R.tiles(cards.map((c) => R.tile(c.title, c.value.replace('Rp ', 'Rp'), c.note, !!c.hero)), 3)}
-        ${R.table([['Kartu'], ['Shopee', 1], ['TikTok', 1], ['Tokopedia', 1], ['Total', 1]], cards.map((c) => [c.title, c.ch.shopee, c.ch.tiktok, c.ch.tokopedia, `<b>${c.value}</b>`]))}
-        ${part(`Sales ${monthName(M.ym)}`, M.sales)}${part('Carry over', M.carryOver)}`,
-      note: 'Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan masuk Platform Fee. Penyesuaian tidak dihitung.' });
+    return { key: { income: inc(M.income), gmv: gm(M.gmv), orders: M.gmv.length }, title: 'Sales Report', period: mo, meta: [['Period', R.period(M.from, M.to)], ['Channels', 'Shopee, TikTok Shop, Tokopedia']],
+      body: `${R.h2('Sales summary', mo)}${R.tiles(cards.map(([title, rows, fn, fmt, sub, hero]) => R.tile(title, fmt(fn(rows)), sub, hero)), 3)}
+        ${R.h2('By channel')}${R.table([['Summary'], ...V3.CH.map(([k]) => [SALES_CH[k].label, 1]), ['Total', 1]], cards.map(([title, rows, fn, fmt]) => { const per = V3.byCh(rows, fn); return [title, ...V3.CH.map(([k]) => fmt(per[k])), `<b>${fmt(fn(rows))}</b>`]; }))}
+        ${part('Income details', `made and paid out in ${mo}`, M.sales)}${part('Carry over details', `earlier orders paid out in ${mo}`, M.carryOver)}`,
+      note: 'Income = GMV − platform fee − shipping − affiliate + subsidy. On paid orders, GMV is after refunds. Ad costs taken from an order are in the platform fee. Balance adjustments are not included.' };
   }
 
   function renderDashboard() {
@@ -591,7 +605,7 @@
     $('#v3Q').addEventListener('input', (e) => { Object.assign(rk, { q: e.target.value, limit: 100 }); clearTimeout(rk.t); rk.t = setTimeout(() => { if ($('#view-dashboard').hidden) return; renderDashboard(); const el = $('#v3Q'); el.focus({ preventScroll: true }); el.setSelectionRange(rk.q.length, rk.q.length); }, 300); });
     $('[data-more]', v)?.addEventListener('click', () => { rk.limit = Infinity; again(); });
     $$('[data-go]', v).forEach((b) => b.addEventListener('click', () => window.A.showView(b.dataset.go)));
-    $('#v3Pdf').addEventListener('click', () => pdfV3(M));
+    $('#v3Pdf').addEventListener('click', () => window.PdfReport.open(salesReport(rk.ym)));
     $('#v3Xls').addEventListener('click', () => exportV3(M).catch((e) => toast(e.message, true)));
     bindReport();
   }
@@ -1901,7 +1915,7 @@
   // shared with other admin modules
   window.Biz = {
     data, LEDGERS, openRecord, save, renderLedger, fillSelect, refresh, productOptions, pname, chBadge, SALES_CH, ADS_CH, ADS_CAMPAIGNS,
-    fmtDate, fmtDay, money, num, compact, pct, esc, today, addDays, toCsv, prevRange, rangeBar, bindRangeBar, periodOf, summary, computeLive, buckets, mainChart,
+    fmtDate, fmtDay, money, num, compact, pct, esc, today, addDays, toCsv, prevRange, rangeBar, bindRangeBar, periodOf, summary, computeLive, buckets, mainChart, salesReport,
     deltaVs(a, b, prev) { cmpLabel = rangeLabel(prev); return delta(a, b); },
     get loaded() { return loaded; },
     registerView(name, fn) { extraViews[name] = fn; },

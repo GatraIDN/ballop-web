@@ -282,7 +282,7 @@
   }
 
   // PDF (English): current stock and its condition per model & size
-  function stockPdf() {
+  function stockReport() {
     const P = window.PdfReport;
     const rows = rowsAll();
     const D = sumData(rows);
@@ -314,10 +314,12 @@
       ${P.h2('⛔ Out of stock', `${n(D.habisAll.length)} models empty · ${n(D.habisPart.length)} models with size gaps`)}
       ${outTable([...D.gs].filter((g) => g.habis.length))}
       <style>${SZ_PDF_CSS}</style>`;
-    P.open({ title: 'Warehouse Stock Report', period: `as of ${P.longDate(asOf)}`,
+    return { key: { good: D.totGood, damaged: dmg }, title: 'Warehouse Stock Report', period: `as of ${P.longDate(asOf)}`,
       meta: [['Stock as of', P.longDate(asOf)], ['Warehouse', esc([...new Set(rows.map((r) => r.warehouse))].filter(Boolean).join(', ') || '3PL')]],
-      body, note: 'Good = NORMAL warehouse, damaged = DAMAGED warehouse, from the latest imported 3PL stock balance file.' });
+      body, note: 'Good = NORMAL warehouse, damaged = DAMAGED warehouse, from the latest imported 3PL stock balance file.' };
   }
+  const stockPdf = () => window.PdfReport.open(stockReport());
+  window.StockReport = { report: stockReport };
 
   // ---------- daily import of the 3PL stock balance export ----------
   async function importDaily(file) {

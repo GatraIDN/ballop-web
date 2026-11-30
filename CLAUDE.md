@@ -221,3 +221,8 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Carry over = order bulan sebelumnya yang cair bulan ini. Carry out = order bulan ini yang belum cair di akhir bulan (GMV, sebelum fee).
 - Ringkasan per bulan: grafik income per hari cair + 9 kartu v3 + tabel Sales / Carry Over / Carry Out / GMV. Jangan tambahkan lagi kartu order/iklan/offline. Data live ada di menu Live (`admin-live.js`).
 - "Copy teks report" tetap memakai hitungan daily report lama; tanggalnya diatur lewat tombol ✎.
+
+# Daily task & PDF gabungan (30 Nov 2026)
+- Halaman `public/admin-daily.js`, API `lib/daily.js` (kv `dailytask`). Daftar tugas dan isinya milik tiap akun, disimpan per tanggal dengan cek `rev`. Akses: modul `online`. Status hanya diubah user; jangan ditandai selesai otomatis.
+- "Export semua (1 PDF)" = Daily Task + Sales Summary + Ads Performance + Warehouse Stock. Isinya dari fungsi yang sama dengan PDF masing-masing (`Biz.salesReport(ym)`, `AdsCal.report(from,to,list)`, `StockReport.report()`), jadi jangan bikin hitungan kedua. Bagian yang tidak boleh dilihat akun itu tidak ikut.
+- Teks semua PDF ini memakai bahasa Inggris sederhana. Stok selalu data terbaru, bukan stok pada tanggal report.

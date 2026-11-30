@@ -82,6 +82,22 @@
   .sign { display: flex; justify-content: flex-end; gap: 40px; margin-top: 22px; break-inside: avoid; }
   .sign div { text-align: center; min-width: 150px; font-size: 9.5px; color: #5c616b; }
   .sign div i { display: block; height: 46px; border-bottom: 1px solid #15171c; margin-bottom: 4px; }
+  a { color: #0b6f96; }
+  .access { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 11px; background: #15171c; color: #fff; break-inside: avoid; }
+  .access span { font-size: 10px; color: #cfd3da; } .access a { font-size: 14px; font-weight: 900; color: #fff; }
+  .toc { display: grid; gap: 7px; }
+  .toc a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #e3e6eb; border-left: 5px solid var(--c); border-radius: 10px; color: inherit; text-decoration: none; break-inside: avoid; }
+  .toc b { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: var(--c); color: #fff; font-size: 12px; }
+  .toc span { flex: 1; } .toc strong { display: block; font-size: 12px; } .toc small { color: #5c616b; font-size: 9.5px; } .toc em { font-style: normal; font-weight: 700; font-size: 9.5px; color: #5c616b; }
+  .part { margin-top: 26px; }
+  .part-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding: 14px 16px; border-radius: 12px; background: var(--c); color: #fff; break-inside: avoid; break-after: avoid; }
+  .part-head > b { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: #fff; color: var(--c); font-size: 18px; font-weight: 900; }
+  .part-head div { flex: 1; } .part-head h1 { margin: 0; font-size: 18px; letter-spacing: -.02em; } .part-head p { margin: 1px 0 0; font-size: 10px; } .part-head > span { font-size: 11px; font-weight: 700; text-align: right; }
+  .part h2 { border-bottom-color: var(--c); color: var(--c); }
+  .part .tile.hero { background: var(--c); border-color: var(--c); } .part .tile.hero > span, .part .tile.hero small { color: #fff; }
+  .part-head + h2 { display: none; } .part h2 { margin-top: 12px; }
+  .part-note { margin: 12px 0 0; font-size: 8.5px; color: #6b7079; }
+  @media print { .part { break-before: page; margin-top: 0; } }
   .one-page .page { min-height: 0; }
   @media print { .one-page .page { zoom: var(--fit, 1); } }`;
 

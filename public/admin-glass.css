@@ -423,3 +423,54 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 #view-live .panel-head > div { margin-right: auto; }
 @media (max-width: 1280px) { .v3-flow .k-value { font-size: 16px; } }
 @media (max-width: 640px) { .v3-flow .k-value { font-size: 14px; } }
+
+/* ---------- Daily task ---------- */
+.dt-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; margin-bottom: 16px; }
+.dt-top .panel { margin: 0; }
+.dt-prog { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.dt-ring { position: relative; width: 136px; aspect-ratio: 1; flex: none; }
+.dt-ring svg { width: 100%; transform: rotate(-90deg); display: block; }
+.dt-ring circle { fill: none; stroke-width: 13; stroke: rgba(10, 45, 65, .14); }
+.dt-ring .v { stroke: #0c8fc0; transition: stroke-dasharray .7s var(--ease); }
+.dt-ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.dt-ring b { font-size: 27px; font-weight: 800; letter-spacing: -.03em; }
+.dt-ring small { font-size: 11px; color: var(--muted); }
+.dt-sum { flex: 1 1 170px; }
+.dt-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+#view-dailytask .panel-head > div { margin-right: auto; }
+.dt-days { display: grid; grid-template-columns: repeat(14, minmax(46px, 1fr)); gap: 8px; overflow-x: auto; padding: 4px; }
+.dt-days button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; border-radius: 16px; background: rgba(255, 255, 255, .42); transition: transform .3s var(--ease), background .25s; }
+.dt-days button:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .75); }
+.dt-days button.on { background: linear-gradient(180deg, #1c242c, #070a0e); color: #fff; }
+.dt-days i { width: 8px; height: 42px; border-radius: 9px; background: rgba(10, 45, 65, .16); display: flex; align-items: flex-end; overflow: hidden; }
+.dt-days .on i { background: rgba(255, 255, 255, .25); }
+.dt-days u { display: block; width: 100%; border-radius: 9px; background: #12a8dc; }
+.dt-days small { font-size: 10.5px; }
+.dt-list { display: grid; gap: 10px; margin: 16px 0; }
+.dt-list .dt-item { display: grid; grid-template-columns: auto minmax(0, 1.4fr) 132px minmax(170px, 1fr); align-items: center; gap: 14px; margin: 0; padding: 14px 16px; border-radius: 20px; transition: transform .4s var(--ease), box-shadow .3s, background .3s; }
+.dt-item:hover { box-shadow: var(--shadow); }
+.dt-item.s-done { background: rgba(226, 248, 238, .82); }
+.dt-item.s-progress { background: rgba(255, 246, 219, .82); }
+.dt-tick { width: 40px; height: 40px; border-radius: 14px; border: 2px solid rgba(10, 45, 65, .4); background: rgba(255, 255, 255, .75); color: transparent; font-size: 20px; font-weight: 900; transition: background .3s, color .3s, transform .4s var(--ease); }
+.dt-tick:hover { transform: scale(1.08); }
+.s-done .dt-tick { background: #0b7a4b; border-color: #0b7a4b; color: #fff; transform: rotate(-6deg); }
+.dt-main h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+.dt-main h3 span { color: var(--muted); }
+.dt-main p { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.dt-item select, .dt-item textarea, .dt-edit input { width: 100%; padding: 10px 12px; border-radius: 13px; border: 1px solid rgba(10, 35, 50, .18); background: rgba(255, 255, 255, .74); font-size: 13px; }
+.dt-item textarea { min-height: 42px; resize: vertical; }
+.dt-edit { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dt-edit > div { display: grid; gap: 6px; }
+.dt-edit > span { display: flex; gap: 4px; }
+.dt-edit button:disabled { opacity: .35; cursor: default; }
+#dtAdd { margin-top: 14px; }
+@media (max-width: 1100px) {
+  .dt-top { grid-template-columns: minmax(0, 1fr); }
+  .dt-list .dt-item { grid-template-columns: auto minmax(0, 1fr) 124px; }
+  .dt-item textarea { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .dt-list .dt-item { grid-template-columns: auto minmax(0, 1fr); }
+  .dt-item select { grid-column: 1 / -1; }
+  .dt-btns .btn { flex: 1 1 100%; }
+}

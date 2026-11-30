@@ -13,7 +13,7 @@
   const est = { range: 'mtd', from: '', to: '', limit: 150 };
 
   // ---------- PDF: one day (from the popup, may be unsaved) or a period ----------
-  function adsPdf(from, to, list) {
+  function adsReport(from, to, list) {
     const P = window.PdfReport, CH = B.ADS_CH;
     const num = P.num, ratio = (n) => (Number.isFinite(n) && n > 0 ? `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}×` : '–');
     const rows = list || B.data.ads.filter((a) => a.date >= from && a.date <= to);
@@ -55,10 +55,11 @@
       ${P.table([['Date'], ['Spend', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['Clicks', 1]],
         byDay.map(([d, x]) => [P.longDate(d), `<b>${P.rp(x.spend)}</b>`, P.rp(x.revenue), roas(x), num(x.orders), cpo(x), num(x.clicks)]),
         ['Total', P.rp(tot.spend), P.rp(tot.revenue), roas(tot), num(tot.orders), cpo(tot), num(tot.clicks)])}`}`;
-    P.open({ title: one ? 'Daily Ads Report' : 'Ads Report', period: P.period(from, to), onePage: one || byDay.length <= 10,
+    return { key: { spend: tot.spend, roas: roas(tot) }, title: one ? 'Daily Ads Report' : 'Ads Report', period: P.period(from, to), onePage: one || byDay.length <= 10,
       meta: [[one ? 'Date' : 'Period', P.period(from, to)], ['Channel', esc(byCh.map(([k]) => chLabel(k)).join(', ') || '–')], ...(one ? [] : [['Days with data', `${num(byDay.length)} days`]])],
-      body, note: 'Revenue, orders, impressions &amp; clicks = attribution from each platform ad dashboard (may include orders later cancelled). CTR &amp; CPC only from campaigns that report impressions/clicks.' });
+      body, note: 'Revenue, orders, impressions &amp; clicks = attribution from each platform ad dashboard (may include orders later cancelled). CTR &amp; CPC only from campaigns that report impressions/clicks.' };
   }
+  const adsPdf = (from, to, list) => window.PdfReport.open(adsReport(from, to, list));
   const NUMS = [['spend', 'Spend (Rp)'], ['impressions', 'Impresi'], ['clicks', 'Klik'], ['orders', 'Order'], ['revenue', 'Revenue / GMV (Rp)']];
 
   function mount(sel) {
@@ -154,5 +155,5 @@
     draw();
   }
 
-  window.AdsCal = { mount, pdf: adsPdf };
+  window.AdsCal = { mount, pdf: adsPdf, report: adsReport };
 })();
