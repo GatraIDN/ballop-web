@@ -221,7 +221,15 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Carry over = order bulan sebelumnya yang cair bulan ini. Carry out = order bulan ini yang belum cair di akhir bulan (GMV, sebelum fee).
 - Ringkasan per bulan: grafik income per hari cair + 9 kartu v3 + tabel Sales / Carry Over / Carry Out / GMV. Jangan tambahkan lagi kartu order/iklan/offline. Data live ada di menu Live (`admin-live.js`).
 - Kartu bulanan per channel (`public/admin-trend.js`, format slide annual report) dipakai di Ringkasan, PDF Ringkasan, dan Daily Report. Penjualan bersih = `net` order tanpa batal dan retur (bukan GMV v3, yang termasuk retur). TikTok Ads di kartu hanya GMV Max. Perkiraan (garis putus-putus) hanya untuk bulan berjalan (rata-rata harian, minimal 7 hari) dan bulan depan (+10%), tidak masuk total.
+- Di kartu itu, grafik dan total besar = semua bulan; angka di bawah grafik hanya bulan yang dipilih (permintaan user).
 - "Copy teks report" tetap memakai hitungan daily report lama; tanggalnya diatur lewat tombol ✎.
+
+# Report divisi BD & Content Creator (30 Nov 2026)
+- `public/admin-division.js` + `lib/division.js` (kv `div_<tabel>`, cek `rev` per tabel). Halaman `dailytask_bd` dan `dailytask_cc` dibuka di tab Report; HTML yang sama dipakai di PDF (bahasa Inggris). BD mengikuti PPTX "경영성과 및 2027 운영계획", CC mengikuti Excel KPI bulanan.
+- Penjualan offline, piutang, dan stok di report BD dihitung dari data admin, jangan diketik manual. Sisanya dari tabel yang diedit lewat tombol ✎. Angka kosong = belum diisi, bukan 0.
+- Laba rugi (`bd_pnl`) hanya untuk modul `finance`, dan masuk PDF hanya kalau kotaknya dicentang. Target dan biaya 2027 dalam juta rupiah.
+- Event online (`on_events`, `on_rules`): menu E-commerce > Event online, juga tampil di report BD. Event internal, tidak tampil di website publik.
+- Foto disimpan sebagai data URL di kv (privat, dikompres di browser), bukan di folder public.
 
 # Daily task & PDF gabungan (30 Nov 2026)
 - Tiga halaman dari kode yang sama (`BOARDS` di `admin-daily.js` dan `lib/daily.js`): `dailytask` (E-commerce, per akun), `dailytask_cc` (Creative, Sam, modul `content`), `dailytask_bd` (Offline, 46 tugas, modul `offline`). CC dan BD memakai satu checklist bersama untuk semua akun yang punya akses.
