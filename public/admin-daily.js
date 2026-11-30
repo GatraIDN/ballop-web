@@ -86,12 +86,11 @@
 
   // ---------- PDF ----------
   const adsRange = () => (st.ads === 'day' ? [st.date, st.date] : st.ads === 'yday' ? [addDays(st.date, -1), addDays(st.date, -1)] : [`${st.date.slice(0, 7)}-01`, st.date]);
+  // only ticked tasks go into the report; the notes column only shows when there is a note
   function taskBody() {
-    const R = window.PdfReport, s = stats(st.day.items);
-    const en = (t) => esc(t.en || t.name);
-    return `${R.tiles([R.tile('Completed', `${s.done} of ${s.total}`, `${R.pct(s.pct, 0)} of today's tasks`, true), R.tile('In progress', R.num(s.progress), 'still being worked on'), R.tile('To do', R.num(s.todo), 'not started yet'), R.tile('Not needed', R.num(st.day.items.length - s.total), 'nothing to do on this date')], 4)}
-      ${R.h2('Task checklist', 'latest data = newest date available in the dashboard')}
-      ${R.table([['No'], ['Task'], ['Status'], ['Finished'], ['Latest data'], ['Notes']], st.day.items.map((t, i) => { const d = newest(t.check); return [`${i + 1}`, `<b>${en(t)}</b>`, `<span class="chip ${STATUS[t.status][2]}">${STATUS[t.status][1]}</span>`, t.status === 'done' ? t.at || '–' : '–', d ? R.longDate(d) : '–', esc(t.note || '–').replace(/\n/g, '<br>')]; }))}
+    const R = window.PdfReport, done = st.day.items.filter((t) => t.status === 'done'), notes = done.some((t) => t.note);
+    return `${R.h2('Completed tasks', `${done.length} tasks`)}
+      ${R.table([['No'], ['Task'], ['Status'], ...(notes ? [['Notes']] : [])], done.map((t, i) => [`${i + 1}`, `<b>${esc(t.en || t.name)}</b>`, `<span class="chip ok">${STATUS.done[1]}</span>`, ...(notes ? [esc(t.note || '').replace(/\n/g, '<br>')] : [])]), null, 'No completed tasks on this date.')}
       ${st.day.note ? `${R.h2('Additional notes')}<div class="box"><p>${esc(st.day.note).replace(/\n/g, '<br>')}</p></div>` : ''}`;
   }
   const access = () => `<div class="access"><span>All data can be accessed at</span><a href="https://${SITE}">${SITE}</a></div>`;
@@ -104,7 +103,7 @@
   function parts() {
     const [af, at] = adsRange(), R = window.PdfReport;
     return [
-      { key: 'task', title: 'Daily Task', color: '#15171c', about: 'What was done today and what is still open', make: () => ({ body: taskBody(), period: R.longDate(st.date), note: '' }) },
+      { key: 'task', title: 'Daily Task', color: '#15171c', about: 'Tasks completed on this date', make: () => ({ body: taskBody(), period: R.longDate(st.date), note: '' }) },
       window.A.can('dashboard') && { key: 'sales', title: 'Sales Summary', color: '#0b6f96', about: 'Income, orders, GMV, cancellations and returns', make: () => B.salesReport(st.date.slice(0, 7)) },
       window.A.can('ads') && { key: 'ads', title: 'Ads Performance', color: '#c2491d', about: 'Ad spending, sales from ads and ROAS', make: () => window.AdsCal.report(af, at) },
       window.A.can('stock3pl') && { key: 'stock', title: 'Warehouse Stock', color: '#0e7a4b', about: 'Stock on hand, low stock and empty sizes', make: () => window.StockReport.report() },
@@ -114,7 +113,7 @@
     const R = window.PdfReport, list = parts().map((p) => ({ ...p, r: p.make() })), s = stats(st.day.items);
     const of = (k) => list.find((p) => p.key === k)?.r;
     const sales = of('sales'), ads = of('ads'), stock = of('stock');
-    const tiles = [R.tile('Daily task', `${s.done} of ${s.total}`, `${R.pct(s.pct, 0)} completed`, true),
+    const tiles = [R.tile('Daily task', `${R.num(s.done)} done`, 'tasks completed', true),
       ...(sales ? [R.tile('Income + carry over', R.rp(sales.key.income), sales.period), R.tile('GMV', R.rp(sales.key.gmv), `${R.num(sales.key.orders)} orders`)] : []),
       ...(ads ? [R.tile('Ads spending', R.rp(ads.key.spend), ads.period), R.tile('ROAS', ads.key.roas, 'sales from ads ÷ spending')] : []),
       ...(stock ? [R.tile('Good stock', `${R.num(stock.key.good)} pcs`, `${stock.period} · ${R.num(stock.key.damaged)} damaged`)] : [])];
@@ -199,7 +198,7 @@
         <div class="dt-main"><h3><span>${i + 1}.</span> ${esc(t.name)}</h3>
           <p class="muted small">${can ? `Data ${c[0]} terakhir: <b>${d ? fmtDate(d) : 'belum ada'}</b> <button type="button" class="v3-id" data-go="${c[1]}">Buka</button>` : ''}<span data-at>${t.status === 'done' && t.at ? `Selesai jam ${t.at}` : ''}</span></p></div>
         <select data-st aria-label="Status ${esc(t.name)}">${Object.entries(STATUS).map(([k, s]) => `<option value="${k}"${t.status === k ? ' selected' : ''}>${s[0]}</option>`).join('')}</select>
-        <textarea data-note rows="1" maxlength="500" placeholder="Catatan (opsional, ikut di PDF)" aria-label="Catatan ${esc(t.name)}">${esc(t.note)}</textarea></article>`; }).join('')}</div>
+        <textarea data-note rows="1" maxlength="500" placeholder="Catatan (masuk PDF kalau tugas selesai)" aria-label="Catatan ${esc(t.name)}">${esc(t.note)}</textarea></article>`; }).join('')}</div>
       <section class="panel solid"><label>Catatan tambahan untuk report<textarea id="dtNote" rows="3" maxlength="2000" placeholder="Misalnya kendala atau rencana besok. Catatan ini ikut di PDF apa adanya.">${esc(st.day.note)}</textarea></label></section>`;
     label();
     if ($('#dtAds')) $('#dtAds').value = st.ads;

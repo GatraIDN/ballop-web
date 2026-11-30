@@ -225,4 +225,4 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 # Daily task & PDF gabungan (30 Nov 2026)
 - Halaman `public/admin-daily.js`, API `lib/daily.js` (kv `dailytask`). Daftar tugas dan isinya milik tiap akun, disimpan per tanggal dengan cek `rev`. Akses: modul `online`. Status hanya diubah user; jangan ditandai selesai otomatis.
 - "Export semua (1 PDF)" = Daily Task + Sales Summary + Ads Performance + Warehouse Stock. Isinya dari fungsi yang sama dengan PDF masing-masing (`Biz.salesReport(ym)`, `AdsCal.report(from,to,list)`, `StockReport.report()`), jadi jangan bikin hitungan kedua. Bagian yang tidak boleh dilihat akun itu tidak ikut.
-- Teks semua PDF ini memakai bahasa Inggris sederhana. Stok selalu data terbaru, bukan stok pada tanggal report.
+- Teks semua PDF ini memakai bahasa Inggris sederhana. Stok selalu data terbaru, bukan stok pada tanggal report. Daily task di PDF hanya yang dicentang selesai, tanpa jam dan tanpa latest data (permintaan user).
