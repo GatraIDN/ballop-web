@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BALLOP Admin</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#f3f4f7">
+  <meta name="theme-color" content="#0a2440">
   <link rel="icon" href="/img/ballop-mark-dark.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/admin-glass.css">
 </head>
 <body>
   <!-- login -->
@@ -28,9 +29,9 @@
 
   <!-- app -->
   <div class="app" id="app" hidden>
-    <aside class="side glass" id="side">
+    <aside class="side" id="side">
       <div class="side-top">
-        <img class="side-logo" src="/img/ballop-wordmark-dark.png" alt="BALLOP">
+        <div class="side-brand"><span><img src="/img/ballop-mark-white.png" alt=""></span><div><b>BALLOP Admin</b><small>Control center</small></div></div>
         <button class="side-hide" id="sideHide" type="button" aria-label="Sembunyikan menu" title="Sembunyikan menu">«</button>
         <button class="icon side-close" id="sideClose" type="button" aria-label="Tutup menu">✕</button>
       </div>
@@ -68,18 +69,30 @@
         <button class="nav" data-view="account" type="button"><i>◉</i>Akun saya</button>
         <a class="nav" href="/" target="_blank" rel="noopener"><i>↗</i>Lihat website</a>
       </nav>
-      <p class="me" id="meBox"></p>
+      <button class="side-plan" id="plan" type="button" data-open="dashboard" hidden><span><b></b><em></em></span><i><u style="width:0"></u></i></button>
       <button class="nav logout" id="logout" type="button"><i>⎋</i>Keluar</button>
     </aside>
 
     <button class="side-show glass" id="sideShow" type="button" aria-label="Tampilkan menu" title="Tampilkan menu">☰</button>
     <main class="main">
-      <header class="mobile-bar glass">
+      <header class="topbar">
+        <div class="gx-search gx"><span class="gx" data-ic="search" style="position:absolute;left:15px;top:12px"></span>
+          <input id="menuSearch" type="text" placeholder="Cari menu…" aria-label="Cari menu" role="combobox" aria-expanded="false" aria-controls="menuPop" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd>
+          <div class="gx-pop" id="menuPop" role="listbox" aria-label="Menu" hidden></div>
+        </div>
+        <button class="gx-btn gx" id="tintBtn" type="button" data-ic="palette" aria-label="Ganti warna background" title="Ganti warna background"></button>
+        <a class="gx-btn erp gx" href="/erp" target="_blank" rel="noopener" data-ic="spark" aria-label="Buka ERP" title="Buka ERP"></a>
+        <button class="gx-btn bell gx" id="bellBtn" type="button" data-ic="bell" aria-label="Pengingat" aria-expanded="false" aria-controls="bellPop" title="Pengingat"><span class="n" hidden></span></button>
+        <button class="gx-user" type="button" data-open="account" aria-label="Akun saya" title="Akun saya"><span id="avatar" aria-hidden="true">B</span><span class="me" id="meBox"></span></button>
+        <div class="gx-pop" id="bellPop" hidden></div>
+      </header>
+      <header class="mobile-bar">
         <button class="icon" id="sideOpen" type="button" aria-label="Menu">☰</button>
-        <img src="/img/ballop-wordmark-dark.png" alt="BALLOP">
+        <img src="/img/ballop-wordmark-white.png" alt="BALLOP">
         <span id="mobileTitle">Ringkasan</span>
       </header>
 
+      <div class="stage">
       <!-- ===== dashboard ===== -->
       <section class="view" id="view-dashboard"></section>
       <!-- ===== ledgers (rendered by admin-biz.js) ===== -->
@@ -203,6 +216,7 @@
           </div>
         </div>
       </section>
+      </div>
     </main>
   </div>
 
@@ -393,5 +407,6 @@
   <script src="/admin-listings.js"></script>
   <script src="/admin-adscal.js"></script>
   <script src="/admin-consign.js"></script>
+  <script src="/admin-glass.js"></script>
 </body>
 </html>

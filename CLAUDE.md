@@ -209,3 +209,8 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - **UI wajib sama persis dengan ERP HQ** (permintaan user 30 Nov 2026): `erp.css` = stylesheet HQ (tambahan cuma di bagian bawah), susunan & teks ikut HQ. Tambahan hanya fitur fee (tab "Income & MP Fee", rincian fee di form, kolom MP Fee & Revenue Settle, bagian fee di dasbor) dan link Edit.
 - Template Excel penjualan & stok pakai nama kolom HQ. Batas stok aman default 20; stok 1–20 = Stok Menipis. Batas kas aman Rp412.467.518 = angka yang tampil di ERP HQ.
 - Data November 2026 sudah masuk (549 baris order, 349 income); order itu tidak memotong stok. Tombol Sinkron AI dan kirim tutup buku belum terhubung ke HQ.
+
+# Tema admin (glass, 30 Nov 2026)
+- `/admin` memakai tema glass dari video user: `public/admin-glass.css` (dimuat setelah `admin.css`) dan `public/admin-glass.js` (ikon, search menu, pengingat, warna background, animasi). `admin.css` tetap dipakai untuk struktur komponen.
+- Blur hanya untuk sidebar, topbar, dan pop-up. Jangan beri `backdrop-filter`/`transform` permanen ke `.stage` atau kartu (berat dan merusak pop-up `position: fixed`).
+- Tema lama: git tag `admin-tema-lama-2026-11-30` dan `C:\Claude\backups\ballop-admin-tema-lama-2026-11-30\`.

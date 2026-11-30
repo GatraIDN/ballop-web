@@ -456,6 +456,27 @@
     return { sales, gmv, spend };
   }
 
+  // ---------- top of the dashboard ----------
+  const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  // one bar per period in one colour; the newest one with sales is darker and labelled
+  function mainChart(el, bks, value) {
+    stackedBars(el, bks, [{ key: 'all', label: 'Omzet', color: '#5dbfe3' }], (b) => value(b), money);
+    const last = $$('.bar', el).pop();
+    if (!last) return;
+    last.setAttribute('fill', '#0c8fc0');
+    const box = last.getBBox(), w = el.querySelector('svg').viewBox.baseVal.width;
+    el.querySelector('svg').insertAdjacentHTML('beforeend', `<text class="gx-val" x="${Math.min(w - 34, box.x + box.width / 2)}" y="${Math.max(10, box.y - 6)}">${compact(value(bks[last.dataset.i]))}</text>`);
+  }
+  function donut(list, total) {
+    const rows = list.filter((x) => x.v > 0), sum = rows.reduce((a, x) => a + x.v, 0);
+    if (!sum) return '<p class="muted">Belum ada omzet di periode ini.</p>';
+    const L = 2 * Math.PI * 62, gap = rows.length > 1 ? 3 : 0;
+    let at = 0;
+    const arcs = rows.map((x) => { const len = (x.v / sum) * L, a = `<circle cx="80" cy="80" r="62" stroke="${x.color}" stroke-dasharray="${Math.max(1, len - gap)} ${L}" stroke-dashoffset="${-at}"/>`; at += len; return a; }).join('');
+    return `<div class="gd-donut"><div class="gd-ring"><svg viewBox="0 0 160 160" role="img" aria-label="Omzet per channel">${arcs}</svg><div><b>${compact(total)}</b><small>total omzet</small></div></div>
+      <div class="gd-leg">${rows.map((x) => `<span title="${money(x.v)}"><i style="background:${x.color}"></i>${esc(x.label)}<b>${pct(x.v / sum)}</b></span>`).join('')}</div></div>`;
+  }
+
   // ---------- dashboard ----------
   // comparison period = the same dates one month earlier (1–9 Nov → 1–9 Okt; a whole month → the whole previous month).
   // Ranges longer than a month fall back to the same number of days right before.
@@ -645,19 +666,19 @@
     const S = dashTab === 'overview' ? summary(from, to) : null;
     const SP = dashTab === 'overview' ? summary(PR.from, PR.to) : null;
     const SECTIONS = {
-      overview: { label: 'Ringkasan', sub: 'semua channel digabung', color: '#111318', icon: '▦',
+      overview: { label: 'Ringkasan', sub: 'semua channel digabung', color: '#111318', ic: 'dashboard',
         value: money(m.revenue), meta: `penghasilan bersih ${compact(inc.payout)} · iklan ${compact(m.adSpend)}`, d: delta(m.revenue, p.revenue) },
-      order: { label: 'Order', sub: 'pesanan masuk dari export order', color: '#2a78d6', icon: '◈',
+      order: { label: 'Order', sub: 'pesanan masuk dari export order', color: '#2a78d6', ic: 'online',
         value: money(m.revenue), meta: `${num(m.orders)} pesanan · ${num(m.units)} pasang`, d: delta(m.revenue, p.revenue) },
-      income: { label: 'Income', sub: 'penghasilan bersih setelah fee', color: '#0e8a4f', icon: '₪',
+      income: { label: 'Income', sub: 'penghasilan bersih setelah fee', color: '#0e8a4f', ic: 'income',
         value: money(inc.payout), meta: `${num(inc.orders)} pesanan selesai · fee ${inc.price ? pct(Math.abs(inc.fees) / inc.price) : '–'}`, d: delta(inc.payout, incP.payout) },
-      ads: { label: 'Iklan', sub: 'spending & atribusi platform iklan', color: '#e8552b', icon: '◎',
+      ads: { label: 'Iklan', sub: 'spending & atribusi platform iklan', color: '#e8552b', ic: 'ads',
         value: money(m.adSpend), meta: `ROAS ${ratio(m.adRoas)} · GMV ${compact(m.adRevenue)}`, d: delta(m.adSpend, p.adSpend, true, true) },
-      budget: { label: 'Ads budget', sub: 'saldo akun iklan', color: '#c2410c', icon: '◍',
+      budget: { label: 'Ads budget', sub: 'saldo akun iklan', color: '#c2410c', ic: 'adbudget',
         value: money(budgetLast() ? BUDGET.reduce((t, [k]) => t + (budgetLast()[k] || 0), 0) : 0), meta: budgetLast() ? `per ${fmtDate(budgetLast().date)}` : 'belum diisi', d: '' },
-      offline: { label: 'Offline', sub: 'toko, distributor, reseller, event', color: '#0e8a8a', icon: '⌂',
+      offline: { label: 'Offline', sub: 'toko, distributor, reseller, event', color: '#0e8a8a', ic: 'offline',
         value: money(off.omzet), meta: `${num(off.trx)} transaksi · ${num(off.units)} pcs`, d: delta(off.omzet, offP.omzet) },
-      live: { label: 'Live', sub: 'TikTok LIVE (GMV atribusi)', color: '#6250d6', icon: '●',
+      live: { label: 'Live', sub: 'TikTok LIVE (GMV atribusi)', color: '#6250d6', ic: 'live',
         value: money(live.gmv), meta: `${num(live.sessions)} sesi · ${hours(live.minutes)} · ${num(live.orders)} order`, d: delta(live.gmv, liveP.gmv) },
     };
     if (!SECTIONS[dashTab]) dashTab = 'overview';
@@ -813,10 +834,23 @@
       </section>` : '<section class="panel solid"><p class="muted" style="text-align:center;padding:30px">Belum ada sesi live di periode ini. Import file Creator Live Performance di menu Order data.</p></section>'}`;
     };
 
+    // reminders for the bell: late imports, ad balance, stock and unpaid invoices
+    const yday = addDays(t, -1);
+    const todo = [];
+    coverage({ channels: [], inc: { byCh: {} } }).forEach((c) => {
+      if (c.lastOrder && c.lastOrder < yday) todo.push({ mod: 'online', view: 'online', text: `File order ${c.label} terakhir ${fmtDate(c.lastOrder)}` });
+      if (c.lastIncome && c.lastIncome < yday) todo.push({ mod: 'online', view: 'income', text: `File income ${c.label} terakhir ${fmtDate(c.lastIncome)}` });
+    });
+    if (budgetLast() && budgetLast().date < yday) todo.push({ mod: 'ads', view: 'adbudget', text: `Saldo iklan terakhir diisi ${fmtDate(budgetLast().date)}` });
+    if (alerts.length) todo.push({ mod: 'mutasi', view: 'stock', text: `${num(alerts.length)} ukuran stoknya menipis atau habis` });
+    if (overdue.length) todo.push({ mod: 'offline', view: 'offline', text: `${num(overdue.length)} piutang lewat jatuh tempo` });
+    for (let i = todo.length - 1; i >= 0; i--) if (!window.A.can(todo[i].mod)) todo.splice(i, 1);
+    const hour = new Date().getHours();
+    const hello = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
+
     v.innerHTML = `
-      <header class="dash-head glass">
-        <img class="dh-logo" src="/img/ballop-wordmark-dark.png" alt="BALLOP">
-        <div class="dh-title"><h1>Dashboard Report</h1><p>${sec.label} · ${from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)} · ${len} hari`}</p></div>
+      <header class="gd-head">
+        <div><h1>${hello}, ${esc((window.A.me?.user.name || 'BALLOP').split(' ')[0])}</h1><p>${DAYS[td.getDay()]}, ${td.getDate()} ${MONTHS_LONG[td.getMonth()]} ${td.getFullYear()} · ${todo.length ? `${num(todo.length)} hal perlu dicek` : 'semua data aman'}</p></div>
         <span class="dh-actions"><button class="btn" id="reportCopy" type="button">⧉ Copy teks report</button><button class="btn icon-only" id="reportEdit" type="button" title="Atur saldo iklan & kalimat penutup" aria-label="Atur teks report">✎</button><button class="btn btn-export" id="expPdf" type="button">⬇ PDF report</button><button class="btn" id="expReport" type="button">CSV</button></span>
       </header>
       <div class="toolbar">
@@ -825,17 +859,37 @@
       </div>
       ${!hasData ? `<div class="demo-note glass"><b>Belum ada data penjualan / iklan.</b> Import data di menu Order data & Iklan, atau coba dengan data contoh dulu. <button class="btn sm blue" id="demoFill" type="button">Isi data contoh</button></div>` : ''}
       ${hasDemo ? `<div class="demo-note glass"><span class="badge warn">Data contoh</span> Angka di bawah memakai data contoh. <button class="btn sm danger" id="demoClear" type="button">Hapus data contoh</button></div>` : ''}
-      <div class="ov-grid">${Object.entries(SECTIONS).map(([k, s]) => `
-        <button type="button" class="ov-card${dashTab === k ? ' on' : ''}" data-tab="${k}" style="--sec:${s.color}">
-          <span class="ov-top"><i>${s.icon}</i><b>${s.label}</b><small>${s.sub}</small></span>
+      <div class="gd-top">
+        <section class="panel solid">
+          <div class="panel-head"><div><h2>Omzet pesanan</h2><p>${money(m.revenue)} dari ${num(m.orders)} pesanan · ${from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`}</p></div>
+            ${window.A.can('online') ? '<button class="btn sm primary" type="button" data-go="online">+ Import order</button>' : ''}</div>
+          <div class="chart" id="chMain"></div>
+        </section>
+        <section class="panel solid">
+          <div class="panel-head"><div><h2>Omzet per channel</h2><p>Selesai + diproses</p></div></div>
+          ${donut(salesSeries.map((s) => ({ ...s, v: m.byCh[s.key].revenue })), m.revenue)}
+        </section>
+      </div>
+      <div class="ov-grid gd-stats">${Object.entries(SECTIONS).map(([k, s]) => `
+        <button type="button" class="ov-card${dashTab === k ? ' on' : ''}" data-tab="${k}" aria-pressed="${dashTab === k}" title="${esc(s.sub)}">
+          <span class="ov-ic gx">${window.Glass ? window.Glass.svg(s.ic) : ''}</span>
           <span class="ov-value">${s.value}</span>
+          <span class="ov-name">${s.label}</span>
           <span class="ov-meta">${s.meta}</span>
           ${s.d}
-        </button>`).join('')}</div>
+        </button>`).join('')}
+        <${window.A.can('settings') ? 'button type="button" data-go="settings"' : 'div'} class="ov-card">
+          <span class="ov-ic gx">${window.Glass ? window.Glass.svg('target') : ''}</span>
+          <span class="ov-value">${target ? pct(mRev / target) : '–'}</span>
+          <span class="ov-name">Target ${MONTHS[td.getMonth()]} ${td.getFullYear()}</span>
+          <span class="ov-meta">${target ? `${compact(mRev)} dari ${compact(target)} · proyeksi ${compact(projected)}` : 'belum diatur di Pengaturan'}</span>
+        </${window.A.can('settings') ? 'button' : 'div'}></div>
       <div class="sec-body">${dashTab === 'overview' ? overviewTab(S, SP) : dashTab === 'ads' ? `${secHead('Iklan', 'Spending dan angka atribusi dari dashboard iklan (bukan omzet real).', ['ads', 'Data iklan'])}${adsDashboard(m, p)}` : dashTab === 'income' ? incomeTab() : dashTab === 'live' ? liveTab() : dashTab === 'offline' ? offlineTab() : dashTab === 'budget' ? budgetTab() : orderTab()}</div>
 `;
 
     const chartEl = (id) => document.getElementById(id);
+    document.dispatchEvent(new CustomEvent('admin:status', { detail: { todo, rev: mRev, target, month: MONTHS_LONG[td.getMonth()] } }));
+    mainChart(chartEl('chMain'), bks, (b) => sumBy(m.salesRows, b, () => true, (r) => r.net));
     if (chartEl('chSales')) stackedBars(chartEl('chSales'), bks, salesSeries.length ? salesSeries : [{ key: '_', label: 'Omzet', color: '#2a78d6' }],
       (b, key) => sumBy(m.salesRows, b, (r) => r.channel === key, (r) => r.net), money);
     if (chartEl('chAds')) stackedBars(chartEl('chAds'), bks, adSeries.length ? adSeries : [{ key: '_', label: 'Iklan', color: '#6250d6' }],
@@ -851,7 +905,7 @@
       renderDashboard();
     }));
     $$('[data-cal]', v).forEach((b) => b.addEventListener('click', () => { calShift += Number(b.dataset.cal); renderDashboard(); }));
-    $$('[data-tab]', v).forEach((b) => b.addEventListener('click', () => { dashTab = b.dataset.tab; try { localStorage.setItem('ballopDashTab2', dashTab); } catch {} renderDashboard(); }));
+    $$('[data-tab]', v).forEach((b) => b.addEventListener('click', () => { dashTab = b.dataset.tab; try { localStorage.setItem('ballopDashTab2', dashTab); } catch {} renderDashboard(); $(`[data-tab="${dashTab}"]`, v)?.focus({ preventScroll: true }); document.dispatchEvent(new CustomEvent('admin:tab')); }));
 
     $$('[data-r]', v).forEach((b) => b.addEventListener('click', () => { setRange(b.dataset.r); calShift = 0; renderDashboard(); }));
     const custom = () => { const f = $('#rFrom').value, t2 = $('#rTo').value; if (f && t2 && f <= t2) { setRange('custom', f, t2); renderDashboard(); } };
@@ -2353,6 +2407,7 @@
     COLLS.forEach((n, i) => { data[n] = Array.isArray(got[i]) ? got[i] : []; });
     loaded = true;
     refresh();
+    document.dispatchEvent(new CustomEvent('admin:loaded', { detail: current }));
   });
   document.addEventListener('admin:view', (e) => { current = e.detail; if (loaded) refresh(); });
   document.addEventListener('admin:settings', () => { if (loaded) refresh(); });
