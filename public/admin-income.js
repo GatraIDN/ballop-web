@@ -1,231 +1,148 @@
-// BALLOP admin: marketplace income, per channel. An income row is a finished order whose money already reached
-// the seller wallet, after every fee. Shows the payout, the full fee breakdown, per month and per order.
+// BALLOP admin: Income data, one channel at a time. Shows how GMV becomes Income, every deduction with a short
+// explanation, the adjustments (kept out of Income) and the income of each order. Rules: admin-v3.js.
 (() => {
   const { $, $$ } = window.A;
-  const B = window.Biz;
+  const B = window.Biz, V3 = window.SalesV3, MI = window.MarketImport;
   const { esc, num, money, pct, fmtDate, today, toCsv, SALES_CH } = B;
-  const MI = window.MarketImport;
 
-  const CHANNELS = ['all', 'shopee', 'tiktok', 'tokopedia'];
-  const chLabel = (c) => (c === 'all' ? 'Semua marketplace' : SALES_CH[c].label);
-  const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-  const monthLabel = (m) => `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
-  const st = { ch: 'all', range: 'mtd', from: '', to: '', q: '', limit: 150, open: '' };
-  const day = (s) => s.releaseDate || s.date || '';
+  const CHANNELS = ['shopee', 'tiktok', 'tokopedia', 'all'];
+  const chLabel = (c) => (c === 'all' ? 'Semua channel' : SALES_CH[c].label);
+  const st = { ch: 'shopee', range: 'mtd', from: '', to: '', q: '', kind: '', limit: 100, open: '' };
 
-  // {column: amount}; older rows (TikTok / ops sheet) only carry the summed fields
-  function detailOf(s) {
-    if (s.detail && Object.keys(s.detail).length) return s.detail;
-    const d = {};
-    const put = (k, v) => { if (v) d[k] = -Math.abs(v); };
-    put('Biaya admin / komisi platform', s.adminFee);
-    put('Biaya layanan', s.serviceFee);
-    put('Komisi afiliasi', s.affiliateFee);
-    const rest = Math.abs(s.fees || 0) - Math.abs(s.adminFee || 0) - Math.abs(s.serviceFee || 0) - Math.abs(s.affiliateFee || 0);
-    if (rest > 1) d['Biaya marketplace lainnya'] = -rest;
-    if (s.shipping) d['Ongkir (netto)'] = s.shipping;
-    if (s.refund) d['Pengembalian dana ke pembeli'] = -Math.abs(s.refund);
-    if (s.sellerDiscount) d['Voucher / diskon penjual'] = -Math.abs(s.sellerDiscount);
-    return d;
-  }
-  // totals of a set of income rows: groups -> {total, lines: {column: amount}}
-  function sum(rows) {
-    const t = { payout: 0, price: 0, fees: 0, orders: 0, groups: {} };
-    rows.forEach((s) => {
-      t.payout += s.payout || 0;
-      if (s.type !== 'Penyesuaian') { t.price += s.productPrice || 0; t.orders++; }
-      Object.entries(detailOf(s)).forEach(([k, v]) => {
-        const g = s.type === 'Penyesuaian' ? 'Penyesuaian' : MI.feeGroup(k);
-        const x = t.groups[g] = t.groups[g] || { total: 0, lines: {} };
-        x.total += v; x.lines[k] = (x.lines[k] || 0) + v;
-        if (!MI.NOT_FEES.includes(g)) t.fees += v;
-      });
-    });
-    return t;
-  }
-  const g = (t, name) => t.groups[name]?.total || 0;
-
-  // ---------- RRP → ASP → … → NMV ----------
-  // RRP comes from the order export (price before any discount), matched by order number; ASP = product price on the
-  // income row (after the seller's discount). Subsidi = platform-funded discount, voucher = seller-funded voucher/cashback,
-  // ongkir = net shipping we bear, MP fee = every marketplace fee except affiliate, NMV = money released to the wallet.
-  const AFF = /affiliate|afiliasi|komisi ams/i;
-  const TOPUP = 'Biaya Isi Saldo Otomatis (dari Penghasilan)';
-  let rrpIdx = null, rrpLen = -1;
-  const rrpOf = () => {
-    if (rrpLen !== B.data.orders.length) {
-      rrpIdx = new Map();
-      B.data.orders.forEach((o) => { if (o.state === 'cancelled') return; rrpIdx.set(o.orderId, (rrpIdx.get(o.orderId) || 0) + (o.gross || o.unitPrice * o.qty || o.net || 0)); });
-      rrpLen = B.data.orders.length;
-    }
-    return rrpIdx;
+  // column name in the export -> [name shown, what it is]
+  const INFO = {
+    'Biaya Administrasi (termasuk PPN 11%)': ['Biaya administrasi', 'Komisi penjualan Shopee, sudah termasuk PPN 11%'],
+    'Biaya Proses Pesanan': ['Biaya proses pesanan', 'Biaya memproses pesanan'],
+    'Biaya Pembayaran': ['Biaya pembayaran', 'Biaya layanan pembayaran'],
+    'Biaya Transaksi': ['Biaya transaksi', 'Biaya transaksi dari Shopee'],
+    'Biaya Layanan Promo XTRA': ['Promo XTRA', 'Biaya ikut program Promo XTRA'],
+    'Biaya Layanan Shopee Video XTRA': ['Shopee Video XTRA', 'Biaya ikut program Shopee Video XTRA'],
+    'Biaya Layanan Shopee Live XTRA': ['Shopee Live XTRA', 'Biaya ikut program Shopee Live XTRA'],
+    'Biaya Kampanye': ['Biaya kampanye', 'Biaya ikut kampanye Shopee'],
+    'Biaya Isi Saldo Otomatis (dari Penghasilan)': ['Isi saldo iklan otomatis', 'Sebagian penghasilan pesanan dipakai untuk mengisi saldo iklan Shopee'],
+    'Voucher disponsor oleh Penjual': ['Voucher penjual', 'Voucher yang ditanggung toko'],
+    'Cashback Koin disponsori Penjual': ['Cashback koin penjual', 'Koin pembeli yang ditanggung toko'],
+    'Diskon Produk dari Shopee': ['Diskon produk dari Shopee', 'Diskon yang ditanggung Shopee dan menambah income'],
+    'Biaya Komisi AMS': ['Komisi AMS', 'Komisi affiliate Shopee'],
+    'Ongkir Dibayar Pembeli': ['Ongkir dibayar pembeli', 'Ongkir dari pembeli'],
+    'Ongkos Kirim yang Dibayarkan ke Jasa Kirim': ['Ongkir ke jasa kirim', 'Ongkir yang dibayarkan ke kurir'],
+    'Gratis Ongkir dari Shopee': ['Gratis ongkir dari Shopee', 'Ongkir yang ditanggung Shopee'],
+    'Ongkos Kirim Pengembalian Barang': ['Ongkir retur', 'Ongkir pengembalian barang'],
+    'Platform commission fee': ['Komisi platform', 'Komisi penjualan TikTok Shop / Tokopedia'],
+    'Dynamic commission': ['Komisi dinamis', 'Komisi tambahan dari platform'],
+    'Mall service fee': ['Biaya layanan Mall', 'Biaya layanan toko Mall'],
+    'Order processing fee': ['Biaya pemrosesan pesanan', 'Biaya memproses pesanan'],
+    'Growth Xtra Program service fee': ['Growth Xtra', 'Biaya ikut program Growth Xtra'],
+    'Growth Xtra Program Super service fee': ['Growth Xtra Program Super', 'Biaya ikut Growth Xtra Program Super'],
+    'Article 22 Income Tax withheld': ['PPh Pasal 22', 'Pajak yang dipungut marketplace'],
+    'GMV Max coupon': ['Voucher GMV Max', 'Voucher dari iklan GMV Max yang dipotong dari pesanan'],
+    'Affiliate Commission': ['Komisi affiliate', 'Komisi kreator affiliate'],
+    'Affiliate Shop Ads commission': ['Komisi iklan toko affiliate', 'Komisi affiliate dari pesanan lewat iklan toko'],
+    'Logistics service fee': ['Biaya layanan logistik', 'Biaya layanan pengiriman'],
+    'Shipping cost borne by the platform': ['Ongkir ditanggung platform', 'Ongkir yang ditanggung TikTok / Tokopedia'],
+    'Shipping costs passed on to the logistics provider': ['Ongkir ke jasa kirim', 'Ongkir yang dibayarkan ke kurir'],
+    'Shipping cost paid by the customer': ['Ongkir dibayar pembeli', 'Ongkir dari pembeli'],
+    'Refunded shipping cost paid by the customer': ['Refund ongkir pembeli', 'Ongkir yang dikembalikan ke pembeli'],
+    'Exchange shipping fee (passed on to the customer)': ['Ongkir penukaran', 'Ongkir penukaran barang'],
+    'Return shipping costs (passed on to the customer)': ['Ongkir retur', 'Ongkir pengembalian barang'],
   };
-  function kpis(rows) {
-    const idx = rrpOf();
-    const k = { rrp: 0, asp: 0, subsidi: 0, voucher: 0, ongkir: 0, refund: 0, aff: 0, topup: 0, adj: 0, mp: 0, nmv: 0, orders: 0, matched: 0, mpLines: {}, affLines: {} };
-    rows.forEach((x) => {
-      k.nmv += x.payout || 0;
-      if (x.type === 'Penyesuaian') { k.adj += x.payout || 0; return; }
-      k.orders++; k.asp += x.productPrice || 0;
-      const o = idx.get(x.orderId);
-      if (o) { k.rrp += o; k.matched++; } else k.rrp += x.productPrice || 0;
-      Object.entries(detailOf(x)).forEach(([key, v]) => {
-        const grp = MI.feeGroup(key);
-        if (key === TOPUP) k.topup -= v;
-        else if (grp === 'Voucher & subsidi') { if (v > 0) k.subsidi += v; else k.voucher -= v; }
-        else if (grp === 'Biaya pengiriman') k.ongkir -= v;
-        else if (grp === 'Pengembalian dana') k.refund -= v;
-        else if (AFF.test(key)) { k.aff -= v; k.affLines[key] = (k.affLines[key] || 0) - v; }
-        else { k.mp -= v; k.mpLines[key] = (k.mpLines[key] || 0) - v; }
-      });
-    });
-    k.disc = k.rrp - k.asp; k.discPct = k.rrp ? k.disc / k.rrp : NaN;
-    k.mpPct = k.asp + k.subsidi ? k.mp / (k.asp + k.subsidi) : NaN;
-    // what the parts add up to; any gap means an unmapped column (should stay 0)
-    k.gap = k.nmv - (k.asp + k.subsidi - k.voucher - k.ongkir - k.mp - k.aff - k.topup - k.refund + k.adj);
-    return k;
+  const info = (k) => (/^Biaya Gratis Ongkir XTRA/i.test(k) ? [`Gratis Ongkir XTRA${(k.match(/Kategori \w+/) || [''])[0].replace(/^(?=.)/, ' · ')}`, 'Biaya ikut program Gratis Ongkir XTRA'] : INFO[k] || [k, 'Sesuai nama kolom di file income']);
+  const PARTS = [
+    ['platform', 'Platform Fee', 'Semua potongan marketplace, termasuk iklan dan voucher per pesanan', -1],
+    ['ongkir', 'Ongkir', 'Selisih ongkir. Minus memotong income, plus mengurangi potongan', -1],
+    ['affiliate', 'Affiliate', 'Komisi affiliate', -1],
+    ['subsidi', 'Subsidi', 'Tambahan dari marketplace', 1],
+  ];
+  const signed = (v) => `<span class="${v < 0 ? 'v3-neg' : v > 0 ? 'v3-pos' : ''}">${v > 0 ? '+' : ''}${money(v)}</span>`;
+  // totals per export column: [{key, part, v, n, ads}]
+  function lineTotals(rows) {
+    const m = new Map();
+    rows.forEach((r) => r.list.forEach((x) => { const y = m.get(x.key) || { ...x, v: 0, n: 0 }; y.v += x.v; y.n++; m.set(x.key, y); }));
+    return [...m.values()].sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
   }
-  const FEE_NAME = { 'Biaya Administrasi (termasuk PPN 11%)': 'Biaya administrasi', 'Platform commission fee': 'Komisi platform', 'Dynamic commission': 'Komisi dinamis', 'Mall service fee': 'Biaya layanan Mall', 'Order processing fee': 'Biaya proses pesanan', 'Biaya Proses Pesanan': 'Biaya proses pesanan', 'Biaya Pembayaran': 'Biaya pembayaran', 'Biaya Transaksi': 'Biaya transaksi', 'Growth Xtra Program service fee': 'Growth Xtra', 'Growth Xtra Program Super service fee': 'Growth Xtra Super', 'Article 22 Income Tax withheld': 'PPh 22', 'Biaya Layanan Promo XTRA': 'Promo XTRA', 'Biaya Layanan Shopee Video XTRA': 'Shopee Video XTRA' };
-  // fee lines with the same meaning on Shopee and TikTok are shown as one card
-  const feeName = (key) => (/^Biaya Gratis Ongkir XTRA/i.test(key) ? 'Gratis Ongkir XTRA' : FEE_NAME[key] || key);
-  const mpCards = (k) => { const m = {}; Object.entries(k.mpLines).forEach(([key, v]) => { const n = feeName(key); m[n] = (m[n] || 0) + v; }); return Object.entries(m).filter(([, v]) => Math.abs(v) >= 1).sort((a, b) => b[1] - a[1]); };
-  const kcard = (label, value, sub = '', cls = '') => `<div class="sum-card solid${cls ? ` ${cls}` : ''}"><div class="k-label">${label}</div><div class="k-value">${value}</div><div class="k-sub">${sub}</div></div>`;
-  const kpiCards = (k) => `
-      <div class="sum-cards inc-kpis">
-        ${kcard('RRP', money(k.rrp), `harga sebelum diskon${k.orders && k.matched < k.orders ? ` · ${num(k.orders - k.matched)} pesanan tanpa file order (pakai ASP)` : ''}`)}
-        ${kcard('ASP', money(k.asp), 'harga setelah diskon')}
-        ${kcard('Discount amount', money(k.disc), 'RRP − ASP')}
-        ${kcard('Discount (%)', pct(k.discPct), 'dari RRP')}
-        ${kcard('Subsidi', money(k.subsidi), 'ditanggung marketplace')}
-        ${kcard('Ongkir', money(k.ongkir), 'netto ditanggung penjual')}
-        ${kcard('Voucher', k.voucher ? money(k.voucher) : '–', 'voucher & cashback penjual')}
-        ${kcard('MP fee', money(k.mp), 'semua fee marketplace', 'neg')}
-        ${kcard('Komisi affiliate', money(k.aff), Object.keys(k.affLines).length ? esc(Object.keys(k.affLines).map(feeName).join(', ')) : 'AMS / affiliate')}
-        ${kcard('MP (%)', pct(k.mpPct), 'MP fee ÷ (ASP + subsidi)')}
-        ${kcard('NMV', money(k.nmv), `penghasilan bersih · ${num(k.orders)} pesanan`, 'hero')}
-        ${k.refund ? kcard('Refund', money(k.refund), 'dikembalikan ke pembeli') : ''}
-        ${k.topup ? kcard('Top-up saldo iklan', money(k.topup), 'dipotong dari penghasilan') : ''}
-        ${k.adj ? kcard('Penyesuaian', money(k.adj), 'kompensasi / koreksi') : ''}
-        ${Math.abs(k.gap) >= 1 ? kcard('Lainnya', money(k.gap), 'kolom yang belum terpetakan') : ''}
-      </div>
-      <div class="panel solid inc-fees"><div class="panel-head"><h2>Rincian MP fee</h2><span class="muted small">${money(k.mp)} · % dari ASP</span></div>
-        <div class="inc-fee-grid">${mpCards(k).map(([n, v]) => `<div class="inc-fee"><span>${esc(n)}</span><b>${money(v)}</b><small>${k.asp ? pct(v / k.asp) : '–'} dari ASP · ${k.mp ? pct(v / k.mp) : '–'} dari MP fee</small><i style="width:${k.mp ? Math.min(100, (v / k.mp) * 100) : 0}%"></i></div>`).join('') || '<p class="muted">Tidak ada fee di periode ini.</p>'}</div>
-      </div>`;
-  const signed = (v) => `<span style="color:${v < 0 ? 'var(--danger)' : v > 0 ? 'var(--ok, #1baf7a)' : 'inherit'}">${v > 0 ? '+' : ''}${money(v)}</span>`;
+  const flowCard = (label, value, sub, cls = '') => `<div class="sum-card solid ${cls}"><div class="k-label">${label}</div><div class="k-value">${value}</div><div class="k-sub">${sub}</div></div>`;
 
   function render() {
     const v = $('#view-income');
-    const all = B.data.settlements;
-    const chRows = all.filter((s) => CHANNELS.includes(s.channel) && (st.ch === 'all' || s.channel === st.ch));
-    const r = B.periodOf(st);
-    const inP = (s) => st.range === 'all' || (day(s) >= r.from && day(s) <= r.to);
-    let rows = chRows.filter(inP);
-    const t = sum(rows);
-    const K = kpis(rows);
-    if (st.q) { const q = st.q.toLowerCase(); rows = rows.filter((s) => `${s.orderId} ${(s.items || []).map((x) => x.name).join(' ')} ${s.courier} ${s.payment} ${s.note}`.toLowerCase().includes(q)); }
-    rows.sort((a, b) => day(b).localeCompare(day(a)) || b.orderId.localeCompare(a.orderId));
-    const share = (x) => (t.price ? pct(Math.abs(x) / t.price) : '–');
-
-    // breakdown table: product price, each group with its columns, then payout
-    const groups = MI.GROUP_ORDER.filter((n) => t.groups[n]);
-    const breakdown = `
-      <tr><td><b>GMV kotor</b></td><td class="num"><b>${money(t.price)}</b></td><td class="num muted">100%</td></tr>
-      ${groups.map((n) => `<tr style="background:var(--soft, rgba(0,0,0,.03))"><td><b>${esc(n)}</b>${MI.NOT_FEES.includes(n) ? '' : ' <span class="badge warn" style="font-size:10px">fee</span>'}</td><td class="num"><b>${signed(t.groups[n].total)}</b></td><td class="num">${share(t.groups[n].total)}</td></tr>
-        ${Object.entries(t.groups[n].lines).sort((a, b) => a[1] - b[1]).map(([k, x]) => `<tr><td style="padding-left:26px" class="muted">${esc(k)}</td><td class="num">${signed(x)}</td><td class="num muted">${share(x)}</td></tr>`).join('')}`).join('')}
-      <tr><td><b>Penghasilan bersih</b></td><td class="num"><b>${money(t.payout)}</b></td><td class="num"><b>${share(t.payout)}</b></td></tr>`;
-
-    const byMonth = [...new Set(rows.map((s) => day(s).slice(0, 7)).filter(Boolean))].sort().reverse().map((m) => [m, sum(rows.filter((s) => day(s).startsWith(m)))]);
-    const tabs = CHANNELS.map((c) => { const n = all.filter((s) => (c === 'all' ? CHANNELS.includes(s.channel) : s.channel === c) && s.type !== 'Penyesuaian').length; return `<button class="btn sm${st.ch === c ? ' primary' : ''}" type="button" data-ch="${c}">${chLabel(c)} <span class="muted small">${num(n)}</span></button>`; }).join('');
-    const prod = (s) => (s.items || []).map((x) => x.name.split(/\s+[–|-]\s+/)[0]).join(', ') || (s.type === 'Penyesuaian' ? (s.note || Object.keys(s.detail || {})[0] || 'Penyesuaian') : '–');
+    const r = B.periodOf(st), whole = st.range === 'all';
+    const from = whole ? '' : r.from, to = whole ? '' : r.to;
+    const every = V3.incomes(B.data.settlements, V3.orders(B.data.orders), MI.feeGroup, from, to);
+    const all = every.filter((x) => st.ch === 'all' || x.ch === st.ch);
+    const adj = V3.adjustments(B.data.settlements, from, to).filter((x) => st.ch === 'all' || x.ch === st.ch);
+    const over = all.filter((x) => from && x.date && x.date < from), now = all.filter((x) => !over.includes(x));
+    const t = V3.total(all), L = lineTotals(all);
+    const share = (x) => (t.gmv > 0 ? pct(x / t.gmv) : '–');
+    const ads = all.reduce((a, x) => a + x.ads, 0);
+    const adjSum = adj.reduce((a, x) => a + x.v, 0), adjAds = adj.filter((x) => x.ads).reduce((a, x) => a + x.v, 0);
+    const q = st.q.toLowerCase();
+    const rows = all.filter((x) => (!st.kind || (st.kind === 'over') === over.includes(x)) && (!q || `${x.id} ${x.product}`.toLowerCase().includes(q))).reverse();
+    const price = t.gmv + all.reduce((a, x) => a + x.refund, 0);
+    const partTable = ([key, title, note, sign]) => {
+      const list = L.filter((x) => x.part === key), sum = t[key] * sign;
+      return `<section class="panel solid"><div class="panel-head"><div><h2>${title}</h2><p class="muted small">${note}</p></div><b class="v3-sum">${signed(sum)}</b></div>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Potongan</th><th class="num">Pesanan</th><th class="num">Jumlah</th><th class="num">% GMV</th></tr></thead><tbody>
+        ${list.map((x) => { const [name, why] = info(x.key); return `<tr><td class="v3-line"><b>${esc(name)}</b>${x.ads ? ' <span class="badge warn">iklan</span>' : ''}<small>${esc(why)}</small></td><td class="num">${num(x.n)}</td><td class="num">${signed(x.v)}</td><td class="num">${share(Math.abs(x.v))}</td></tr>`; }).join('') || '<tr><td colspan="4" class="muted">Tidak ada di periode ini.</td></tr>'}</tbody>
+        ${list.length ? `<tfoot><tr><td>Total ${title}</td><td></td><td class="num">${signed(sum)}</td><td class="num">${share(Math.abs(sum))}</td></tr></tfoot>` : ''}</table></div></section>`;
+    };
+    const sumRow = (label, list, cls = '') => { const x = V3.total(list); return `<tr class="${cls}"><td>${label}</td><td class="num">${num(x.n)}</td><td class="num">${money(x.gmv)}</td><td class="num">${money(x.platform)}</td><td class="num">${money(x.ongkir)}</td><td class="num">${money(x.affiliate)}</td><td class="num">${money(x.subsidi)}</td><td class="num"><b>${money(x.income)}</b></td></tr>`; };
 
     v.innerHTML = `
-      <header class="bar"><div><h1>Income data</h1><p class="muted">Pesanan yang sudah selesai dan penghasilannya sudah masuk ke saldo penjual, setelah dipotong semua biaya. Beda dengan order (pesanan masuk). Tanggal = tanggal dana dilepaskan. Import file Income di menu Order data.</p></div></header>
-      <div style="margin-top:16px">${B.rangeBar(st)}</div>
-      <div class="filters-row">${tabs}<span class="spacer"></span>
-        <input type="search" data-i="q" placeholder="Cari no. pesanan / produk…" value="${esc(st.q)}">
-        <button class="btn sm btn-export" type="button" id="incPdf">⬇ Export PDF</button><button class="btn sm" type="button" id="incExport">CSV</button>
+      <header class="bar"><div><h1>Income data · ${chLabel(st.ch)}</h1><p class="muted">Dana pesanan yang sudah cair. Tanggal = tanggal dana dilepaskan.</p></div>
+        <span class="dh-actions"><button class="btn sm" type="button" id="incExport">⬇ CSV</button><button class="btn sm btn-export" type="button" id="incPdf">⬇ PDF</button></span></header>
+      <div class="seg glass v3-chs">${CHANNELS.map((c) => `<button type="button" data-ch="${c}" class="${st.ch === c ? 'on' : ''}" aria-pressed="${st.ch === c}">${chLabel(c)} (${num(every.filter((x) => c === 'all' || x.ch === c).length)})</button>`).join('')}</div>
+      ${B.rangeBar(st)}
+      <div class="v3-flow">
+        ${flowCard('GMV', money(t.gmv), `${num(t.n)} pesanan · harga setelah diskon ${money(price)} − refund ${money(price - t.gmv)}`)}<span class="sl-op">−</span>
+        ${flowCard('Platform Fee', money(t.platform), `${share(t.platform)} dari GMV · termasuk iklan ${money(ads)}`, 'neg')}<span class="sl-op">−</span>
+        ${flowCard('Ongkir', money(t.ongkir), `${share(t.ongkir)} dari GMV`, 'neg')}<span class="sl-op">−</span>
+        ${flowCard('Affiliate', money(t.affiliate), `${share(t.affiliate)} dari GMV`, 'neg')}<span class="sl-op">+</span>
+        ${flowCard('Subsidi', money(t.subsidi), `${share(t.subsidi)} dari GMV`)}<span class="sl-op">=</span>
+        ${flowCard('Income', money(t.income), `${share(t.income)} dari GMV`, 'hero')}
       </div>
-      ${chRows.length ? `
-      ${kpiCards(K)}
-      <div class="sum-cards" hidden>
-        <div class="sum-card solid"><div class="k-label">Penghasilan bersih</div><div class="k-value">${money(t.payout)}</div><div class="k-sub">${num(t.orders)} pesanan selesai · ${share(t.payout)} dari GMV kotor</div></div>
-        <div class="sum-card solid"><div class="k-label">GMV kotor</div><div class="k-value">${money(t.price)}</div><div class="k-sub">sebelum voucher & potongan</div></div>
-        <div class="sum-card solid"><div class="k-label">Total fee marketplace</div><div class="k-value" style="color:var(--danger)">${money(Math.abs(t.fees))}</div><div class="k-sub">${share(t.fees)} dari GMV kotor</div></div>
-        <div class="sum-card solid"><div class="k-label">Voucher penjual · ongkir</div><div class="k-value">${money(Math.abs(g(t, 'Voucher & subsidi')))}</div><div class="k-sub">ongkir netto ${money(g(t, 'Biaya pengiriman'))}</div></div>
-        <div class="sum-card solid"><div class="k-label">Refund · penyesuaian</div><div class="k-value">${money(g(t, 'Pengembalian dana'))}</div><div class="k-sub">penyesuaian ${money(g(t, 'Penyesuaian'))}</div></div>
-      </div>
-      <div class="grid-3" style="margin-top:0">
-        <section class="panel solid"><div class="panel-head"><h2>Rincian potongan</h2><span class="muted small">% dari GMV kotor</span></div>
-          <div class="table-wrap"><table class="data"><thead><tr><th>Komponen</th><th class="num">Jumlah</th><th class="num">%</th></tr></thead><tbody>${breakdown}</tbody></table></div>
-        </section>
-        <section class="panel solid"><div class="panel-head"><h2>Per bulan</h2><span class="muted small">tanggal penghasilan masuk</span></div>
-          <div class="table-wrap"><table class="data"><thead><tr><th>Bulan</th><th class="num">Pesanan</th><th class="num">GMV kotor</th><th class="num">Voucher</th><th class="num">Ongkir</th><th class="num">Fee</th><th class="num">Fee %</th><th class="num">Penghasilan bersih</th></tr></thead>
-          <tbody>${byMonth.map(([m, x]) => `<tr><td>${monthLabel(m)}</td><td class="num">${num(x.orders)}</td><td class="num">${money(x.price)}</td><td class="num">${money(g(x, 'Voucher & subsidi'))}</td><td class="num">${money(g(x, 'Biaya pengiriman'))}</td><td class="num">${money(x.fees)}</td><td class="num">${x.price ? pct(Math.abs(x.fees) / x.price) : '–'}</td><td class="num"><b>${money(x.payout)}</b></td></tr>`).join('')}</tbody></table></div>
-        </section>
-      </div>
-      <section class="panel solid" style="margin-top:14px">
-        <div class="panel-head"><h2>Daftar income</h2><span class="muted small">${num(rows.length)} baris · klik untuk rincian fee</span></div>
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Penghasilan bersih</th><th>Tgl pesanan</th><th>No. pesanan</th>${st.ch === 'all' ? '<th>Channel</th>' : ''}<th>Produk</th><th class="num">GMV kotor</th><th class="num">Voucher</th><th class="num">Ongkir</th><th class="num">Fee</th><th class="num">Penghasilan bersih</th></tr></thead>
-          <tbody>${rows.slice(0, st.limit).map((s) => { const x = sum([s]); const open = st.open === s.key; return `<tr data-k="${esc(s.key)}" style="cursor:pointer"><td>${day(s) ? fmtDate(day(s)) : '–'}</td><td>${s.date && s.type !== 'Penyesuaian' ? fmtDate(s.date) : '–'}</td><td><button class="raw-link" type="button" data-raw="settlements" data-key="${esc(s.key)}">${esc(s.orderId)}</button>${s.type === 'Penyesuaian' ? ' <span class="badge warn">penyesuaian</span>' : ''}${g(x, 'Pengembalian dana') ? ' <span class="badge bad">refund</span>' : ''}</td>${st.ch === 'all' ? `<td>${B.chBadge(SALES_CH, s.channel)}</td>` : ''}<td title="${esc(prod(s))}">${esc(prod(s).length > 40 ? `${prod(s).slice(0, 38)}…` : prod(s))}</td><td class="num">${money(s.productPrice)}</td><td class="num">${money(g(x, 'Voucher & subsidi'))}</td><td class="num">${money(g(x, 'Biaya pengiriman'))}</td><td class="num">${money(x.fees)}</td><td class="num"><b>${money(s.payout)}</b></td></tr>${open ? `<tr><td colspan="${st.ch === 'all' ? 10 : 9}" style="background:var(--soft, rgba(0,0,0,.03))"><div class="small" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px">${Object.entries(detailOf(s)).map(([k, a]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span class="muted">${esc(k)}</span>${signed(a)}</div>`).join('')}${s.payment ? `<div style="display:flex;justify-content:space-between"><span class="muted">Pembayaran pembeli</span><span>${esc(s.payment)}</span></div>` : ''}${s.courier ? `<div style="display:flex;justify-content:space-between"><span class="muted">Kurir</span><span>${esc(s.courier)}</span></div>` : ''}</div></td></tr>` : ''}`; }).join('') || `<tr><td colspan="${st.ch === 'all' ? 10 : 9}" class="muted" style="text-align:center;padding:30px">Tidak ada income di filter ini.</td></tr>`}</tbody>
-        </table></div>
-        ${rows.length > st.limit ? '<p style="text-align:center"><button class="btn sm" type="button" id="incMore">Tampilkan lebih banyak</button></p>' : ''}
-      </section>` : `<section class="panel solid"><p class="muted" style="text-align:center;padding:30px">Belum ada income ${chLabel(st.ch)}. Import file Income di menu Order data.</p></section>`}`;
+      <section class="panel solid"><div class="panel-head"><h2>Income & carry over</h2><span class="muted small">carry over = order sebelum periode ini, cair di periode ini</span></div>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Jenis</th><th class="num">Pesanan</th><th class="num">GMV</th><th class="num">Platform Fee</th><th class="num">Ongkir</th><th class="num">Affiliate</th><th class="num">Subsidi</th><th class="num">Income</th></tr></thead>
+        <tbody>${sumRow('Order di periode ini', now)}${sumRow('Carry over', over)}</tbody><tfoot>${sumRow('Total', all)}</tfoot></table></div></section>
+      <section class="panel solid v3-adj"><div class="panel-head"><div><h2>Penyesuaian (tidak masuk Income)</h2><p class="muted small">Potongan atau tambahan saldo di luar pencairan pesanan</p></div><b class="v3-sum">${signed(adjSum)}</b></div>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Tanggal</th><th>Platform</th><th>No. Pesanan / ID</th><th>Jenis Penyesuaian</th><th>Keterangan</th><th class="num">Nominal</th></tr></thead><tbody>
+        ${adj.map((x) => `<tr><td>${fmtDate(x.date)}</td><td>${esc(SALES_CH[x.ch].label)}</td><td><button type="button" class="v3-id" data-raw="settlements" data-key="${esc(x.key)}" title="Lihat data asli">${esc(x.id || '–')}</button></td><td>${esc(x.type)}${x.ads ? ' <span class="badge warn">iklan</span>' : ''}</td><td>${esc(x.why)}</td><td class="num"><b>${signed(x.v)}</b></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Tidak ada penyesuaian di periode ini.</td></tr>'}</tbody>
+        ${adj.length ? `<tfoot><tr><td colspan="5">Iklan ${money(adjAds)} · lainnya ${money(adjSum - adjAds)}</td><td class="num">${signed(adjSum)}</td></tr></tfoot>` : ''}</table></div>
+        <div class="v3-cash"><span>Income <b>${money(t.income)}</b></span><i>${adjSum < 0 ? '−' : '+'}</i><span>Penyesuaian <b>${money(Math.abs(adjSum))}</b></span><i>=</i><span>Dana bersih yang diterima <b>${money(t.income + adjSum)}</b></span></div></section>
+      <div class="v3-parts">${PARTS.map(partTable).join('')}</div>
+      <section class="panel solid"><div class="panel-head"><h2>Income per pesanan</h2><span class="muted small">${num(rows.length)} pesanan · klik ▸ untuk melihat potongannya</span></div>
+        <div class="filters-row"><select data-i="kind" aria-label="Jenis"><option value="">Semua</option><option value="now"${st.kind === 'now' ? ' selected' : ''}>Order di periode ini</option><option value="over"${st.kind === 'over' ? ' selected' : ''}>Carry over</option></select>
+          <input type="search" data-i="q" placeholder="Cari no. pesanan / produk…" aria-label="Cari no. pesanan atau produk" value="${esc(st.q)}"></div>
+        <div class="table-wrap v3-wrap"><table class="data v3-table"><thead><tr><th></th><th>Order Number</th><th>Order Create Date</th><th>Settlement Date</th>${st.ch === 'all' ? '<th>Platform</th>' : ''}<th>Product Name</th><th class="num">QTY</th><th class="num">GMV</th><th class="num">Platform Fee</th><th class="num">Ongkir</th><th class="num">Affiliate</th><th class="num">Subsidi</th><th class="num">Income</th><th>retur/refund</th></tr></thead>
+        <tbody>${rows.slice(0, st.limit).map((x) => { const open = st.open === x.key; return `<tr><td><button type="button" class="v3-open" data-open-row="${esc(x.key)}" aria-expanded="${open}" aria-label="Rincian ${esc(x.id)}">${open ? '▾' : '▸'}</button></td><td><button type="button" class="v3-id" data-raw="settlements" data-key="${esc(x.key)}" title="Lihat data asli">${esc(x.id)}</button>${over.includes(x) ? ' <span class="badge">carry over</span>' : ''}</td><td>${x.date ? fmtDate(x.date) : '–'}</td><td>${fmtDate(x.paid)}</td>${st.ch === 'all' ? `<td>${esc(SALES_CH[x.ch].label)}</td>` : ''}<td class="v3-prod" title="${esc(x.product)}">${esc(x.product || '–')}</td><td class="num">${num(x.qty)}</td><td class="num">${money(x.gmv)}</td><td class="num">${money(x.platform)}</td><td class="num">${money(x.ongkir)}</td><td class="num">${money(x.affiliate)}</td><td class="num">${money(x.subsidi)}</td><td class="num"><b>${money(x.income)}</b></td><td><span class="badge${x.back ? ' bad' : ''}">${x.back ? 'ya' : 'tidak'}</span></td></tr>
+          ${open ? `<tr class="v3-detail"><td colspan="${st.ch === 'all' ? 14 : 13}"><div><p>Harga setelah diskon ${money(x.gmv + x.refund)}${x.refund ? ` − refund ${money(x.refund)}` : ''} = GMV <b>${money(x.gmv)}</b></p>${PARTS.map(([k, title]) => { const l = x.list.filter((y) => y.part === k); return l.length ? `<section><b>${title}</b>${l.map((y) => `<span>${esc(info(y.key)[0])}${y.ads ? ' <em class="badge warn">iklan</em>' : ''}<i>${signed(y.v)}</i></span>`).join('')}</section>` : ''; }).join('')}</div></td></tr>` : ''}`; }).join('') || `<tr><td colspan="14" class="muted" style="text-align:center;padding:28px">Tidak ada income ${chLabel(st.ch)} di periode ini.</td></tr>`}</tbody></table></div>
+        ${rows.length > st.limit ? `<p style="text-align:center;margin:14px 0 0"><button class="btn sm" type="button" id="incMore">Tampilkan semua (${num(rows.length)})</button></p>` : ''}
+      </section>`;
 
-    $$('[data-ch]', v).forEach((b) => b.addEventListener('click', () => { st.ch = b.dataset.ch; st.limit = 150; st.open = ''; render(); }));
+    $$('[data-ch]', v).forEach((b) => b.addEventListener('click', () => { Object.assign(st, { ch: b.dataset.ch, limit: 100, open: '' }); render(); $(`[data-ch="${st.ch}"]`, v).focus({ preventScroll: true }); document.dispatchEvent(new CustomEvent('admin:loaded', { detail: 'income' })); }));
     $$('[data-i]', v).forEach((el) => el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => {
-      st[el.dataset.i] = el.value; st.limit = 150;
-      if (el.tagName === 'INPUT') { clearTimeout(st.t); st.t = setTimeout(render, 250); } else render();
+      st[el.dataset.i] = el.value; st.limit = 100;
+      if (el.tagName !== 'INPUT') { render(); return; }
+      clearTimeout(st.t);
+      st.t = setTimeout(() => { if (v.hidden) return; render(); const n = $('input[data-i=q]', v); n.focus({ preventScroll: true }); n.setSelectionRange(st.q.length, st.q.length); }, 300);
     }));
     B.bindRangeBar(v, st, render);
     window.RawPopup.bind(v);
-    $$('tr[data-k]', v).forEach((tr) => tr.addEventListener('click', () => { st.open = st.open === tr.dataset.k ? '' : tr.dataset.k; render(); }));
-    $('#incMore')?.addEventListener('click', () => { st.limit += 300; render(); });
-    $('#incPdf').addEventListener('click', () => {
-      const R = window.PdfReport;
-      const byDay = [...new Set(rows.map((s) => day(s)).filter(Boolean))].sort().map((d) => [d, sum(rows.filter((s) => day(s) === d))]);
-      const EN = { 'Pengembalian dana': 'Refunds', 'Voucher & subsidi': 'Vouchers & subsidies', 'Biaya pengiriman': 'Shipping', 'Biaya platform': 'Platform fees', 'Biaya Gratis Ongkir XTRA': 'Free Shipping XTRA fee', 'Biaya layanan': 'Service fees', 'Biaya promosi': 'Promotion fees', 'Biaya lainnya': 'Other fees', Pajak: 'Tax', Penyesuaian: 'Adjustments', 'Top-up saldo iklan': 'Ad balance top-up', 'Komisi affiliate': 'Affiliate commission', 'Biaya admin': 'Admin fee', 'Biaya layanan & program': 'Service &amp; program fees', 'Biaya transaksi': 'Transaction fee' };
-      const en = (x) => EN[x] || x;
-      const chEn = (c) => (c === 'all' || /semua/i.test(c) ? 'All marketplaces' : c);
-      const body = `
-        ${R.h2(`Income summary · ${esc(chEn(chLabel(st.ch)))}`)}
-        ${R.tiles([
-          R.tile('RRP', R.rp(K.rrp), 'price before discount'),
-          R.tile('ASP', R.rp(K.asp), 'price after discount'),
-          R.tile('Discount', R.rp(K.disc), `${R.pct(K.discPct)} of RRP`),
-          R.tile('Subsidy', R.rp(K.subsidi), 'paid by marketplace'),
-          R.tile('Shipping', R.rp(K.ongkir), 'net, paid by seller'),
-          R.tile('Voucher', K.voucher ? R.rp(K.voucher) : '–', 'seller vouchers &amp; cashback'),
-          R.tile('MP fee', R.rp(K.mp), `${R.pct(K.mpPct)} of ASP + subsidy`),
-          R.tile('Affiliate commission', R.rp(K.aff)),
-          ...(K.refund ? [R.tile('Refund', R.rp(K.refund))] : []),
-          ...(K.topup ? [R.tile('Ad balance top-up', R.rp(K.topup))] : []),
-          ...(K.adj ? [R.tile('Adjustments', R.rp(K.adj))] : []),
-          R.tile('NMV', R.rp(K.nmv), `net income · ${R.num(K.orders)} orders`, true),
-        ], 4)}
-        ${R.h2('MP fee breakdown', `${R.rp(K.mp)} · ${R.pct(K.mpPct)} of ASP + subsidy`)}
-        ${R.table([['Fee type'], ['Amount', 1], ['% of ASP', 1], ['% of MP fee', 1]], mpCards(K).map(([n, x]) => [esc(en(n)), R.rp(x), K.asp ? R.pct(x / K.asp) : '–', K.mp ? R.pct(x / K.mp) : '–']), ['Total MP fee', R.rp(K.mp), K.asp ? R.pct(K.mp / K.asp) : '–', '100%'])}
-        ${st.ch === 'all' ? `${R.h2('By channel')}${R.table([['Channel'], ['Orders', 1], ['Gross GMV', 1], ['Fees', 1], ['Fee %', 1], ['Net income', 1]],
-          CHANNELS.filter((c) => c !== 'all').map((c) => [c, sum(rows.filter((x) => x.channel === c))]).filter(([, x]) => x.orders || x.payout).map(([c, x]) => [`${R.dot(SALES_CH[c].color)}${SALES_CH[c].label}`, R.num(x.orders), R.rp(x.price), R.rp(Math.abs(x.fees)), x.price ? R.pct(Math.abs(x.fees) / x.price) : '–', `<b>${R.rp(x.payout)}</b>`]),
-          ['Total', R.num(t.orders), R.rp(t.price), R.rp(Math.abs(t.fees)), share(t.fees), R.rp(t.payout)])}` : ''}
-        <div class="two">
-          <div>${R.h2('Deductions', '% of gross GMV')}
-            ${R.table([['Component'], ['Amount', 1], ['%', 1]], [['<b>Gross GMV</b>', `<b>${R.rp(t.price)}</b>`, '100%'], ...groups.map((n) => [`${esc(en(n))}${MI.NOT_FEES.includes(n) ? '' : ' <span class="chip warn">fee</span>'}`, R.rp(t.groups[n].total), share(t.groups[n].total)])], ['Net income', R.rp(t.payout), share(t.payout)])}</div>
-          <div>${R.h2('By month', 'payout release date')}
-            ${R.table([['Month'], ['Orders', 1], ['Gross GMV', 1], ['Fees', 1], ['Net income', 1]], byMonth.map(([m, x]) => [R.longDate(`${m}-01`).replace(/^1 /, ''), R.num(x.orders), R.rp(x.price), R.rp(Math.abs(x.fees)), `<b>${R.rp(x.payout)}</b>`]))}</div>
-        </div>
-        ${R.h2('Income by date', 'totals per payout release date')}
-        ${R.table([['Date'], ['Orders', 1], ['Gross GMV', 1], ['Fees', 1], ['Fee %', 1], ['Refunds · adjustments', 1], ['Net income', 1]],
-          byDay.map(([d, x]) => [R.longDate(d), R.num(x.orders), R.rp(x.price), R.rp(Math.abs(x.fees)), x.price ? R.pct(Math.abs(x.fees) / x.price) : '–', R.rp(g(x, 'Pengembalian dana') + g(x, 'Penyesuaian')), `<b>${R.rp(x.payout)}</b>`]),
-          ['Total', R.num(t.orders), R.rp(t.price), R.rp(Math.abs(t.fees)), share(t.fees), R.rp(g(t, 'Pengembalian dana') + g(t, 'Penyesuaian')), R.rp(t.payout)])}`;
-      R.open({ title: 'Income Report', period: R.period(r.from, r.to), meta: [['Period', st.range === 'all' ? 'All data' : R.period(r.from, r.to)], ['Channel', esc(chEn(chLabel(st.ch)))]], body,
-        note: 'Income = completed orders whose payout has reached the seller balance. Date = payout release date. Net income = gross GMV after all fees, vouchers, shipping &amp; refunds.' });
-    });
+    $$('[data-open-row]', v).forEach((b) => b.addEventListener('click', () => { st.open = st.open === b.dataset.openRow ? '' : b.dataset.openRow; render(); [...$$('[data-open-row]', v)].find((x) => x.dataset.openRow === b.dataset.openRow)?.focus({ preventScroll: true }); }));
+    $('#incMore')?.addEventListener('click', () => { st.limit = Infinity; render(); });
     $('#incExport').addEventListener('click', () => {
-      const cols = [...new Set(rows.flatMap((s) => Object.keys(detailOf(s))))];
-      const head = ['Tanggal penghasilan', 'Tanggal pesanan', 'Channel', 'No. pesanan', 'Tipe', 'Produk', 'Harga produk', ...cols, 'Total fee', 'Penghasilan bersih'];
-      const body = rows.map((s) => { const d = detailOf(s); return [day(s), s.date, s.channel, s.orderId, s.type, prod(s), s.productPrice, ...cols.map((k) => d[k] || 0), sum([s]).fees, s.payout]; });
-      window.A.download(`ballop-income-${st.ch}-${r.from}_${r.to}-${today()}.csv`, new Blob([`﻿${toCsv([head, ...body])}`], { type: 'text/csv' }));
+      const cols = L.filter((x) => x.part !== 'refund').map((x) => x.key);
+      const head = ['Order Number', 'Order Create Date', 'Settlement Date', 'Jenis', 'Platform', 'Product Name', 'QTY', 'GMV', 'Platform Fee', 'Ongkir', 'Affiliate', 'Subsidi', 'Income', 'retur/refund', ...cols];
+      const body = rows.map((x) => [x.id, x.date, x.paid, over.includes(x) ? 'Carry over' : 'Order periode ini', SALES_CH[x.ch].label, x.product, x.qty, x.gmv, x.platform, x.ongkir, x.affiliate, x.subsidi, x.income, x.back ? 'ya' : 'tidak', ...cols.map((k) => x.list.find((y) => y.key === k)?.v || 0)]);
+      window.A.download(`ballop-income-${st.ch}-${from || 'semua'}_${to || today()}-${today()}.csv`, new Blob([`﻿${toCsv([head, ...body])}`], { type: 'text/csv' }));
+    });
+    $('#incPdf').addEventListener('click', () => {
+      const R = window.PdfReport, line = (label, list) => { const x = V3.total(list); return [label, R.num(x.n), R.rp(x.gmv), R.rp(x.platform), R.rp(x.ongkir), R.rp(x.affiliate), R.rp(x.subsidi), `<b>${R.rp(x.income)}</b>`]; };
+      const head = [['Jenis'], ['Pesanan', 1], ['GMV', 1], ['Platform Fee', 1], ['Ongkir', 1], ['Affiliate', 1], ['Subsidi', 1], ['Income', 1]];
+      R.open({ title: `Income Report · ${chLabel(st.ch)}`, period: whole ? 'Semua data' : R.period(from, to), meta: [['Periode', whole ? 'Semua data' : R.period(from, to)], ['Channel', chLabel(st.ch)]],
+        body: `${R.tiles([R.tile('GMV', R.rp(t.gmv), `${R.num(t.n)} pesanan`), R.tile('Platform Fee', R.rp(t.platform), `${share(t.platform)} dari GMV`), R.tile('Ongkir', R.rp(t.ongkir)), R.tile('Affiliate', R.rp(t.affiliate)), R.tile('Subsidi', R.rp(t.subsidi)), R.tile('Income', R.rp(t.income), `${share(t.income)} dari GMV`, true)], 3)}
+          ${R.h2('Income & carry over')}${R.table(head, [line('Order di periode ini', now), line('Carry over', over)], line('Total', all))}
+          ${PARTS.map(([k, title, , sign]) => { const list = L.filter((x) => x.part === k); return list.length ? `${R.h2(title)}${R.table([['Potongan'], ['Penjelasan'], ['Jumlah', 1], ['% GMV', 1]], list.map((x) => [`${esc(info(x.key)[0])}${x.ads ? ' (iklan)' : ''}`, esc(info(x.key)[1]), R.rp(x.v), share(Math.abs(x.v))]), [`Total ${title}`, '', R.rp(t[k] * sign), share(Math.abs(t[k]))])}` : ''; }).join('')}
+          ${adj.length ? `${R.h2('Penyesuaian', 'tidak masuk Income')}${R.table([['Tanggal'], ['Channel'], ['ID'], ['Jenis'], ['Nominal', 1]], adj.map((x) => [fmtDate(x.date), SALES_CH[x.ch].label, esc(x.id), esc(x.type), R.rp(x.v)]), ['Total', '', '', '', R.rp(adjSum)])}` : ''}`,
+        note: 'Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan masuk Platform Fee. Penyesuaian tidak masuk Income.' });
     });
   }
 

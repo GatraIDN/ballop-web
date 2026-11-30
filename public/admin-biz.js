@@ -61,6 +61,7 @@
   const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
   const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 864e5) + 1;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const MONTHS_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const fmtDay = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
   const fmtDate = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
 
@@ -390,90 +391,25 @@
   const calMonth = () => { const d = parse(range.to); return new Date(d.getFullYear(), d.getMonth() + calShift, 1); };
   const calMoney = (n) => (n >= 1e6 ? `Rp${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })}jt` : n >= 1e3 ? `Rp${Math.round(n / 1e3)}rb` : `Rp${Math.round(n)}`);
   const niceStep = (n) => { if (!n) return 0; const p = Math.pow(10, Math.floor(Math.log10(n))); return Math.max(1, Math.round(n / p)) * p; };
-  // days: { 'YYYY-MM-DD': { v, n } }  ->  v = amount, n = count shown under it
-  function calendar({ title, days, unit, tiers, sideSub, extra }) {
-    const first = calMonth(), y = first.getFullYear(), mo = first.getMonth();
-    const len = new Date(y, mo + 1, 0).getDate();
-    const key = (d) => iso(new Date(y, mo, d));
-    let total = 0, count = 0, best = null, active = 0;
-    for (let d = 1; d <= len; d++) {
-      const x = days[key(d)];
-      if (!x) continue;
-      total += x.v; count += x.n || 0; if (x.v) active++;
-      if (!best || x.v > best.v) best = { d, ...x };
-    }
-    const elapsed = iso(new Date(y, mo + 1, 0)) <= today() ? len : Math.max(1, parse(today()).getDate());
-    const avg = total / (first > parse(today()) ? 1 : elapsed);
-    // fixed thresholds when given (omzet), otherwise relative to this month's daily average
-    const [hi, mid] = tiers || [niceStep(avg * 1.5), niceStep(avg * 0.75)];
-    const tier = (v) => (!v ? 'zero' : v >= hi ? 'hi' : v >= mid ? 'mid' : 'lo');
-    const lead = (first.getDay() + 6) % 7; // Monday first
-    const cells = [];
-    for (let i = 0; i < lead; i++) cells.push('<div class="cal-cell empty"></div>');
-    for (let d = 1; d <= len; d++) {
-      const x = days[key(d)] || { v: 0, n: 0 };
-      cells.push(`<div class="cal-cell ${tier(x.v)}"><b>${d}</b>${x.v ? `<strong>${calMoney(x.v)}</strong>${x.n ? `<small>${num(x.n)} ${unit}</small>` : ''}` : ''}${extra && x.v ? `<small>${extra(x)}</small>` : ''}</div>`);
-    }
-    const weeks = [[1, 7], [8, 14], [15, 21], [22, 28], [29, len]].filter(([a]) => a <= len)
-      .map(([a, b]) => { let s = 0; for (let d = a; d <= b; d++) s += days[key(d)]?.v || 0; return [a === 29 ? '29–akhir' : `${a}–${b}`, s]; });
-    const mlabel = `${MONTHS_LONG[mo]} ${y}`;
-    return `
-      <section class="panel solid cal-panel">
-        <div class="panel-head"><h2>${esc(title)} · ${mlabel}</h2>
-          <span class="cal-nav"><button class="btn sm" type="button" data-cal="-1" aria-label="Bulan sebelumnya">‹</button><button class="btn sm" type="button" data-cal="1" aria-label="Bulan berikutnya">›</button></span></div>
-        <div class="cal-wrap">
-          <div>
-            <div class="cal-grid cal-head">${['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'].map((h) => `<span>${h}</span>`).join('')}</div>
-            <div class="cal-grid">${cells.join('')}</div>
-            <div class="cal-legend"><span><i class="hi"></i>min. ${calMoney(hi)}</span><span><i class="mid"></i>${calMoney(mid)} – ${calMoney(hi)}</span><span><i class="lo"></i>&lt; ${calMoney(mid)}</span></div>
-          </div>
-          <div class="cal-side">
-            <div class="cal-card"><span>Total ${esc(title.toLowerCase())}</span><b>${money(total)}</b><small>${count ? `${num(count)} ${unit}` : `${active} hari ada data`}</small></div>
-            <div class="cal-card"><span>Rata-rata per hari</span><b>${money(avg)}</b><small>${sideSub || `dari ${elapsed} hari`}</small></div>
-            <div class="cal-card"><span>Hari terbaik</span><b>${best && best.v ? `${best.d} ${MONTHS[mo]} · ${calMoney(best.v)}` : '–'}</b><small>${best && best.n ? `${num(best.n)} ${unit}` : ''}</small></div>
-            <table class="cal-weeks"><thead><tr><th>Minggu</th><th>${esc(title.split(' ')[0])}</th></tr></thead><tbody>${weeks.map(([l, s]) => `<tr><td>${l}</td><td>${s ? calMoney(s) : '–'}</td></tr>`).join('')}</tbody></table>
-          </div>
-        </div>
-      </section>`;
-  }
-  // per-day maps for the calendar month
-  function calDays() {
-    const first = calMonth();
-    const from = iso(first), to = iso(new Date(first.getFullYear(), first.getMonth() + 1, 0));
-    const sales = {}, gmv = {}, spend = {};
-    const orders = {};
-    saleLines(from, to).filter((r) => r.state === 'completed').forEach((r) => {
-      const x = sales[r.date] = sales[r.date] || { v: 0, n: 0 };
-      x.v += r.net; (orders[r.date] = orders[r.date] || new Set()).add(r.orderKey);
-    });
-    Object.entries(orders).forEach(([d, s]) => { sales[d].n = s.size; });
-    data.ads.filter((a) => a.date >= from && a.date <= to).forEach((a) => {
-      const g = gmv[a.date] = gmv[a.date] || { v: 0, n: 0, spend: 0 };
-      g.v += a.revenue; g.n += a.orders; g.spend += a.spend;
-      const s = spend[a.date] = spend[a.date] || { v: 0, n: 0, rev: 0 };
-      s.v += a.spend; s.rev += a.revenue;
-    });
-    return { sales, gmv, spend };
-  }
 
   // ---------- top of the dashboard ----------
   const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
   // one bar per period in one colour; the newest one with sales is darker and labelled
-  function mainChart(el, bks, value) {
-    stackedBars(el, bks, [{ key: 'all', label: 'Omzet', color: '#5dbfe3' }], (b) => value(b), money);
+  function mainChart(el, bks, value, label) {
+    stackedBars(el, bks, [{ key: 'all', label, color: '#5dbfe3' }], (b) => value(b), money);
     const last = $$('.bar', el).pop();
     if (!last) return;
     last.setAttribute('fill', '#0c8fc0');
     const box = last.getBBox(), w = el.querySelector('svg').viewBox.baseVal.width;
     el.querySelector('svg').insertAdjacentHTML('beforeend', `<text class="gx-val" x="${Math.min(w - 34, box.x + box.width / 2)}" y="${Math.max(10, box.y - 6)}">${compact(value(bks[last.dataset.i]))}</text>`);
   }
-  function donut(list, total) {
+  function donut(list, total, label) {
     const rows = list.filter((x) => x.v > 0), sum = rows.reduce((a, x) => a + x.v, 0);
-    if (!sum) return '<p class="muted">Belum ada omzet di periode ini.</p>';
+    if (!sum) return '<p class="muted">Belum ada income di bulan ini.</p>';
     const L = 2 * Math.PI * 62, gap = rows.length > 1 ? 3 : 0;
     let at = 0;
     const arcs = rows.map((x) => { const len = (x.v / sum) * L, a = `<circle cx="80" cy="80" r="62" stroke="${x.color}" stroke-dasharray="${Math.max(1, len - gap)} ${L}" stroke-dashoffset="${-at}"/>`; at += len; return a; }).join('');
-    return `<div class="gd-donut"><div class="gd-ring"><svg viewBox="0 0 160 160" role="img" aria-label="Omzet per channel">${arcs}</svg><div><b>${compact(total)}</b><small>total omzet</small></div></div>
+    return `<div class="gd-donut"><div class="gd-ring"><svg viewBox="0 0 160 160" role="img" aria-label="Income per channel">${arcs}</svg><div><b>${compact(total)}</b><small>${label}</small></div></div>
       <div class="gd-leg">${rows.map((x) => `<span title="${money(x.v)}"><i style="background:${x.color}"></i>${esc(x.label)}<b>${pct(x.v / sum)}</b></span>`).join('')}</div></div>`;
   }
 
@@ -498,427 +434,165 @@
     const good = invert ? d < 0 : d > 0;
     return `<div class="k-delta ${d === 0 || neutral ? '' : good ? 'up' : 'down'}" title="sekarang ${money(cur)} · ${cmpLabel} ${money(prev)}">${d >= 0 ? '▲' : '▼'} ${pct(Math.abs(d))} vs ${cmpLabel}</div>`;
   }
-  // percentages compare in points (31,2% → 33,0% = ▲ 1,8 poin), not as a % of a %
-  function deltaPt(cur, prev, invert = false) {
-    if (!Number.isFinite(prev) || !Number.isFinite(cur)) return `<div class="k-delta">— vs ${cmpLabel}</div>`;
-    const d = (cur - prev) * 100, good = invert ? d < 0 : d > 0;
-    return `<div class="k-delta ${Math.abs(d) < 0.05 ? '' : good ? 'up' : 'down'}" title="${cmpLabel}: ${pct(prev)}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toLocaleString('id-ID', { maximumFractionDigits: 1 })} poin vs ${cmpLabel}</div>`;
+
+  // ---------- Ringkasan: the "Sales v3" workbook for one month ----------
+  // rules live in admin-v3.js; nothing is calculated twice
+  const rk = { ym: '', tab: 'sales', ch: '', q: '', limit: 100 };
+  const V3 = window.SalesV3;
+  const monthName = (ym, k = 0) => MONTHS_LONG[(Number(ym.slice(5, 7)) - 1 + k + 12) % 12];
+  const shiftYm = (ym, k) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const V3_INCOME = ['Order Number', 'Order Create Date', 'Settlement Date', 'Periode', 'Status', 'Platform', 'Product Name', 'QTY', 'GMV', 'Platform Fee', 'Ongkir', 'Affiliate', 'Subsidi', 'Income', 'retur/refund'];
+  const V3_ORDER = ['Order Number', 'Order Create Date', 'Settlement Date', 'Periode', 'Status', 'Platform', 'Product Name', 'QTY', 'GMV', 'retur/refund', 'Status Order'];
+  const chName = (k) => V3.CH.find((c) => c[0] === k)[1];
+  const shortMonth = (d) => (d ? `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}` : '–');
+  // plain cells in the column order of the workbook (used for the Excel file)
+  const v3Cells = (r, income) => [r.id, r.date, r.paid || '', r.date ? r.date.slice(0, 7) : '', r.status, chName(r.ch), r.product, r.qty, r.gmv,
+    ...(income ? [r.platform, r.ongkir, r.affiliate, r.subsidi, r.income, r.back ? 'ya' : 'tidak'] : [r.back ? 'ya' : 'tidak', r.state])];
+  function v3Table(rows, income, limit = 100) {
+    const t = V3.total(rows), head = income ? V3_INCOME : V3_ORDER;
+    const numeric = ['QTY', 'GMV', 'Platform Fee', 'Ongkir', 'Affiliate', 'Subsidi', 'Income'];
+    const yes = (r) => `<span class="badge${r.back ? ' bad' : ''}">${r.back ? 'ya' : 'tidak'}</span>`;
+    return `<div class="table-wrap v3-wrap"><table class="data v3-table"><thead><tr>${head.map((h) => `<th class="${numeric.includes(h) ? 'num' : ''}">${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows.slice(0, limit).map((r) => `<tr><td><button type="button" class="v3-id" data-raw="${income ? 'settlements' : 'orders'}" data-key="${esc(r.key)}" title="Lihat data asli">${esc(r.id)}</button></td><td>${r.date ? fmtDate(r.date) : '–'}</td><td>${r.paid ? fmtDate(r.paid) : '–'}</td><td>${shortMonth(r.date)}</td>
+        <td><span class="badge ${r.status === 'Sudah Masuk' ? 'up' : 'warn'}">${r.status}</span></td><td><span class="ch"><i style="background:${SALES_CH[r.ch].color}"></i>${chName(r.ch)}</span></td><td class="v3-prod" title="${esc(r.product)}">${esc(r.product || '–')}</td><td class="num">${num(r.qty)}</td><td class="num">${money(r.gmv)}</td>
+        ${income ? `<td class="num">${money(r.platform)}</td><td class="num">${money(r.ongkir)}</td><td class="num">${money(r.affiliate)}</td><td class="num">${money(r.subsidi)}</td><td class="num"><b>${money(r.income)}</b></td><td>${yes(r)}</td>` : `<td>${yes(r)}</td><td>${esc(r.state)}</td>`}</tr>`).join('') || `<tr><td colspan="${head.length}" class="muted" style="text-align:center;padding:28px">Tidak ada data.</td></tr>`}</tbody>
+      ${rows.length ? `<tfoot><tr><td colspan="7">TOTAL · ${num(rows.length)} pesanan</td><td class="num">${num(t.qty)}</td><td class="num">${money(t.gmv)}</td>${income ? `<td class="num">${money(t.platform)}</td><td class="num">${money(t.ongkir)}</td><td class="num">${money(t.affiliate)}</td><td class="num">${money(t.subsidi)}</td><td class="num">${money(t.income)}</td><td></td>` : '<td></td><td></td>'}</tr></tfoot>` : ''}</table></div>
+      ${rows.length > limit ? `<p style="text-align:center;margin:14px 0 0"><button class="btn sm" type="button" data-more>Tampilkan semua (${num(rows.length)})</button></p>` : ''}`;
+  }
+  // the 9 cards, in the order of the workbook: [title, value, note, value per channel]
+  function v3Cards(M) {
+    const T = V3.total, mo = monthName(M.ym), up = mo.toUpperCase();
+    const inc = (r) => T(r).income, gm = (r) => T(r).gmv;
+    const older = M.carryOver.some((r) => r.date < `${shiftYm(M.ym, -1)}-01`);
+    const prev = `${monthName(M.ym, -1)}${older ? ' & sebelumnya' : ''}`, next = monthName(M.ym, 1);
+    const c = (title, rows, fn, fmt, note) => ({ title, value: fmt(fn(rows)), note, ch: V3.byCh(rows, (r) => fmt(fn(r))) });
+    return [
+      c(`1. INCOME ${up}`, M.sales, inc, money, `${num(M.sales.length)} pesanan · order & cair di ${mo}`),
+      c(`2. CARRY OVER ${prev.toUpperCase()}`, M.carryOver, inc, money, `${num(M.carryOver.length)} pesanan · order ${prev}, cair ${mo}`),
+      { ...c('3. TOTAL INCOME + CARRY OVER', M.income, inc, money, `${num(M.income.length)} pesanan cair di ${mo}`), hero: true },
+      c(`4. CARRY OUT ${next.toUpperCase()}`, M.carryOut, gm, money, `${num(M.carryOut.length)} pesanan belum cair ${M.to < today() ? `sampai akhir ${mo}` : 'sampai data terakhir'} · nilai GMV sebelum fee`),
+      c(`5. PESANAN MASUK ${up}`, M.gmv, (r) => r.length, num, 'Termasuk belum cair & retur · tanpa batal'),
+      c(`6. QTY TERJUAL ${up}`, M.gmv, (r) => T(r).qty, num, 'Pcs · termasuk belum cair & retur, tanpa batal'),
+      c(`7. GMV ${up}`, M.gmv, gm, money, 'Setelah diskon · termasuk belum cair & retur'),
+      c(`8. CANCEL ${up}`, M.cancelled, gm, money, `${num(M.cancelled.length)} pesanan batal · tidak masuk GMV`),
+      c(`9. RETUR / REFUND ${up}`, M.returned, gm, money, `${num(M.returned.length)} pesanan · nilai GMV, sudah termasuk di kartu 7`),
+    ];
+  }
+  const v3Tabs = (M) => ({
+    sales: { label: 'Sales', rows: M.sales, income: true, note: `Order & cair di ${monthName(M.ym)}` },
+    over: { label: `Carry Over ${monthName(M.ym, -1)}`, rows: M.carryOver, income: true, note: `Order sebelum ${monthName(M.ym)}, cair di ${monthName(M.ym)}` },
+    out: { label: `Carry Out ${monthName(M.ym, 1)}`, rows: M.carryOut, income: false, note: `Order ${monthName(M.ym)} yang belum cair sampai akhir bulan` },
+    gmv: { label: 'GMV', rows: M.gmv, income: false, note: `Semua order ${monthName(M.ym)}, tanpa batal` },
+  });
+  const v3Month = (ym) => V3.month(ym, data.orders, data.settlements, window.MarketImport.feeGroup);
+
+  async function exportV3(M) {
+    const X = await window.MarketImport.loadXlsx();
+    const wb = X.utils.book_new();
+    const add = (name, rows, widths, textCol) => {
+      const ws = X.utils.aoa_to_sheet(rows);
+      ws['!cols'] = widths.map((wch) => ({ wch }));
+      Object.keys(ws).filter((k) => k[0] !== '!').forEach((k) => {
+        const at = X.utils.decode_cell(k);
+        if (textCol && at.c === 0) { ws[k].t = 's'; ws[k].v = String(ws[k].v); ws[k].z = '@'; } // 18-digit order numbers stay text
+        else if (ws[k].t === 'n') ws[k].z = '#,##0';
+      });
+      X.utils.book_append_sheet(wb, ws, name.slice(0, 31));
+    };
+    const raw = (s) => Number(String(s).replace(/[^\d-]/g, '')) || 0;
+    add('Ringkasan', [[`Sales Dashboard · ${monthName(M.ym)} ${M.ym.slice(0, 4)}`], ['Income = settlement (dana cair) · GMV = harga setelah diskon'], [], ['Kartu', 'Total', 'Shopee', 'TikTok', 'Tokopedia', 'Keterangan'],
+      ...v3Cards(M).map((c) => [c.title, raw(c.value), raw(c.ch.shopee), raw(c.ch.tiktok), raw(c.ch.tokopedia), c.note])], [36, 18, 18, 18, 18, 60]);
+    Object.values(v3Tabs(M)).forEach((s) => {
+      const t = V3.total(s.rows);
+      add(s.label, [s.income ? V3_INCOME : V3_ORDER, ...s.rows.map((r) => v3Cells(r, s.income)), ['TOTAL', '', '', '', '', '', '', t.qty, t.gmv, ...(s.income ? [t.platform, t.ongkir, t.affiliate, t.subsidi, t.income] : [])]],
+        [22, 16, 16, 10, 14, 12, 60, 8, 15, 15, 12, 13, 12, 15, 12], true);
+    });
+    X.writeFile(wb, `Sales Ballop ${monthName(M.ym)} ${M.ym.slice(0, 4)}.xlsx`);
+  }
+  function pdfV3(M) {
+    const R = window.PdfReport, T = V3.total, cards = v3Cards(M);
+    const part = (title, rows) => {
+      const t = T(rows), per = V3.byCh(rows, T);
+      return `${R.h2(title, `${R.num(rows.length)} pesanan`)}${R.table([['Channel'], ['Pesanan', 1], ['GMV', 1], ['Platform Fee', 1], ['Ongkir', 1], ['Affiliate', 1], ['Subsidi', 1], ['Income', 1]],
+        V3.CH.map(([k, l]) => { const x = per[k]; return [`${R.dot(SALES_CH[k].color)}${l}`, R.num(x.n), R.rp(x.gmv), R.rp(x.platform), R.rp(x.ongkir), R.rp(x.affiliate), R.rp(x.subsidi), `<b>${R.rp(x.income)}</b>`]; }),
+        ['Total', R.num(t.n), R.rp(t.gmv), R.rp(t.platform), R.rp(t.ongkir), R.rp(t.affiliate), R.rp(t.subsidi), R.rp(t.income)])}`;
+    };
+    R.open({ title: `Sales Report ${monthName(M.ym)} ${M.ym.slice(0, 4)}`, period: R.period(M.from, M.to), meta: [['Period', R.period(M.from, M.to)], ['Channel', 'Shopee, TikTok, Tokopedia']],
+      body: `${R.tiles(cards.map((c) => R.tile(c.title, c.value.replace('Rp ', 'Rp'), c.note, !!c.hero)), 3)}
+        ${R.table([['Kartu'], ['Shopee', 1], ['TikTok', 1], ['Tokopedia', 1], ['Total', 1]], cards.map((c) => [c.title, c.ch.shopee, c.ch.tiktok, c.ch.tokopedia, `<b>${c.value}</b>`]))}
+        ${part(`Sales ${monthName(M.ym)}`, M.sales)}${part('Carry over', M.carryOver)}`,
+      note: 'Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan masuk Platform Fee. Penyesuaian tidak dihitung.' });
   }
 
-  // ad channels whose campaign table is collapsed (remembered in this browser)
-  let campHidden = new Set();
-  try { campHidden = new Set(JSON.parse(localStorage.getItem('ballopCampHidden') || '[]')); } catch {}
-  let dashTab = 'overview';
-  try { dashTab = localStorage.getItem('ballopDashTab2') || 'overview'; } catch {}
   function renderDashboard() {
     const v = $('#view-dashboard');
     if (!loaded) { v.innerHTML = '<p class="muted">Memuat…</p>'; return; }
-    const { from, to } = range;
-    const len = daysBetween(from, to);
-    const m = compute(from, to);
-    const PR = prevRange(from, to);
-    cmpLabel = rangeLabel(PR);
-    const p = compute(PR.from, PR.to);
-    const hasData = data.sales.length || data.ads.length || data.orders.length || data.offline.length || data.settlements.length || data.live.length;
-    const hasDemo = [...data.sales, ...data.ads, ...data.stock, ...data.expenses].some((r) => (r.note || '').startsWith(DEMO));
-
-    // monthly target (current month, independent of the selected range)
     const t = today(), td = parse(t);
-    const mStart = iso(new Date(td.getFullYear(), td.getMonth(), 1));
-    const mDays = new Date(td.getFullYear(), td.getMonth() + 1, 0).getDate();
-    const mRev = compute(mStart, t).revenue;
+    if (!rk.ym) rk.ym = t.slice(0, 7);
+    const M = v3Month(rk.ym), cards = v3Cards(M), tabs = v3Tabs(M), tab = tabs[rk.tab];
+
+    // monthly target card in the sidebar + reminders for the bell
+    const mRev = compute(`${t.slice(0, 7)}-01`, t).revenue;
     const target = window.A.settings.monthlyTarget || 0;
-    const projected = (mRev / td.getDate()) * mDays;
-
-    const bks = buckets(from, to);
-    const salesSeries = Object.entries(SALES_CH).map(([key, c]) => ({ key, ...c })).filter((s) => m.byCh[s.key]);
-    const adSeries = Object.entries(ADS_CH).map(([key, c]) => ({ key, ...c })).filter((s) => m.byAd[s.key]);
-    const sumBy = (rows, b, pred, val) => rows.reduce((s, r) => (r.date >= b.from && r.date <= b.to && pred(r) ? s + val(r) : s), 0);
-
-    const topProducts = Object.entries(m.byProduct).sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 6);
-    const maxTop = Math.max(1, ...topProducts.map(([, x]) => x.revenue));
-    // group size/variant lines into one model: catalog name, or the listing name without its "(43)" / "(EU 38)" suffix
-    const t5map = {};
-    Object.entries(m.byProduct).forEach(([id, x]) => {
-      const pr = product(id), name = pr ? pr.name : pname(id).replace(/\s*\((?:EU\s*)?\d+(?:[.,]\d+)?\)\s*$/i, '').replace(/\s+[–-]\s+Sepatu.*$/i, '').trim();
-      const g = t5map[name] = t5map[name] || { id, revenue: 0, units: 0, ch: {}, sizes: 0 };
-      g.revenue += x.revenue; g.units += x.units; g.sizes++;
-      Object.entries(x.ch || {}).forEach(([c, u]) => { g.ch[c] = (g.ch[c] || 0) + u; });
-    });
-    const top5 = Object.entries(t5map).sort((a, b) => b[1].units - a[1].units || b[1].revenue - a[1].revenue).slice(0, 5).map(([name, g]) => [g.id, g, name]);
-    const top5Html = `<section class="panel solid top5">
-        <div class="panel-head"><h2>Top 5 produk paling laku</h2><span class="muted small">${fmtDay(from)}${from !== to ? ` – ${fmtDay(to)}` : ''} · urut unit terjual</span></div>
-        ${top5.length ? `<ol class="t5-list">${top5.map(([id, x, nm], i) => { const pr = product(id); return `<li><span class="t5-rank r${i + 1}">${i + 1}</span><span class="t5-dot" style="background:${pr ? pr.color : '#2a78d6'}"></span><div class="t5-name"><b title="${esc(nm)}">${esc(nm)}</b><small class="muted">${Object.entries(x.ch || {}).sort((a, b) => b[1] - a[1]).map(([c, u]) => `${esc((SALES_CH[c] || {}).label || c)} ${num(u)}`).join(' · ')}</small></div><div class="t5-val"><b>${num(x.units)} pcs</b><small class="muted">${money(x.revenue)} · ${pct(m.units ? x.units / m.units : NaN)}</small></div></li>`; }).join('')}</ol>` : '<p class="muted" style="padding:14px">Belum ada produk terjual di periode ini.</p>'}
-      </section>`;
-    const lv = stockLevels();
-    const alerts = [];
-    window.A.products.forEach((pr) => {
-      const sizes = pr.sizes.length ? pr.sizes : [''];
-      sizes.forEach((s) => {
-        const c = lv[pr.id]?.[s];
-        if (!c) return;
-        const left = c.in - c.sold;
-        if (left <= lowLimit(pr)) alerts.push({ name: `${pr.name} ${pr.series}`, size: s, left });
-      });
-    });
-    alerts.sort((a, b) => a.left - b.left);
-
-    // ads numbers are platform attribution, not real sales: their own tab, one section per ad channel
-    const adKpis = (x, hero) => `
-        <div class="kpis">
-          <div class="kpi solid${hero ? ' hero' : ''}"><div class="k-label">Biaya iklan</div><div class="k-value">${money(x.spend)}</div></div>
-          <div class="kpi solid"><div class="k-label">Revenue atribusi</div><div class="k-value">${x.revenue ? money(x.revenue) : '–'}</div></div>
-          <div class="kpi solid"><div class="k-label">ROAS</div><div class="k-value">${ratio(x.spend ? x.revenue / x.spend : NaN)}</div></div>
-          <div class="kpi solid"><div class="k-label">Order atribusi</div><div class="k-value">${dash(x.orders)}</div></div>
-          <div class="kpi solid"><div class="k-label">Cost per order</div><div class="k-value">${x.orders ? money(x.spendOrdered / x.orders) : '–'}</div></div>
-          <div class="kpi solid"><div class="k-label">AOV iklan (revenue ÷ order)</div><div class="k-value">${x.orders ? money(x.revenueOrdered / x.orders) : '–'}</div></div>
-          <div class="kpi solid"><div class="k-label">Impresi</div><div class="k-value">${dash(x.impressions)}</div></div>
-          <div class="kpi solid"><div class="k-label">CTR · CPC</div><div class="k-value">${x.impressions ? pct(x.impClicks / x.impressions) : '–'} · ${x.clicks ? compact(x.spendClicked / x.clicks) : '–'}</div></div>
-        </div>`;
-    const campTable = (rows) => `
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Campaign</th><th class="num">Spend</th><th class="num">Revenue atribusi</th><th class="num">ROAS</th><th class="num">Order</th><th class="num">Cost / order</th><th class="num">Impresi</th><th class="num">CTR</th><th class="num">CPC</th></tr></thead>
-          <tbody>${rows.map((x) => `<tr><td>${esc(x.name)}</td><td class="num">${money(x.spend)}</td><td class="num">${x.revenue ? money(x.revenue) : '–'}</td><td class="num">${ratio(x.spend ? x.revenue / x.spend : NaN)}</td><td class="num">${dash(x.orders)}</td><td class="num">${x.orders ? money(x.spend / x.orders) : '–'}</td><td class="num">${dash(x.impressions)}</td><td class="num">${x.impressions ? pct(x.impClicks / x.impressions) : '–'}</td><td class="num">${x.clicks ? money(x.spendClicked / x.clicks) : '–'}</td></tr>`).join('')}</tbody>
-        </table></div>`;
-    const cd = calDays();
-    // ad type of a row: Seller Centre imports carry it in the note ("Iklan Produk · dari Seller Centre"), manual rows use the campaign
-    const adType = (a) => (/dari Seller Centre/.test(a.note || '') ? (a.note || '').split(' · ')[0] : /cpas/i.test(a.campaign) ? 'CPAS (Meta × Shopee)' : /gmv max/i.test(a.campaign) ? 'GMV Max' : a.channel === 'meta' ? 'Meta Ads' : a.channel === 'tiktok' ? 'TikTok Ads Manager' : a.campaign || 'Lainnya');
-    const adAgg = (rows, key) => { const g = {}; rows.forEach((a) => { const k = key(a); const x = g[k] = g[k] || { k, ch: a.channel, spend: 0, revenue: 0, orders: 0, impressions: 0, clicks: 0, impClicks: 0, spendClicked: 0, days: new Set() };
-      x.spend += a.spend; x.revenue += a.revenue; x.orders += a.orders; x.days.add(a.date); if (a.impressions) { x.impressions += a.impressions; x.impClicks += a.clicks; } if (a.clicks) { x.clicks += a.clicks; x.spendClicked += a.spend; } }); return Object.values(g); };
-    const adsExtra = () => {
-      const rows = m.adRows, tot = m.adTot;
-      const types = adAgg(rows, adType).sort((a, b) => b.spend - a.spend);
-      const days = adAgg(rows, (a) => a.date).sort((a, b) => b.k.localeCompare(a.k));
-      const nDays = daysBetween(from, to), filled = days.length;
-      const tacos = m.revenue ? tot.spend / m.revenue : NaN, ofNet = inc.payout ? tot.spend / inc.payout : NaN;
-      const card = (l, v, sub) => `<div class="kpi solid"><div class="k-label">${l}</div><div class="k-value">${v}</div><div class="k-delta">${sub}</div></div>`;
-      const ctr = (x) => (x.impressions ? pct(x.impClicks / x.impressions) : '–'), cpc = (x) => (x.clicks ? money(x.spendClicked / x.clicks) : '–');
-      return `
-      <div class="kpis">
-        ${card('Iklan ÷ omzet pesanan', pct(tacos), `${money(tot.spend)} dari omzet ${money(m.revenue)}`)}
-        ${card('Iklan ÷ penghasilan bersih', pct(ofNet), `penghasilan ${money(inc.payout)}`)}
-        ${card('Rata-rata spend / hari', money(filled ? tot.spend / filled : 0), `${num(filled)} dari ${num(nDays)} hari ada data`)}
-        ${card('Jenis iklan aktif', num(types.length), esc(types.slice(0, 3).map((t) => t.k).join(', ')))}
-      </div>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Per jenis iklan</h2><span class="muted small">Shopee & TikTok dari Seller Centre · CPAS, Meta & TikTok Ads Manager dari input manual</span></div>
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Jenis iklan</th><th class="num">Spend</th><th class="num">Share</th><th class="num">GMV iklan</th><th class="num">ROAS</th><th class="num">Order</th><th class="num">Cost / order</th><th class="num">Impresi</th><th class="num">Klik</th><th class="num">CTR</th><th class="num">CPC</th></tr></thead>
-          <tbody>${types.map((x) => `<tr><td><span class="ch"><i style="background:${(ADS_CH[x.ch] || ADS_CH.other).color}"></i>${esc(x.k)}</span></td><td class="num"><b>${money(x.spend)}</b></td><td class="num">${pct(tot.spend ? x.spend / tot.spend : NaN)}</td><td class="num">${x.revenue ? money(x.revenue) : '–'}</td><td class="num">${ratio(x.spend ? x.revenue / x.spend : NaN)}</td><td class="num">${dash(x.orders)}</td><td class="num">${x.orders ? money(x.spend / x.orders) : '–'}</td><td class="num">${dash(x.impressions)}</td><td class="num">${dash(x.clicks)}</td><td class="num">${ctr(x)}</td><td class="num">${cpc(x)}</td></tr>`).join('')}
-          <tr class="tot"><td>Total</td><td class="num">${money(tot.spend)}</td><td class="num">100%</td><td class="num">${money(tot.revenue)}</td><td class="num">${ratio(m.adRoas)}</td><td class="num">${dash(tot.orders)}</td><td class="num">${tot.orders ? money(tot.spend / tot.orders) : '–'}</td><td class="num">${dash(tot.impressions)}</td><td class="num">${dash(tot.clicks)}</td><td class="num">${tot.impressions ? pct(tot.impClicks / tot.impressions) : '–'}</td><td class="num">${tot.clicks ? money(tot.spendClicked / tot.clicks) : '–'}</td></tr></tbody>
-        </table></div>
-      </section>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Harian</h2><span class="muted small">semua channel · terbaru di atas</span></div>
-        <div class="table-wrap" style="max-height:420px;overflow:auto"><table class="data">
-          <thead><tr><th>Tanggal</th><th class="num">Spend</th><th class="num">Shopee</th><th class="num">TikTok</th><th class="num">Lainnya</th><th class="num">GMV iklan</th><th class="num">ROAS</th><th class="num">Order</th></tr></thead>
-          <tbody>${days.map((x) => { const on = (ch) => rows.filter((a) => a.date === x.k && a.channel === ch).reduce((t, a) => t + a.spend, 0); const sh = on('shopee'), tt = on('tiktok'); return `<tr><td>${fmtDate(x.k)}</td><td class="num"><b>${money(x.spend)}</b></td><td class="num">${sh ? money(sh) : '–'}</td><td class="num">${tt ? money(tt) : '–'}</td><td class="num">${x.spend - sh - tt ? money(x.spend - sh - tt) : '–'}</td><td class="num">${x.revenue ? money(x.revenue) : '–'}</td><td class="num">${ratio(x.spend ? x.revenue / x.spend : NaN)}</td><td class="num">${dash(x.orders)}</td></tr>`; }).join('')}</tbody>
-        </table></div>
-      </section>`;
-    };
-    const adsDashboard = () => {
-      const chs = Object.entries(ADS_CH).filter(([k]) => m.byAd[k]).sort((a, b) => m.byAd[b[0]].spend - m.byAd[a[0]].spend);
-      if (!chs.length) return '<p class="muted">Belum ada data iklan di periode ini.</p>';
-      return `
-      <div class="filters-row" style="justify-content:flex-end;margin:0 0 10px"><button class="btn sm btn-export" type="button" id="adsDashPdf">⬇ Export PDF iklan</button></div>
-      <h2 class="ads-h">Semua channel</h2>
-      ${adKpis(m.adTot, true)}
-      ${adsExtra()}
-      ${calendar({ title: 'GMV iklan (atribusi)', days: cd.gmv, unit: 'order' })}
-      ${calendar({ title: 'Spending iklan', days: cd.spend, unit: '', extra: (x) => `ROAS ${ratio(x.v ? x.rev / x.v : NaN)}` })}
-      <section class="panel solid">
-        <div class="panel-head"><h2>Biaya iklan per channel</h2>${legend(adSeries)}</div>
-        <div class="chart" id="chAds"></div>
-      </section>
-      ${chs.map(([k, c]) => `
-      <h2 class="ads-h"><i style="background:${c.color}"></i>Performa Iklan ${esc(c.label.replace(/ Ads$/, ''))}</h2>
-      ${adKpis(m.byAd[k])}
-      <section class="panel solid">
-        <div class="panel-head"><h2>Campaign ${esc(c.label)}</h2><span class="muted small">${num(Object.values(m.byCamp).filter((x) => x.channel === k).length)} campaign</span>
-          <button class="btn sm" type="button" data-camp="${k}">${campHidden.has(k) ? '▾ Tampilkan' : '▴ Sembunyikan'}</button></div>
-        ${campHidden.has(k) ? '' : campTable(Object.values(m.byCamp).filter((x) => x.channel === k).sort((a, b) => b.spend - a.spend))}
-      </section>`).join('')}
-      <p class="muted small">Angka atribusi dari dashboard iklan (bisa termasuk pesanan yang nanti batal/retur); omzet real ada di section Order, penghasilan di Income. CTR, CPC & cost per order hanya dari iklan yang mengisi datanya (GMV Max tanpa impresi/klik). “–” = tidak ada data.</p>`;
-    };
-
-    // four separate sources: orders (what came in), income (money that reached the wallet), ads, LIVE
-    const inc = computeIncome(from, to), incP = computeIncome(PR.from, PR.to);
-    const live = computeLive(from, to), liveP = computeLive(PR.from, PR.to);
-    // offline: toko, distributor, reseller, event (completed sales), piutang = not yet paid
-    const offOf = (a, b) => {
-      const rows = data.offline.filter((x) => x.date >= a && x.date <= b && x.status === 'completed');
-      const val = (x) => x.qty * x.price - x.discount;
-      const t = { rows, omzet: 0, units: 0, trx: new Set(), unpaid: 0, byOutlet: {}, byType: {}, byProd: {} };
-      rows.forEach((x) => {
-        const v = val(x); t.omzet += v; t.units += x.qty; t.trx.add(x.invoice || x.id);
-        if (x.payment !== 'lunas') t.unpaid += v;
-        const o = t.byOutlet[x.outlet || '(tanpa nama)'] = t.byOutlet[x.outlet || '(tanpa nama)'] || { v: 0, q: 0, type: x.type }; o.v += v; o.q += x.qty;
-        t.byType[x.type] = (t.byType[x.type] || 0) + v;
-        const pk = pname(x.productId); const p = t.byProd[pk] = t.byProd[pk] || { v: 0, q: 0 }; p.v += v; p.q += x.qty;
-      });
-      t.trx = t.trx.size;
-      return t;
-    };
-    const off = offOf(from, to), offP = offOf(PR.from, PR.to);
-    const allUnpaid = data.offline.filter((x) => x.status === 'completed' && x.payment !== 'lunas');
-    const overdue = allUnpaid.filter((x) => x.dueDate && x.dueDate < today());
-    const hours = (min) => `${Math.floor(min / 60)}j ${String(min % 60).padStart(2, '0')}m`;
-    const S = dashTab === 'overview' ? summary(from, to) : null;
-    const SP = dashTab === 'overview' ? summary(PR.from, PR.to) : null;
-    const SECTIONS = {
-      overview: { label: 'Ringkasan', sub: 'semua channel digabung', color: '#111318', ic: 'dashboard',
-        value: money(m.revenue), meta: `penghasilan bersih ${compact(inc.payout)} · iklan ${compact(m.adSpend)}`, d: delta(m.revenue, p.revenue) },
-      order: { label: 'Order', sub: 'pesanan masuk dari export order', color: '#2a78d6', ic: 'online',
-        value: money(m.revenue), meta: `${num(m.orders)} pesanan · ${num(m.units)} pasang`, d: delta(m.revenue, p.revenue) },
-      income: { label: 'Income', sub: 'penghasilan bersih setelah fee', color: '#0e8a4f', ic: 'income',
-        value: money(inc.payout), meta: `${num(inc.orders)} pesanan selesai · fee ${inc.price ? pct(Math.abs(inc.fees) / inc.price) : '–'}`, d: delta(inc.payout, incP.payout) },
-      ads: { label: 'Iklan', sub: 'spending & atribusi platform iklan', color: '#e8552b', ic: 'ads',
-        value: money(m.adSpend), meta: `ROAS ${ratio(m.adRoas)} · GMV ${compact(m.adRevenue)}`, d: delta(m.adSpend, p.adSpend, true, true) },
-      budget: { label: 'Ads budget', sub: 'saldo akun iklan', color: '#c2410c', ic: 'adbudget',
-        value: money(budgetLast() ? BUDGET.reduce((t, [k]) => t + (budgetLast()[k] || 0), 0) : 0), meta: budgetLast() ? `per ${fmtDate(budgetLast().date)}` : 'belum diisi', d: '' },
-      offline: { label: 'Offline', sub: 'toko, distributor, reseller, event', color: '#0e8a8a', ic: 'offline',
-        value: money(off.omzet), meta: `${num(off.trx)} transaksi · ${num(off.units)} pcs`, d: delta(off.omzet, offP.omzet) },
-      live: { label: 'Live', sub: 'TikTok LIVE (GMV atribusi)', color: '#6250d6', ic: 'live',
-        value: money(live.gmv), meta: `${num(live.sessions)} sesi · ${hours(live.minutes)} · ${num(live.orders)} order`, d: delta(live.gmv, liveP.gmv) },
-    };
-    if (!SECTIONS[dashTab]) dashTab = 'overview';
-    const sec = SECTIONS[dashTab];
-    const secHead = (title, note, go) => `<div class="sec-head" style="--sec:${sec.color}"><div><h2>${title}</h2><p>${note}</p></div>${go ? `<button class="btn sm" type="button" data-go="${go[0]}">${go[1]} →</button>` : ''}</div>`;
-    const kpi = (label, value, d = '', hero = false) => `<div class="kpi solid${hero ? ' hero' : ''}"><div class="k-label">${label}</div><div class="k-value">${value}</div>${d}</div>`;
-
-    const orderTab = () => `
-      ${secHead('Order', 'Semua pesanan yang masuk dari export order marketplace, offline & manual. Tanggal = tanggal pesanan dibuat. Belum dipotong fee — lihat Income untuk penghasilan yang benar-benar masuk.', ['online', 'Order data'])}
-      <div class="kpis">
-        ${kpi('Omzet pesanan (selesai + diproses)', money(m.revenue), delta(m.revenue, p.revenue), true)}
-        ${kpi('Pesanan · AOV', `${num(m.orders)} · ${compact(m.aov)}`, delta(m.orders, p.orders))}
-        ${kpi('Unit terjual', `${num(m.units)} pasang`, delta(m.units, p.units))}
-        ${kpi('Pesanan masuk (semua status)', num(m.allOrders), delta(m.allOrders, p.allOrders))}
-        ${kpi('Batal · nilai', `${num(m.cancelled)} · ${compact(m.cancelValue)}`, delta(m.cancelled, p.cancelled, true))}
-        ${kpi('Retur · nilai', `${num(m.returnOrders)} · ${compact(m.returnValue)}`, delta(m.returnOrders, p.returnOrders, true))}
-        ${kpi('Tingkat batal + retur', pct(m.allOrders ? (m.cancelled + m.returnOrders) / m.allOrders : NaN), deltaPt(m.allOrders ? (m.cancelled + m.returnOrders) / m.allOrders : NaN, p.allOrders ? (p.cancelled + p.returnOrders) / p.allOrders : NaN, true))}
-        ${kpi('Diskon penjual (dari harga coret)', money(m.discount), delta(m.discount, p.discount, true, true))}
-      </div>
-      ${top5Html}
-      <div class="target solid">
-        <div class="target-top"><b>Target ${MONTHS[td.getMonth()]} ${td.getFullYear()}</b><span>${money(mRev)} dari ${target ? money(target) : '(atur di Pengaturan)'}</span><span class="spacer"></span>
-          <span>${target ? `${pct(mRev / target)} · proyeksi akhir bulan ${money(projected)}` : ''}</span></div>
-        <div class="track" title="Garis = posisi hari ini dalam bulan"><i style="width:${target ? Math.min(100, (mRev / target) * 100) : 0}%"></i><em style="left:${(td.getDate() / mDays) * 100}%"></em></div>
-      </div>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Omzet order per channel</h2>${legend(salesSeries)}</div>
-        <div class="chart" id="chSales"></div>
-      </section>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Order per channel</h2><span class="muted small">pesanan masuk → selesai, batal, retur</span></div>
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Channel</th><th class="num">Omzet</th><th class="num">Unit</th><th class="num">Masuk</th><th class="num">Selesai</th><th class="num">Batal</th><th class="num">Retur</th><th class="num">% batal+retur</th><th class="num">Nilai batal</th></tr></thead>
-          <tbody>${Object.entries(SALES_CH).filter(([k]) => m.byState[k]).map(([k, c]) => { const x = m.byCh[k] || { revenue: 0, units: 0 }, s = m.byState[k]; return `<tr><td><span class="ch"><i style="background:${c.color}"></i>${c.label}</span></td><td class="num">${money(x.revenue)}</td><td class="num">${num(x.units)}</td><td class="num">${num(s.all)}</td><td class="num">${num(s.completed)}</td><td class="num">${num(s.cancelled)}</td><td class="num">${num(s.returned)}</td><td class="num">${pct(s.all ? (s.cancelled + s.returned) / s.all : NaN)}</td><td class="num">${money(s.cancelValue)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Belum ada order di periode ini.</td></tr>'}</tbody>
-        </table></div>
-      </section>
-      ${calendar({ title: 'Omzet order', days: cd.sales, unit: 'order', tiers: [8e6, 4e6] })}
-      <div class="grid-3">
-        <section class="panel solid">
-          <div class="panel-head"><h2>Produk terlaris</h2><span class="muted small">omzet · unit</span></div>
-          <div class="hbar">${topProducts.map(([id, x]) => { const pr = product(id); return `<div class="hbar-row"><span class="hb-name" title="${esc(pname(id))}">${esc(pname(id))}</span><span class="hb-track"><i style="width:${(x.revenue / maxTop) * 100}%;background:${pr ? pr.color : '#2a78d6'}"></i></span><span class="hb-val">${compact(x.revenue)} · ${num(x.units)}</span></div>`; }).join('') || '<p class="muted">Belum ada order.</p>'}</div>
-        </section>
-        <section class="panel solid">
-          <div class="panel-head"><h2>Stok menipis</h2><button class="btn sm" type="button" data-go="stock">Kelola stok</button></div>
-          <div class="alert-list">${alerts.slice(0, 8).map((a) => `<div><span>${esc(a.name)}${a.size ? ` · ${esc(a.size)}` : ''}</span><span class="badge ${a.left <= 0 ? 'bad' : 'warn'}">${a.left <= 0 ? 'HABIS' : `sisa ${a.left}`}</span></div>`).join('') || '<p class="muted">Semua stok aman.</p>'}</div>
-        </section>
-      </div>`;
-
-    const incomeTab = () => {
-      const MI = window.MarketImport;
-      const fg = MI.GROUP_ORDER.filter((g) => inc.groups[g] && !MI.NOT_FEES.includes(g)).map((g) => [g, Math.abs(inc.groups[g])]).sort((a, b) => b[1] - a[1]);
-      const maxF = Math.max(1, ...fg.map(([, x]) => x));
-      const ads = m.adSpend, opex = m.expenses;
-      const incSeries = Object.entries(SALES_CH).map(([key, c]) => ({ key, ...c })).filter((s) => inc.byCh[s.key]);
-      return `
-      ${secHead('Income', 'Pesanan yang sudah selesai dan dananya sudah masuk ke saldo penjual setelah dipotong semua fee. Tanggal = tanggal dana dilepaskan.', ['income', 'Rincian income'])}
-      <div class="kpis">
-        ${kpi('Penghasilan bersih', money(inc.payout), delta(inc.payout, incP.payout), true)}
-        ${kpi('GMV kotor', money(inc.price), delta(inc.price, incP.price))}
-        ${kpi('Total fee marketplace', `${money(Math.abs(inc.fees))}`, `<div class="k-delta">${inc.price ? pct(Math.abs(inc.fees) / inc.price) : '–'} dari harga produk</div>`)}
-        ${kpi('Pesanan selesai', num(inc.orders), delta(inc.orders, incP.orders))}
-        ${kpi('Voucher & subsidi', money(inc.groups['Voucher & subsidi'] || 0))}
-        ${kpi('Ongkir netto', money(inc.groups['Biaya pengiriman'] || 0))}
-        ${kpi('Refund · penyesuaian', `${compact(inc.groups['Pengembalian dana'] || 0)} · ${compact(inc.groups.Penyesuaian || 0)}`)}
-        ${kpi('Penghasilan bersih ÷ GMV kotor', inc.price ? pct(inc.payout / inc.price) : '–', deltaPt(inc.price ? inc.payout / inc.price : NaN, incP.price ? incP.payout / incP.price : NaN))}
-      </div>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Penghasilan bersih per channel</h2>${legend(incSeries)}</div>
-        <div class="chart" id="chIncome"></div>
-      </section>
-      <div class="grid-3">
-        <section class="panel solid">
-          <div class="panel-head"><h2>Potongan fee terbesar</h2><span class="muted small">% dari harga produk</span></div>
-          <div class="hbar">${fg.map(([g, x]) => `<div class="hbar-row"><span class="hb-name">${esc(g)}</span><span class="hb-track"><i style="width:${(x / maxF) * 100}%;background:#e34948"></i></span><span class="hb-val">${compact(x)} · ${inc.price ? pct(x / inc.price) : '–'}</span></div>`).join('') || '<p class="muted">Belum ada income di periode ini.</p>'}</div>
-        </section>
-        <section class="panel solid">
-          <div class="panel-head"><h2>Dari GMV ke penghasilan</h2><span class="muted small">semua angka dari file export</span></div>
-          <table class="pl">
-            <tr><td>GMV kotor (harga produk)</td><td>${money(inc.price)}</td></tr>
-            <tr class="sub"><td>Fee, voucher, ongkir, refund</td><td>−${money(inc.price - inc.payout)}</td></tr>
-            <tr class="total"><td>Penghasilan bersih</td><td>${money(inc.payout)}</td></tr>
-            <tr class="sub"><td>Biaya iklan (menu Iklan)</td><td>${money(ads)}</td></tr>
-            <tr class="sub"><td>Biaya operasional (menu Biaya)</td><td>${money(opex)}</td></tr>
-          </table>
-          <p class="muted small">Laba bersih belum ditampilkan karena HPP (harga modal) produk belum diisi.</p>
-        </section>
-      </div>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Income per channel</h2></div>
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Channel</th><th class="num">Pesanan selesai</th><th class="num">Harga produk</th><th class="num">Fee</th><th class="num">Fee %</th><th class="num">Penghasilan bersih</th></tr></thead>
-          <tbody>${['shopee', 'tiktok', 'tokopedia', 'lazada', 'blibli'].map((k) => { const x = inc.byCh[k]; return `<tr><td>${chBadge(SALES_CH, k)}</td>${x ? `<td class="num">${num(x.orders)}</td><td class="num">${money(x.price)}</td><td class="num">${money(Math.abs(x.fees))}</td><td class="num">${x.price ? pct(Math.abs(x.fees) / x.price) : '–'}</td><td class="num"><b>${money(x.payout)}</b></td>` : '<td colspan="5" class="muted">belum ada file income</td>'}</tr>`; }).slice(0, 3).join('')}</tbody>
-        </table></div>
-      </section>`;
-    };
-
-    const offlineTab = () => {
-      const outlets = Object.entries(off.byOutlet).sort((a, b) => b[1].v - a[1].v);
-      const maxO = Math.max(1, ...outlets.map(([, x]) => x.v));
-      const prods = Object.entries(off.byProd).sort((a, b) => b[1].v - a[1].v).slice(0, 8);
-      const maxP = Math.max(1, ...prods.map(([, x]) => x.v));
-      const TYPES = { toko: 'Toko', distributor: 'Distributor', reseller: 'Reseller', event: 'Event / bazar' };
-      return `
-      ${secHead('Offline', 'Penjualan langsung di luar marketplace: toko, distributor, reseller, dan event / bazar (dari menu Penjualan offline). Piutang = transaksi tempo / belum bayar.', ['offline', 'Penjualan offline'])}
-      <div class="kpis">
-        ${kpi('Omzet offline', money(off.omzet), delta(off.omzet, offP.omzet), true)}
-        ${kpi('Transaksi', num(off.trx), delta(off.trx, offP.trx))}
-        ${kpi('Unit terjual', `${num(off.units)} pcs`, delta(off.units, offP.units))}
-        ${kpi('Rata-rata per transaksi', off.trx ? money(off.omzet / off.trx) : '–')}
-        ${kpi('Piutang periode ini', money(off.unpaid), '<div class="k-delta">belum lunas / tempo</div>')}
-        ${kpi('Total piutang berjalan', money(allUnpaid.reduce((t2, x) => t2 + x.qty * x.price - x.discount, 0)), `<div class="k-delta${overdue.length ? ' down' : ''}">${num(overdue.length)} lewat jatuh tempo</div>`)}
-        ${Object.entries(TYPES).filter(([k]) => off.byType[k]).slice(0, 2).map(([k, l]) => kpi(`Omzet ${l.toLowerCase()}`, money(off.byType[k]))).join('')}
-      </div>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Omzet offline</h2></div>
-        <div class="chart" id="chOffline"></div>
-      </section>
-      <div>
-        <section class="panel solid"><div class="panel-head"><h2>Per outlet / event</h2><span class="muted small">omzet · pcs</span></div>
-          <div class="hbar">${outlets.map(([n, x]) => `<div class="hbar-row"><span class="hb-name" title="${esc(n)}">${esc(n)} <small class="muted">${esc(TYPES[x.type] || '')}</small></span><span class="hb-track"><i style="width:${(x.v / maxO) * 100}%;background:#0e8a8a"></i></span><span class="hb-val">${compact(x.v)} · ${num(x.q)}</span></div>`).join('') || '<p class="muted">Belum ada penjualan offline di periode ini.</p>'}</div>
-        </section>
-      </div>
-      ${allUnpaid.length ? `<section class="panel solid"><div class="panel-head"><h2>Piutang belum lunas</h2><span class="muted small">${num(allUnpaid.length)} transaksi</span></div>
-        <div class="table-wrap"><table class="data"><thead><tr><th>Tanggal</th><th>Outlet</th><th>Produk</th><th class="num">Nilai</th><th>Jatuh tempo</th><th>Status</th></tr></thead>
-        <tbody>${allUnpaid.sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 20).map((x) => `<tr><td>${fmtDate(x.date)}</td><td>${esc(x.outlet)}</td><td>${esc(pname(x.productId))}</td><td class="num">${money(x.qty * x.price - x.discount)}</td><td>${x.dueDate ? fmtDate(x.dueDate) : '–'}</td><td><span class="badge ${x.dueDate && x.dueDate < today() ? 'bad' : 'warn'}">${x.dueDate && x.dueDate < today() ? 'Lewat tempo' : x.payment === 'tempo' ? 'Tempo' : 'Belum bayar'}</span></td></tr>`).join('')}</tbody></table></div></section>` : ''}`;
-    };
-    const liveTab = () => {
-      const top = [...live.rows].sort((a, b) => b.gmv - a.gmv);
-      const best = top[0];
-      return `
-      ${secHead('Live', 'Sesi TikTok LIVE dari export Creator Live Performance. GMV = atribusi TikTok (bisa termasuk pesanan yang nanti batal).', ['online', 'Import data live'])}
-      ${live.sessions ? `
-      <div class="kpis">
-        ${kpi('GMV live', money(live.gmv), delta(live.gmv, liveP.gmv), true)}
-        ${kpi('Sesi · durasi', `${num(live.sessions)} · ${hours(live.minutes)}`, delta(live.minutes, liveP.minutes))}
-        ${kpi('GMV per jam', money(live.gmvHour), delta(live.gmvHour, liveP.gmvHour))}
-        ${kpi('Order · item', `${num(live.orders)} · ${num(live.items)}`, delta(live.orders, liveP.orders))}
-        ${kpi('Views', num(live.views), delta(live.views, liveP.views))}
-        ${kpi('Rata-rata nonton', `${Math.round(live.avgWatch)} detik`)}
-        ${kpi('CTR produk', live.pImp ? pct(live.pClicks / live.pImp) : '–', `<div class="k-delta">${num(live.pClicks)} klik dari ${compact(live.pImp)} impresi</div>`)}
-        ${kpi('Follower baru', num(live.followers), delta(live.followers, liveP.followers))}
-      </div>
-      <section class="panel solid">
-        <div class="panel-head"><h2>GMV live</h2>${best ? `<span class="muted small">sesi terbaik ${fmtDate(best.date)} ${esc(best.start)} · ${money(best.gmv)}</span>` : ''}</div>
-        <div class="chart" id="chLive"></div>
-      </section>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Semua sesi live</h2><span class="muted small">${num(live.sessions)} sesi · urut GMV</span></div>
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Tanggal</th><th>Jam</th><th>Judul</th><th class="num">Durasi</th><th class="num">GMV</th><th class="num">Order</th><th class="num">Views</th><th class="num">Klik produk</th><th class="num">CTR</th><th class="num">Like</th><th class="num">Follower</th></tr></thead>
-          <tbody>${top.map((l) => `<tr><td>${fmtDate(l.date)}</td><td>${esc(l.start)}–${esc(l.end)}</td><td>${esc(l.title)}</td><td class="num">${hours(l.minutes)}</td><td class="num"><b>${l.gmv ? money(l.gmv) : '–'}</b></td><td class="num">${num(l.orders)}</td><td class="num">${num(l.views)}</td><td class="num">${num(l.productClicks)}</td><td class="num">${l.productImpressions ? pct(l.productClicks / l.productImpressions) : '–'}</td><td class="num">${compact(l.likes)}</td><td class="num">${num(l.followers)}</td></tr>`).join('')}</tbody>
-        </table></div>
-      </section>` : '<section class="panel solid"><p class="muted" style="text-align:center;padding:30px">Belum ada sesi live di periode ini. Import file Creator Live Performance di menu Order data.</p></section>'}`;
-    };
-
-    // reminders for the bell: late imports, ad balance, stock and unpaid invoices
-    const yday = addDays(t, -1);
-    const todo = [];
+    const yday = addDays(t, -1), todo = [];
     coverage({ channels: [], inc: { byCh: {} } }).forEach((c) => {
       if (c.lastOrder && c.lastOrder < yday) todo.push({ mod: 'online', view: 'online', text: `File order ${c.label} terakhir ${fmtDate(c.lastOrder)}` });
       if (c.lastIncome && c.lastIncome < yday) todo.push({ mod: 'online', view: 'income', text: `File income ${c.label} terakhir ${fmtDate(c.lastIncome)}` });
     });
     if (budgetLast() && budgetLast().date < yday) todo.push({ mod: 'ads', view: 'adbudget', text: `Saldo iklan terakhir diisi ${fmtDate(budgetLast().date)}` });
-    if (alerts.length) todo.push({ mod: 'mutasi', view: 'stock', text: `${num(alerts.length)} ukuran stoknya menipis atau habis` });
-    if (overdue.length) todo.push({ mod: 'offline', view: 'offline', text: `${num(overdue.length)} piutang lewat jatuh tempo` });
+    const lv = stockLevels();
+    let low = 0;
+    window.A.products.forEach((pr) => (pr.sizes.length ? pr.sizes : ['']).forEach((s) => { const c = lv[pr.id]?.[s]; if (c && c.in - c.sold <= lowLimit(pr)) low++; }));
+    if (low) todo.push({ mod: 'mutasi', view: 'stock', text: `${num(low)} ukuran stoknya menipis atau habis` });
+    const late = data.offline.filter((x) => x.status === 'completed' && x.payment !== 'lunas' && x.dueDate && x.dueDate < t).length;
+    if (late) todo.push({ mod: 'offline', view: 'offline', text: `${num(late)} piutang lewat jatuh tempo` });
     for (let i = todo.length - 1; i >= 0; i--) if (!window.A.can(todo[i].mod)) todo.splice(i, 1);
     const hour = new Date().getHours();
     const hello = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
 
+    const q = rk.q.toLowerCase();
+    const rows = tab.rows.filter((r) => (!rk.ch || r.ch === rk.ch) && (!q || `${r.id} ${r.product}`.toLowerCase().includes(q)));
+    const days = buckets(M.from, M.to);
+    const total = V3.total(M.income).income, per = V3.byCh(M.income, (r) => V3.total(r).income);
+
     v.innerHTML = `
       <header class="gd-head">
         <div><h1>${hello}, ${esc((window.A.me?.user.name || 'BALLOP').split(' ')[0])}</h1><p>${DAYS[td.getDay()]}, ${td.getDate()} ${MONTHS_LONG[td.getMonth()]} ${td.getFullYear()} · ${todo.length ? `${num(todo.length)} hal perlu dicek` : 'semua data aman'}</p></div>
-        <span class="dh-actions"><button class="btn" id="reportCopy" type="button">⧉ Copy teks report</button><button class="btn icon-only" id="reportEdit" type="button" title="Atur saldo iklan & kalimat penutup" aria-label="Atur teks report">✎</button><button class="btn btn-export" id="expPdf" type="button">⬇ PDF report</button><button class="btn" id="expReport" type="button">CSV</button></span>
+        <span class="dh-actions"><button class="btn" id="reportCopy" type="button">⧉ Copy teks report</button><button class="btn icon-only" id="reportEdit" type="button" title="Atur tanggal, saldo & penutup teks report" aria-label="Atur teks report">✎</button><button class="btn" id="v3Pdf" type="button">⬇ PDF</button><button class="btn btn-export" id="v3Xls" type="button">⬇ Excel</button></span>
       </header>
-      <div class="toolbar">
-        <div class="seg glass">${RANGES.map(([k, l]) => `<button type="button" data-r="${k}" class="${range.key === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <span class="range-custom">dari <input type="date" id="rFrom" value="${from}"> s/d <input type="date" id="rTo" value="${to}"></span>
+      <div class="toolbar v3-bar">
+        <h2>Sales Dashboard · ${monthName(rk.ym)} ${rk.ym.slice(0, 4)}</h2>
+        <span class="v3-month"><button class="btn sm" type="button" data-ym="-1" aria-label="Bulan sebelumnya">‹</button><input class="field" type="month" id="v3Ym" value="${rk.ym}" max="${t.slice(0, 7)}" aria-label="Pilih bulan"><button class="btn sm" type="button" data-ym="1" aria-label="Bulan berikutnya"${rk.ym >= t.slice(0, 7) ? ' disabled' : ''}>›</button></span>
       </div>
-      ${!hasData ? `<div class="demo-note glass"><b>Belum ada data penjualan / iklan.</b> Import data di menu Order data & Iklan, atau coba dengan data contoh dulu. <button class="btn sm blue" id="demoFill" type="button">Isi data contoh</button></div>` : ''}
-      ${hasDemo ? `<div class="demo-note glass"><span class="badge warn">Data contoh</span> Angka di bawah memakai data contoh. <button class="btn sm danger" id="demoClear" type="button">Hapus data contoh</button></div>` : ''}
       <div class="gd-top">
-        <section class="panel solid">
-          <div class="panel-head"><div><h2>Omzet pesanan</h2><p>${money(m.revenue)} dari ${num(m.orders)} pesanan · ${from === to ? fmtDate(from) : `${fmtDate(from)} – ${fmtDate(to)}`}</p></div>
-            ${window.A.can('online') ? '<button class="btn sm primary" type="button" data-go="online">+ Import order</button>' : ''}</div>
-          <div class="chart" id="chMain"></div>
-        </section>
-        <section class="panel solid">
-          <div class="panel-head"><div><h2>Omzet per channel</h2><p>Selesai + diproses</p></div></div>
-          ${donut(salesSeries.map((s) => ({ ...s, v: m.byCh[s.key].revenue })), m.revenue)}
-        </section>
+        <section class="panel solid"><div class="panel-head"><div><h2>Income per hari</h2><p>${money(total)} dari ${num(M.income.length)} pesanan cair · ${fmtDate(M.from)} – ${fmtDate(M.to)} · termasuk carry over</p></div>${window.A.can('online') && !window.A.me?.readOnly ? '<button class="btn sm primary" type="button" data-go="online">+ Import income</button>' : ''}</div><div class="chart" id="chMain"></div></section>
+        <section class="panel solid"><div class="panel-head"><div><h2>Income per channel</h2><p>Income + carry over</p></div></div>${donut(V3.CH.map(([k]) => ({ label: SALES_CH[k].label, color: SALES_CH[k].color, v: per[k] })), total, 'income + carry over')}</section>
       </div>
-      <div class="ov-grid gd-stats">${Object.entries(SECTIONS).map(([k, s]) => `
-        <button type="button" class="ov-card${dashTab === k ? ' on' : ''}" data-tab="${k}" aria-pressed="${dashTab === k}" title="${esc(s.sub)}">
-          <span class="ov-ic gx">${window.Glass ? window.Glass.svg(s.ic) : ''}</span>
-          <span class="ov-value">${s.value}</span>
-          <span class="ov-name">${s.label}</span>
-          <span class="ov-meta">${s.meta}</span>
-          ${s.d}
-        </button>`).join('')}
-        <${window.A.can('settings') ? 'button type="button" data-go="settings"' : 'div'} class="ov-card">
-          <span class="ov-ic gx">${window.Glass ? window.Glass.svg('target') : ''}</span>
-          <span class="ov-value">${target ? pct(mRev / target) : '–'}</span>
-          <span class="ov-name">Target ${MONTHS[td.getMonth()]} ${td.getFullYear()}</span>
-          <span class="ov-meta">${target ? `${compact(mRev)} dari ${compact(target)} · proyeksi ${compact(projected)}` : 'belum diatur di Pengaturan'}</span>
-        </${window.A.can('settings') ? 'button' : 'div'}></div>
-      <div class="sec-body">${dashTab === 'overview' ? overviewTab(S, SP) : dashTab === 'ads' ? `${secHead('Iklan', 'Spending dan angka atribusi dari dashboard iklan (bukan omzet real).', ['ads', 'Data iklan'])}${adsDashboard(m, p)}` : dashTab === 'income' ? incomeTab() : dashTab === 'live' ? liveTab() : dashTab === 'offline' ? offlineTab() : dashTab === 'budget' ? budgetTab() : orderTab()}</div>
-`;
+      <div class="v3-cards">${cards.map((c) => `<section class="kpi solid v3-card${c.hero ? ' hero' : ''}"><div class="k-label">${c.title}</div><div class="k-value">${c.value}</div><div class="k-src">${c.note}</div>
+        <div class="v3-split">${V3.CH.map(([k, l]) => `<span><small><i style="background:${SALES_CH[k].color}"></i>${l === 'Tiktok' ? 'TikTok' : l}</small><b>${c.ch[k]}</b></span>`).join('')}</div></section>`).join('')}</div>
+      <div class="sec-body"><section class="panel solid" style="margin-top:16px">
+        <div class="filters-row"><div class="seg glass">${Object.entries(tabs).map(([k, s]) => `<button type="button" data-v3tab="${k}" class="${rk.tab === k ? 'on' : ''}" aria-pressed="${rk.tab === k}">${s.label} (${num(s.rows.length)})</button>`).join('')}</div><span class="spacer"></span>
+          <select id="v3Ch" aria-label="Channel"><option value="">Semua channel</option>${V3.CH.map(([k]) => `<option value="${k}"${rk.ch === k ? ' selected' : ''}>${SALES_CH[k].label}</option>`).join('')}</select>
+          <input type="search" id="v3Q" placeholder="Cari no. pesanan / produk…" aria-label="Cari no. pesanan atau produk" value="${esc(rk.q)}"></div>
+        <p class="muted small" style="margin:0 0 10px">${tab.note}.${tab.income ? ' Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan sudah masuk Platform Fee.' : ''}</p>
+        ${v3Table(rows, tab.income, rk.limit)}
+      </section>
+      <p class="muted small v3-foot">Penyesuaian (iklan yang dipotong dari saldo, refund setelah dana cair) tidak dihitung di halaman ini. ${window.A.can('online') ? '<button class="btn sm" type="button" data-go="income">Lihat di Income data →</button>' : ''}</p></div>`;
 
-    const chartEl = (id) => document.getElementById(id);
     document.dispatchEvent(new CustomEvent('admin:status', { detail: { todo, rev: mRev, target, month: MONTHS_LONG[td.getMonth()] } }));
-    mainChart(chartEl('chMain'), bks, (b) => sumBy(m.salesRows, b, () => true, (r) => r.net));
-    if (chartEl('chSales')) stackedBars(chartEl('chSales'), bks, salesSeries.length ? salesSeries : [{ key: '_', label: 'Omzet', color: '#2a78d6' }],
-      (b, key) => sumBy(m.salesRows, b, (r) => r.channel === key, (r) => r.net), money);
-    if (chartEl('chAds')) stackedBars(chartEl('chAds'), bks, adSeries.length ? adSeries : [{ key: '_', label: 'Iklan', color: '#6250d6' }],
-      (b, key) => sumBy(m.adRows, b, (r) => r.channel === key, (r) => r.spend), money);
-    if (chartEl('chIncome')) { const inc = computeIncome(from, to); const ser = Object.entries(SALES_CH).map(([key, c]) => ({ key, ...c })).filter((s) => inc.byCh[s.key]);
-      stackedBars(chartEl('chIncome'), bks, ser.length ? ser : [{ key: '_', label: 'Penghasilan bersih', color: '#0e8a4f' }], (b, key) => inc.rows.reduce((t, x) => (payDay(x) >= b.from && payDay(x) <= b.to && x.channel === key ? t + x.payout : t), 0), money); }
-    if (chartEl('chOffline')) stackedBars(chartEl('chOffline'), bks, [{ key: 'off', label: 'Omzet offline', color: '#0e8a8a' }], (b) => data.offline.reduce((t, x) => (x.status === 'completed' && x.date >= b.from && x.date <= b.to ? t + x.qty * x.price - x.discount : t), 0), money);
-    if (chartEl('chLive')) stackedBars(chartEl('chLive'), bks, [{ key: 'tiktok', label: 'GMV live', color: '#6250d6' }], (b) => (data.live || []).reduce((t, l) => (l.date >= b.from && l.date <= b.to ? t + l.gmv : t), 0), money);
-    $$('[data-camp]', v).forEach((b) => b.addEventListener('click', () => {
-      const k = b.dataset.camp;
-      if (campHidden.has(k)) campHidden.delete(k); else campHidden.add(k);
-      try { localStorage.setItem('ballopCampHidden', JSON.stringify([...campHidden])); } catch {}
-      renderDashboard();
-    }));
-    $$('[data-cal]', v).forEach((b) => b.addEventListener('click', () => { calShift += Number(b.dataset.cal); renderDashboard(); }));
-    $$('[data-tab]', v).forEach((b) => b.addEventListener('click', () => { dashTab = b.dataset.tab; try { localStorage.setItem('ballopDashTab2', dashTab); } catch {} renderDashboard(); $(`[data-tab="${dashTab}"]`, v)?.focus({ preventScroll: true }); document.dispatchEvent(new CustomEvent('admin:tab')); }));
-
-    $$('[data-r]', v).forEach((b) => b.addEventListener('click', () => { setRange(b.dataset.r); calShift = 0; renderDashboard(); }));
-    const custom = () => { const f = $('#rFrom').value, t2 = $('#rTo').value; if (f && t2 && f <= t2) { setRange('custom', f, t2); renderDashboard(); } };
-    $('#rFrom').addEventListener('change', custom);
-    $('#rTo').addEventListener('change', custom);
+    mainChart($('#chMain'), days, (b) => M.income.reduce((a, r) => (r.paid >= b.from && r.paid <= b.to ? a + r.income : a), 0), 'Income');
+    window.RawPopup?.bind(v);
+    const again = (anim) => { renderDashboard(); if (anim) document.dispatchEvent(new CustomEvent(anim)); };
+    const go = (ym) => { if (!/^\d{4}-\d{2}$/.test(ym) || ym > t.slice(0, 7)) return; Object.assign(rk, { ym, limit: 100 }); renderDashboard(); document.dispatchEvent(new CustomEvent('admin:loaded', { detail: 'dashboard' })); };
+    $$('[data-ym]', v).forEach((b) => b.addEventListener('click', () => go(shiftYm(rk.ym, Number(b.dataset.ym)))));
+    $('#v3Ym').addEventListener('change', (e) => go(e.target.value));
+    $$('[data-v3tab]', v).forEach((b) => b.addEventListener('click', () => { Object.assign(rk, { tab: b.dataset.v3tab, limit: 100 }); again('admin:tab'); $(`[data-v3tab="${rk.tab}"]`, v).focus({ preventScroll: true }); }));
+    $('#v3Ch').addEventListener('change', (e) => { Object.assign(rk, { ch: e.target.value, limit: 100 }); again(); $('#v3Ch').focus({ preventScroll: true }); });
+    $('#v3Q').addEventListener('input', (e) => { Object.assign(rk, { q: e.target.value, limit: 100 }); clearTimeout(rk.t); rk.t = setTimeout(() => { if ($('#view-dashboard').hidden) return; renderDashboard(); const el = $('#v3Q'); el.focus({ preventScroll: true }); el.setSelectionRange(rk.q.length, rk.q.length); }, 300); });
+    $('[data-more]', v)?.addEventListener('click', () => { rk.limit = Infinity; again(); });
     $$('[data-go]', v).forEach((b) => b.addEventListener('click', () => window.A.showView(b.dataset.go)));
-    $('#demoFill')?.addEventListener('click', fillDemo);
-    $('#demoClear')?.addEventListener('click', clearDemo);
-    $('#expReport').addEventListener('click', () => exportReport(m));
-    $('#expPdf').addEventListener('click', exportPdfReport);
-    $('#budgetAdd')?.addEventListener('click', () => budgetPopup());
-    $$('[data-budget]', v).forEach((b) => b.addEventListener('click', () => budgetPopup(data.adbudget.find((x) => x.id === b.dataset.budget))));
-    $('#adsDashPdf')?.addEventListener('click', () => (window.AdsCal ? window.AdsCal.pdf(from, to) : toast('Modul iklan belum termuat', true)));
+    $('#v3Pdf').addEventListener('click', () => pdfV3(M));
+    $('#v3Xls').addEventListener('click', () => exportV3(M).catch((e) => toast(e.message, true)));
     bindReport();
   }
 
@@ -1089,15 +763,6 @@
       return { key: k, label: SALES_CH[k]?.label || k, color: SALES_CH[k]?.color || '#888', lastOrder: lo, lastIncome: li, orders: c.orders || 0, incOrders: S.inc.byCh[k]?.orders || 0 };
     }).filter(Boolean);
   }
-  // GMV → penghasilan, every potongan group from the income files; "lain-lain" closes any rounding gap
-  function moneySteps(inc) {
-    const MI = window.MarketImport;
-    const g = (MI.GROUP_ORDER || Object.keys(inc.groups)).filter((k) => inc.groups[k]).map((k) => [k, inc.groups[k]]);
-    Object.keys(inc.groups).forEach((k) => { if (!g.some(([x]) => x === k) && inc.groups[k]) g.push([k, inc.groups[k]]); });
-    const rest = inc.payout - inc.price - g.reduce((t, [, v]) => t + v, 0);
-    if (Math.abs(rest) >= 1) g.push(['Lain-lain (selisih di file)', rest]);
-    return g;
-  }
   // [regex, type, English explanation, Indonesian explanation]
   const FEE_INFO = [
     [/^Biaya Administrasi/i, 'fee', 'Shopee admin fee per sold item (incl. 11% VAT)', 'Biaya admin Shopee per produk terjual (termasuk PPN 11%)'],
@@ -1126,185 +791,13 @@
   ];
   const FEE_TYPE = { fee: ['Marketplace fee', 'Fee marketplace'], ads: ['Ads (auto-deducted)', 'Iklan (potong otomatis)'], voucher: ['Seller voucher', 'Voucher penjual'], refund: ['Refund', 'Refund'], shipping: ['Shipping (net)', 'Ongkir (netto)'], tax: ['Tax', 'Pajak'], subsidy: ['Platform subsidy', 'Subsidi platform'], other: ['Other', 'Lainnya'] };
   const feeInfo = (k) => FEE_INFO.find(([re]) => re.test(k)) || [null, 'other', '', ''];
-  function feeDetail(from, to) {
-    const out = {};
-    data.settlements.filter((x) => payDay(x) >= from && payDay(x) <= to).forEach((x) => {
-      const d = x.detail && Object.keys(x.detail).length ? x.detail : { 'Biaya marketplace': -Math.abs(x.fees || 0) };
-      const c = out[x.channel] = out[x.channel] || {};
-      Object.entries(d).forEach(([k, v]) => { c[k] = (c[k] || 0) + v; });
-    });
-    return Object.fromEntries(Object.entries(out).map(([ch, items]) => {
-      const rows = Object.entries(items).filter(([, v]) => Math.abs(v) >= 1).map(([k, v]) => { const [, type, en, id] = feeInfo(k); return { k, v, type, en, id }; })
-        .sort((a, b) => (a.type === 'fee' ? 0 : 1) - (b.type === 'fee' ? 0 : 1) || a.v - b.v);
-      return [ch, { rows, fee: rows.filter((r) => r.type === 'fee').reduce((t, r) => t + r.v, 0), all: rows.reduce((t, r) => t + r.v, 0) }];
-    }));
-  }
-  function overviewTab(S, P) {
-    const { m, inc, live, off } = S;
-    const kpi = (label, value, d = '', hero = false, src = '') => `<div class="kpi solid${hero ? ' hero' : ''}"><div class="k-label">${label}</div><div class="k-value">${value}</div>${d}${src ? `<div class="k-src">${esc(src)}</div>` : ''}</div>`;
-    const cov = coverage(S);
-    const offUnits = off.units, onUnits = m.units - (m.byCh.offline?.units || 0), onUnitsP = P.m.units - (P.m.byCh.offline?.units || 0);
-    const steps = moneySteps(inc);
-    const totOmzet = S.channels.reduce((s, c) => s + c.omzet, 0) || 1;
-    const maxT = Math.max(1, ...S.trend.map((t) => Math.max(t.omzet, t.net)));
-    const maxP = Math.max(1, ...S.products.slice(0, 8).map((p) => p.units));
-    return `
-      <div class="sec-head" style="--sec:#111318"><div><h2>Ringkasan semua channel</h2><p>Hanya <b>e-commerce</b> (Shopee, TikTok Shop, Tokopedia). Offline ada di section terpisah di bawah. <b>Order value</b> = dari file order (tanggal pesanan dibuat, pesanan selesai + diproses). <b>Income value</b> = dari file income (uang yang masuk ke saldo, tanggal dana dilepas).</p></div></div>
-      <div class="kpis">
-        ${kpi('Order value', money(m.revenue), delta(m.revenue, P.m.revenue), true, `file order · ${num(m.orders)} pesanan`)}
-        ${kpi('Income value', money(inc.payout), delta(inc.payout, P.inc.payout), false, `file income · ${num(inc.orders)} pesanan cair`)}
-        ${kpi('Overall fee', money(m.revenue - inc.payout), `<div class="k-delta">${pct(m.revenue ? (m.revenue - inc.payout) / m.revenue : NaN)} dari order value</div>`, false, 'order value − income value (semua potongan + selisih pesanan yang belum cair)')}
-        ${kpi('Pesanan · unit', `${num(m.orders)} · ${num(onUnits)}`, delta(m.orders, P.m.orders), false, 'file order · unit = pasang')}
-        ${kpi('Batal', `${num(m.cancelled)} · ${money(m.cancelValue)}`, delta(m.cancelValue, P.m.cancelValue, true), false, 'file order · jumlah pesanan · nilai')}
-        ${kpi('AOV', money(m.aov), delta(m.aov, P.m.aov), false, 'order value ÷ pesanan')}
-        ${kpi('Biaya iklan · ROAS', `${compact(m.adSpend)} · ${ratio(m.adRoas)}`, delta(m.adSpend, P.m.adSpend, true, true), false, 'Seller Centre + input manual')}
-        ${kpi('Total income (online + offline)', money(inc.payout + off.omzet), delta(inc.payout + off.omzet, P.inc.payout + P.off.omzet), false, `income value ${compact(inc.payout)} + offline ${compact(off.omzet)}`)}
-      </div>
-      <p class="muted small cmp-note">▲▼ dibanding tanggal yang sama bulan lalu: <b>${rangeLabel(S)}</b> vs <b>${rangeLabel(P)}</b>.</p>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Per channel</h2><span class="muted small">order value · income value · iklan</span></div>
-        <div class="mixbar">${S.channels.filter((c) => c.omzet).map((c) => `<i style="width:${(c.omzet / totOmzet) * 100}%;background:${c.color}" title="${esc(c.label)} ${pct(c.omzet / totOmzet)}"></i>`).join('')}</div>
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Channel</th><th class="num">Order value</th><th class="num">Share</th><th class="num">Pesanan</th><th class="num">Unit</th><th class="num">Batal</th><th class="num">Nilai batal</th><th class="num">Income value</th><th class="num">Iklan</th><th class="num">ROAS</th></tr></thead>
-          <tbody>${S.channels.map((c) => `<tr><td><span class="ch"><i style="background:${c.color}"></i>${esc(c.label)}</span></td><td class="num"><b>${money(c.omzet)}</b></td><td class="num">${pct(c.omzet / totOmzet)}</td><td class="num">${num(c.orders)}</td><td class="num">${num(c.units)}</td><td class="num">${num(c.cancelled)}</td><td class="num">${c.cancelValue ? money(c.cancelValue) : '–'}</td><td class="num"><b>${c.net ? money(c.net) : '–'}</b></td><td class="num">${c.adSpend ? money(c.adSpend) : '–'}</td><td class="num">${ratio(c.adSpend ? c.adRevenue / c.adSpend : NaN)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Belum ada data di periode ini.</td></tr>'}
-          ${S.channels.length > 1 ? `<tr class="tot"><td><b>Total</b></td><td class="num"><b>${money(m.revenue)}</b></td><td class="num">100%</td><td class="num">${num(m.orders)}</td><td class="num">${num(m.units)}</td><td class="num">${num(m.cancelled)}</td><td class="num">${money(m.cancelValue)}</td><td class="num"><b>${money(inc.payout)}</b></td><td class="num">${money(m.adSpend)}</td><td class="num">${ratio(m.adRoas)}</td></tr>` : ''}</tbody>
-        </table></div>
-      </section>
-      <section class="panel solid">
-        <div class="panel-head"><h2>Data terakhir</h2><span class="muted small">sampai tanggal berapa file order & income sudah di-import</span></div>
-        <div class="table-wrap"><table class="data">
-          <thead><tr><th>Channel</th><th>File order terakhir</th><th>File income terakhir</th></tr></thead>
-          <tbody>${cov.map((c) => `<tr><td><span class="ch"><i style="background:${c.color}"></i>${esc(c.label)}</span></td><td>${c.lastOrder ? fmtDate(c.lastOrder) : '–'}${c.lastOrder && c.lastOrder < addDays(S.to, -1) ? ' <span class="badge warn">belum update</span>' : ''}</td><td>${c.lastIncome ? fmtDate(c.lastIncome) : '–'}${c.lastIncome && c.lastIncome < addDays(S.to, -1) ? ' <span class="badge warn">belum update</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Belum ada file.</td></tr>'}</tbody>
-        </table></div>
-      </section>
-      ${S.targets.length ? `<section class="panel solid">
-        <div class="panel-head"><h2>Target ${S.targetMonth}</h2><span class="muted small">order value bulan berjalan · garis = posisi hari ini</span></div>
-        ${S.targets.map((t) => `<div class="tgt-row"><span class="ch"><i style="background:${t.color}"></i>${esc(t.label)}</span>
-          <div class="track"><i style="width:${Math.min(100, t.pct * 100)}%;background:${t.color}"></i><em style="left:${S.dayPct * 100}%"></em></div>
-          <span class="tgt-val"><b>${pct(t.pct)}</b> · ${compact(t.value)} / ${compact(t.target)} · proyeksi ${compact(t.projected)}</span></div>`).join('')}
-      </section>` : '<p class="muted small">Isi target per channel di Pengaturan untuk melihat progres target.</p>'}
-      <section class="panel solid">
-        <div class="panel-head"><h2>Tren per ${S.trend.length && daysBetween(S.from, S.to) > 62 ? 'bulan' : daysBetween(S.from, S.to) > 14 ? 'minggu' : 'hari'}</h2><span class="legend"><span><i style="background:#2a78d6"></i>Order value</span><span><i style="background:#0e8a4f"></i>Income value</span></span></div>
-        <div class="table-wrap"><table class="data trend">
-          <thead><tr><th>Periode</th><th style="width:28%"></th><th class="num">Order value</th><th class="num">Pesanan</th><th class="num">Income value</th><th class="num">Iklan</th><th class="num">ROAS</th><th class="num">Live</th><th class="num">Offline</th></tr></thead>
-          <tbody>${S.trend.map((t) => `<tr><td>${esc(t.label)}</td><td><div class="tbar"><i style="width:${(t.omzet / maxT) * 100}%;background:#2a78d6"></i><i style="width:${(t.net / maxT) * 100}%;background:#0e8a4f"></i></div></td><td class="num"><b>${money(t.omzet)}</b></td><td class="num">${num(t.orders)}</td><td class="num">${money(t.net)}</td><td class="num">${money(t.ads)}</td><td class="num">${ratio(t.ads ? t.adRev / t.ads : NaN)}</td><td class="num">${t.live ? compact(t.live) : '–'}</td><td class="num">${t.offline ? compact(t.offline) : '–'}</td></tr>`).join('')}</tbody>
-        </table></div>
-      </section>
-      <div class="grid-3">
-        <section class="panel solid"><div class="panel-head"><h2>Produk terlaris</h2><span class="muted small">unit · order value</span></div>
-          <div class="hbar">${S.products.slice(0, 8).map((p) => `<div class="hbar-row"><span class="hb-name" title="${esc(p.name)}">${esc(p.name)}</span><span class="hb-track"><i style="width:${(p.units / maxP) * 100}%;background:${p.color || '#2a78d6'}"></i></span><span class="hb-val">${num(p.units)} · ${compact(p.revenue)}</span></div>`).join('') || '<p class="muted">Belum ada produk terjual.</p>'}</div>
-        </section>
-        <section class="panel solid"><div class="panel-head"><h2>TikTok LIVE</h2></div>
-          <div class="alert-list"><div><span>${num(live.sessions)} sesi</span><b>${money(live.gmv)}</b></div></div>
-        </section>
-      </div>
-      ${(() => { const FD = feeDetail(S.from, S.to); const chs = ['shopee', 'tiktok', 'tokopedia'].filter((k) => FD[k]); return chs.length ? `<div class="sec-head" style="--sec:#e34948;margin-top:18px"><div><h2>Detail fee per marketplace</h2><p>Semua baris potongan dari file income periode ini (tanggal dana dilepas). Minus = memotong penghasilan, plus = menambah.</p></div></div>
-      <div class="grid-3">${chs.map((k) => `<section class="panel solid"><div class="panel-head"><h2><span class="ch"><i style="background:${SALES_CH[k].color}"></i>${SALES_CH[k].label}</span></h2><span class="muted small">fee ${money(-FD[k].fee)} · semua potongan ${money(-FD[k].all)}</span></div>
-        <div class="table-wrap"><table class="data"><thead><tr><th>Potongan</th><th>Jenis</th><th class="num">Jumlah</th></tr></thead><tbody>
-        ${FD[k].rows.map((r) => `<tr><td><b>${esc(r.k)}</b>${r.id ? `<br><small class="muted">${esc(r.id)}</small>` : ''}</td><td><span class="badge${r.type === 'fee' ? ' bad' : ''}">${FEE_TYPE[r.type][1]}</span></td><td class="num">${money(r.v)}</td></tr>`).join('')}
-        <tr class="tot"><td>Total fee marketplace</td><td></td><td class="num">${money(FD[k].fee)}</td></tr><tr class="tot"><td>Total semua potongan</td><td></td><td class="num">${money(FD[k].all)}</td></tr></tbody></table></div></section>`).join('')}</div>` : ''; })()}
-      <div class="sec-head" style="--sec:#0e8a8a;margin-top:18px"><div><h2>Offline</h2><p>Toko, distributor, reseller, event — dari menu Penjualan offline. Tidak masuk order value / income value e-commerce.</p></div></div>
-      <div class="kpis">
-        ${kpi('Omzet offline', money(off.omzet), delta(off.omzet, P.off.omzet), true, 'menu Penjualan offline · transaksi selesai')}
-        ${kpi('Transaksi', num(off.trx), delta(off.trx, P.off.trx))}
-        ${kpi('Stock keluar offline', `${num(off.units)} pcs`, delta(off.units, P.off.units))}
-        ${(() => { const c = data.consign || []; const q = (t) => c.filter((r) => r.type === t).reduce((a, r) => a + r.qty, 0); const sisa = q('kirim') - q('retur') - q('jual'); return c.length ? kpi('Stok di toko konsinyasi', `${num(sisa)} psg`, `<div class="k-delta">terjual ${num(q('jual'))} psg di ${num(new Set(c.map((r) => r.partner)).size)} toko</div>`, false, 'menu Konsinyasi · posisi saat ini') : ''; })()}
-        ${kpi('Per jenis', `<span style="font-size:15px">${Object.entries(off.byType).map(([k, q]) => `${esc(k)} ${num(q)}`).join(' · ') || '–'}</span>`, '', false, 'pcs keluar per jenis')}
-      </div>`;
-  }
 
-  // ---------- PDF report: a print-ready A4 page with logo, opened in a new tab ----------
-  function exportPdfReport() {
-    if (!range.from || !range.to) setRange(range.key === 'custom' ? '30d' : range.key);
-    const R = window.PdfReport;
-    const { rp, chg, chgPt, tile, tiles, h2, table, dot, bars } = R;
-    const S = summary(range.from, range.to);
-    const len = daysBetween(range.from, range.to);
-    const PR = prevRange(range.from, range.to);
-    const P = summary(PR.from, PR.to);
-    const { m, inc, live, off } = S;
-    const pc = (n) => R.pct(n);
-    const x = (n) => (Number.isFinite(n) && n > 0 ? `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}×` : '–');
-    const n = (v) => R.num(v);
-    const totOmzet = S.channels.reduce((s, c) => s + c.omzet, 0) || 1;
-    const maxT = Math.max(1, ...S.trend.map((t) => Math.max(t.omzet, t.net)));
-    const maxO = Math.max(1, ...S.trend.map((t) => t.omzet));
-    const unit = len > 62 ? 'month' : len > 14 ? 'week' : 'day';
-    const EN = { 'Biaya marketplace': 'Marketplace fees', 'Biaya platform': 'Platform fees', 'Biaya Gratis Ongkir XTRA': 'Free Shipping XTRA fee', 'Biaya layanan': 'Service fees', 'Biaya promosi': 'Promotion fees', 'Biaya lainnya': 'Other fees', Pajak: 'Tax','Voucher & subsidi': 'Vouchers & subsidies', 'Biaya pengiriman': 'Shipping', 'Pengembalian dana': 'Refunds', Penyesuaian: 'Adjustments', 'Top-up saldo iklan': 'Ad balance top-up', 'Lain-lain (selisih di file)': 'Other (difference in file)' };
-    const steps = moneySteps(inc);
-    const onU = (X) => X.m.units - (X.m.byCh.offline?.units || 0);
-    const cov = coverage(S);
-    const enDate = (s) => (s ? R.longDate(s) : '–');
-    const trendLabel = (t) => (unit === 'month' ? t.label : t.from === t.to ? R.longDate(t.from) : `${R.longDate(t.from)} – ${R.longDate(t.to)}`);
-    const cmp = `vs ${R.period(P.from, P.to)}`;
-    const PI = pendingIncome(S.from, S.to);
-    const body = `
-  ${h2('E-commerce key figures', `Shopee, TikTok Shop, Tokopedia · ▲▼ compared with the same dates last month (${R.period(P.from, P.to)})`)}
-  ${tiles([
-    tile('Order value', rp(m.revenue), `order file · ${n(m.orders)} orders ${chg(m.revenue, P.m.revenue)}`, true),
-    tile('Income value', rp(inc.payout), `income file · ${n(inc.orders)} paid-out orders ${chg(inc.payout, P.inc.payout)}`, true),
-    tile('Overall fee', rp(m.revenue - inc.payout), `${pc(m.revenue ? (m.revenue - inc.payout) / m.revenue : NaN)} of order value · order value − overall fee = income value`),
-    tile('Orders · units', `${n(m.orders)} · ${n(onU(S))}`, chg(m.orders, P.m.orders)),
-    tile('Cancelled', `${n(m.cancelled)} · ${rp(m.cancelValue)}`, `orders · value ${chg(m.cancelValue, P.m.cancelValue, true)}`),
-    tile('AOV', rp(m.aov), chg(m.aov, P.m.aov)),
-    tile('Ad spend · ROAS', rp(m.adSpend), `ROAS ${x(m.adRoas)} ${chg(m.adSpend, P.m.adSpend, true)}`),
-    tile('Pending income', rp(PI.value), `${n(PI.orders)} orders not paid out yet · est. after fees ${rp(PI.est)}`),
-  ])}
-  <div class="avoid">
-  ${h2('Comparison', cmp)}
-  ${table([['Metric'], [R.period(S.from, S.to), 1], [R.period(P.from, P.to), 1], ['Change', 1]], [
-    ['Order value', rp(m.revenue), rp(P.m.revenue), chg(m.revenue, P.m.revenue)],
-    ['Income value', rp(inc.payout), rp(P.inc.payout), chg(inc.payout, P.inc.payout)],
-    ['Overall fee', rp(m.revenue - inc.payout), rp(P.m.revenue - P.inc.payout), chg(m.revenue - inc.payout, P.m.revenue - P.inc.payout, true)],
-    ['Orders', n(m.orders), n(P.m.orders), chg(m.orders, P.m.orders)],
-    ['Units sold online', n(onU(S)), n(onU(P)), chg(onU(S), onU(P))],
-    ['Cancelled orders', n(m.cancelled), n(P.m.cancelled), chg(m.cancelled, P.m.cancelled, true)],
-    ['Cancelled value', rp(m.cancelValue), rp(P.m.cancelValue), chg(m.cancelValue, P.m.cancelValue, true)],
-    ['Ad spend', rp(m.adSpend), rp(P.m.adSpend), chg(m.adSpend, P.m.adSpend, true)],
-  ])}
-  </div>
-  <div class="avoid">
-  ${h2('By channel')}
-  <div class="mix">${S.channels.filter((c) => c.omzet).map((c) => `<i style="width:${(c.omzet / totOmzet) * 100}%;background:${c.color}"></i>`).join('')}</div>
-  ${table([['Channel'], ['Order value', 1], ['Share', 1], ['Orders', 1], ['Units', 1], ['Cancelled', 1], ['Cancelled value', 1], ['Income value', 1], ['Ads', 1], ['ROAS', 1]],
-    [...S.channels.map((c) => [`${dot(c.color)}${esc(c.label)}`, `<b>${rp(c.omzet)}</b>`, pc(c.omzet / totOmzet), n(c.orders), n(c.units), n(c.cancelled), c.cancelValue ? rp(c.cancelValue) : '–', `<b>${c.net ? rp(c.net) : '–'}</b>`, c.adSpend ? rp(c.adSpend) : '–', x(c.adSpend ? c.adRevenue / c.adSpend : NaN)]),
-      ...S.adOnly.map((a) => [`${dot('#999')}${esc(a.label)} <span class="muted">(ads)</span>`, '–', '–', '–', '–', '–', '–', '–', rp(a.spend), x(a.spend ? a.revenue / a.spend : NaN)])],
-    ['Total', rp(m.revenue), '100%', n(m.orders), n(m.units), n(m.cancelled), rp(m.cancelValue), rp(inc.payout), rp(m.adSpend), x(m.adRoas)])}
-  </div>
-  ${S.targets.length ? `${h2(`Target ${S.targetMonth}`, 'order value, month to date')}${table([['Channel'], ['Actual', 1], ['Target', 1], ['Achieved', 1], ['Month-end projection', 1]], S.targets.map((t) => [`${dot(t.color)}${esc(t.label)}`, rp(t.value), rp(t.target), `<b>${pc(t.pct)}</b>`, rp(t.projected)]))}` : ''}
-  ${h2(`Trend by ${unit}`, `order value per channel: ${S.channels.map((c) => `${dot(c.color)}${esc(c.label)}`).join(' ')}`)}
-  ${table([['Period'], [''], ['Order value', 1], ['Orders', 1], ['Units', 1], ['Income value', 1], ['Ads', 1], ['ROAS', 1], ['Live', 1], ['Offline', 1]],
-    S.trend.map((t) => [esc(trendLabel(t)), `<div style="width:${maxO ? (t.omzet / maxO) * 100 : 0}%;min-width:2px"><div class="mix" style="height:8px;margin:4px 0 0">${Object.entries(t.byCh || {}).filter(([, v]) => v > 0).map(([k, v]) => `<i style="width:${(v / (t.omzet || 1)) * 100}%;background:${SALES_CH[k]?.color || '#888'}"></i>`).join('')}</div></div>`, `<b>${rp(t.omzet)}</b>`, n(t.orders), n(t.units), rp(t.net), rp(t.ads), x(t.ads ? t.adRev / t.ads : NaN), t.live ? rp(t.live) : '–', t.offline ? rp(t.offline) : '–']))}
-  ${h2('Best sellers', 'by units sold')}
-  ${table([['Product'], ['Units', 1], ['Order value', 1], ['Share', 1]], S.products.slice(0, 10).map((p, i) => [`<span class="rank">${i + 1}</span>${esc(p.name)}`, n(p.units), rp(p.revenue), pc(m.units ? p.units / m.units : NaN)]), null, 'No products sold.')}
-  <div class="avoid">
-  ${h2('Total income (online + offline)', 'e-commerce income value + offline revenue')}
-  ${table([['Source'], ['Amount', 1], ['Share', 1], [R.period(P.from, P.to), 1], ['Change', 1]], [
-    [`${dot('#2a78d6')}E-commerce income value`, rp(inc.payout), pc(inc.payout + off.omzet ? inc.payout / (inc.payout + off.omzet) : NaN), rp(P.inc.payout), chg(inc.payout, P.inc.payout)],
-    [`${dot('#0e8a8a')}Offline revenue`, rp(off.omzet), pc(inc.payout + off.omzet ? off.omzet / (inc.payout + off.omzet) : NaN), rp(P.off.omzet), chg(off.omzet, P.off.omzet)],
-  ], ['Total income', `<b>${rp(inc.payout + off.omzet)}</b>`, '100%', rp(P.inc.payout + P.off.omzet), chg(inc.payout + off.omzet, P.inc.payout + P.off.omzet)])}
-  </div>
-  <div class="avoid">
-  ${h2('Pending income', `orders placed in this period (not cancelled/returned) with no payout in the income file yet · est. after fees uses the paid-out ratio ${pc(PI.rate)}`)}
-  ${table([['Channel'], ['Orders', 1], ['Order value', 1], ['Est. income after fees', 1]],
-    Object.entries(PI.byCh).map(([k, c]) => [`${dot(SALES_CH[k]?.color || '#888')}${esc(SALES_CH[k]?.label || k)}`, n(c.orders), rp(c.value), rp(c.est)]),
-    ['Total pending', n(PI.orders), `<b>${rp(PI.value)}</b>`, `<b>${rp(PI.est)}</b>`], 'No pending income.')}
-  </div>
-  ${(() => { const FD = feeDetail(S.from, S.to); return ['shopee', 'tiktok', 'tokopedia'].filter((k) => FD[k]).map((k) => `<div class="avoid">${h2(`${dot(SALES_CH[k].color)}Fee details · ${SALES_CH[k].label}`, `marketplace fees ${rp(-FD[k].fee)} · all deductions ${rp(-FD[k].all)} · income file, payout date`)}
-  ${table([['Line in income file'], ['Type'], ['What it is'], ['Amount', 1]], FD[k].rows.map((r) => [`<b>${esc(r.k)}</b>`, r.type === 'fee' ? `<span class="chip bad">${FEE_TYPE[r.type][0]}</span>` : `<span class="chip">${FEE_TYPE[r.type][0]}</span>`, esc(r.en || '–'), rp(r.v)]),
-    ['Total marketplace fees', '', '', rp(FD[k].fee)])}
-  <p class="muted" style="margin:4px 0 0">All deductions incl. vouchers, shipping, refunds, ads &amp; tax: <b>${rp(FD[k].all)}</b>. Negative = taken from income, positive = added.</p></div>`).join(''); })()}`;
-    R.open({ title: 'Sales Report', period: `${R.period(range.from, range.to)} · ${n(len)} days`,
-      meta: [['Period', R.period(range.from, range.to)], ['Compared with', R.period(P.from, P.to)], ['Channels', esc(S.channels.map((c) => c.label).join(', ') || '–')]],
-      body, note: 'Sources: order, income, ads &amp; Creator Live Performance exports of each marketplace, plus the offline sales menu. Ad figures are platform attribution.' });
-  }
 
   // ---------- daily report text (WhatsApp) ----------
   // ad saldo and the closing line are typed by hand and remembered in this browser only (never in the code)
   const SALDO = [['shopee', 'Sisa saldo iklan shopee'], ['tiktok', 'Sisa saldo iklan tiktok'], ['cpas', 'Sisa saldo iklan CPAS shopee']];
   const FOOTER = 'Semua data tersebut bisa diakses dan dilihat melalui : https://ballop.web.id/admin menggunakan user name : ballop dan password : ';
   const repGet = () => { try { return JSON.parse(localStorage.getItem('ballopReport') || '{}'); } catch { return {}; } };
-  const MONTHS_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const longDate = (s) => { const d = parse(s); return `${d.getDate()} ${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`; };
   // the report uses comma thousands (Rp 2,576,481) and a dot for decimals, unlike the rest of the admin
   const repMoney = (n) => `Rp ${Math.round(n || 0).toLocaleString('en-US')}`;
@@ -1357,7 +850,8 @@
     box.innerHTML = `<div class="raw-card rep-pop">
       <header><div><span class="muted small">Teks daily report</span><h2>Atur saldo & penutup</h2></div><button class="btn sm" type="button" data-close>✕</button></header>
       <div class="raw-body">
-        <p class="muted small" style="margin-top:0">Angka = data Ringkasan untuk periode yang dipilih di atas, hanya channel online (offline tidak ikut). Saldo & kalimat penutup tersimpan di browser ini.</p>
+        <p class="muted small" style="margin-top:0">Hanya channel online (offline tidak ikut). Angka teks ini memakai hitungan daily report, bukan format Sales v3.</p>
+        <div class="row"><label>Dari tanggal<input type="date" data-repday="from" value="${range.from}"></label><label>Sampai tanggal<input type="date" data-repday="to" value="${range.to}"></label></div>
         <div class="row three">${SALDO.map(([k, l]) => `<label>${l}<input type="text" inputmode="numeric" data-rep="${k}" value="${esc(r[k] || '')}" placeholder="mis. 1500000"></label>`).join('')}</div>
         <pre class="report-text" id="reportText"></pre>
       </div>
@@ -1371,6 +865,10 @@
       try { localStorage.setItem('ballopReport', JSON.stringify(x)); } catch {}
       show();
     }));
+    $$('[data-repday]', box).forEach((el) => el.addEventListener('change', () => {
+      const f = $('[data-repday=from]', box).value, to = $('[data-repday=to]', box).value;
+      if (f && to && f <= to) { setRange('custom', f, to); show(); }
+    }));
     $('#repCopy2', box).addEventListener('click', copyReport);
     box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); });
   }
@@ -1379,21 +877,6 @@
     $('#reportEdit').addEventListener('click', reportPopup);
   }
 
-  function exportReport(m) {
-    const rows = [['Laporan BALLOP', `${range.from} s/d ${range.to}`], [],
-      ['Ringkasan'], ['Penjualan kotor', m.gross], ['Diskon', m.discount], ['Penghasilan bersih', m.revenue], ['Fee marketplace', m.fees],
-      ['Ongkir ditanggung', m.shipping], ['Biaya iklan', m.adSpend],
-      ['Biaya operasional', m.expenses], ['Unit terjual', m.units], ['Pesanan', m.orders],
-      ['AOV', Math.round(m.aov)], ['ROAS', Number.isFinite(m.roas) ? m.roas.toFixed(2) : ''], [],
-      ['Penjualan per channel', 'Omzet', 'Unit', 'Pesanan', 'Fee'],
-      ...Object.entries(m.byCh).map(([k, x]) => [SALES_CH[k].label, x.revenue, x.units, x.orders, x.fees]), [],
-      ['Iklan per channel', 'Spend', 'Impresi', 'Klik', 'Order', 'Revenue', 'ROAS'],
-      ...Object.entries(m.byAd).map(([k, x]) => [ADS_CH[k].label, x.spend, x.impressions, x.clicks, x.orders, x.revenue, x.spend ? (x.revenue / x.spend).toFixed(2) : '']), [],
-      ['Produk', 'Omzet', 'Unit'],
-      ...Object.entries(m.byProduct).map(([id, x]) => [pname(id), x.revenue, x.units]),
-    ];
-    window.A.download(`ballop-laporan-${range.from}-${range.to}.csv`, new Blob([`﻿${toCsv(rows)}`], { type: 'text/csv' }));
-  }
 
   // ---------- CSV ----------
   const csvCell = (v) => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -2418,7 +1901,8 @@
   // shared with other admin modules
   window.Biz = {
     data, LEDGERS, openRecord, save, renderLedger, fillSelect, refresh, productOptions, pname, chBadge, SALES_CH, ADS_CH, ADS_CAMPAIGNS,
-    fmtDate, fmtDay, money, num, compact, pct, esc, today, addDays, toCsv, prevRange, rangeBar, bindRangeBar, periodOf, summary, exportPdfReport, overviewTab,
+    fmtDate, fmtDay, money, num, compact, pct, esc, today, addDays, toCsv, prevRange, rangeBar, bindRangeBar, periodOf, summary, computeLive, buckets, mainChart,
+    deltaVs(a, b, prev) { cmpLabel = rangeLabel(prev); return delta(a, b); },
     get loaded() { return loaded; },
     registerView(name, fn) { extraViews[name] = fn; },
     renderBudgetPage,

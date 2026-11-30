@@ -214,3 +214,10 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - `/admin` memakai tema glass dari video user: `public/admin-glass.css` (dimuat setelah `admin.css`) dan `public/admin-glass.js` (ikon, search menu, pengingat, warna background, animasi). `admin.css` tetap dipakai untuk struktur komponen.
 - Blur hanya untuk sidebar, topbar, dan pop-up. Jangan beri `backdrop-filter`/`transform` permanen ke `.stage` atau kartu (berat dan merusak pop-up `position: fixed`).
 - Tema lama: git tag `admin-tema-lama-2026-11-30` dan `C:\Claude\backups\ballop-admin-tema-lama-2026-11-30\`.
+
+# Ringkasan, Sales & Income = format Excel "Sales v3" (30 Nov 2026)
+- Semua rumus ada di `public/admin-v3.js` (763 baris November sudah dicocokkan per pesanan dengan v3). Jangan bikin hitungan kedua.
+- Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan masuk Platform Fee. Penyesuaian (iklan dari saldo, refund setelah cair) tidak masuk Ringkasan/Sales; dijelaskan di Income data per channel.
+- Carry over = order bulan sebelumnya yang cair bulan ini. Carry out = order bulan ini yang belum cair di akhir bulan (GMV, sebelum fee).
+- Ringkasan per bulan: grafik income per hari cair + 9 kartu v3 + tabel Sales / Carry Over / Carry Out / GMV. Jangan tambahkan lagi kartu order/iklan/offline. Data live ada di menu Live (`admin-live.js`).
+- "Copy teks report" tetap memakai hitungan daily report lama; tanggalnya diatur lewat tombol ✎.

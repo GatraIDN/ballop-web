@@ -115,7 +115,7 @@
   });
 
   // ---------- opening animation ----------
-  const CARDS = '.gd-head, .bar, .toolbar, .filters-row, .sec-head, .gd-top > *, .ov-card, .kpi, .sum-card, .st-card, .st-filters, .u-card, .d-step, .cs-ch, .ls-ch, .ls-card, .ss-kpis > div, .panel, .card, .target, .item, .gal-item, .k-col, .ce-nav, .ce-section, .grid-2 > *, .grid-3 > *, .table-wrap, .list > *';
+  const CARDS = '.gd-head, .bar, .toolbar, .filters-row, .sec-head, .gd-top > *, .v3-flow > .sum-card, .v3-adj, .ov-card, .kpi, .sum-card, .st-card, .st-filters, .u-card, .d-step, .cs-ch, .ls-ch, .ls-card, .ss-kpis > div, .panel, .card, .target, .item, .gal-item, .k-col, .ce-nav, .ce-section, .grid-2 > *, .grid-3 > *, .table-wrap, .list > *';
   // numbers count up: "Rp 1.234.567", "330", "25,6%", "12 · 4,5 jt". Anything that cannot be written back exactly is left alone.
   const NUM = /\d[\d.]*(?:,\d+)?/g;
   function countUp(el, wait) {
@@ -141,14 +141,27 @@
     };
     requestAnimationFrame(step);
   }
+  // cards further down come in when they are scrolled into view
+  const seen = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    seen.unobserve(e.target);
+    e.target.classList.remove('gx-wait');
+    e.target.classList.add('gx-show');
+    setTimeout(() => e.target.classList.remove('gx-show'), 900);
+  }), { rootMargin: '0px 0px -40px' });
+  function settle() { seen.disconnect(); $$('.gx-wait').forEach((x) => x.classList.remove('gx-wait')); }
+  const rowsIn = (root, start) => $$('table.data tbody', root).slice(0, 3).forEach((b) => [...b.rows].slice(0, 14).forEach((tr, i) => { tr.classList.add('gx-row'); tr.style.setProperty('--d', `${start + i * 35}ms`); }));
   let timer = 0;
   function play(root, start = 170) {
     if (!root || root.hidden || calm.matches || document.hidden) return;
     $$('.gx-in').forEach((x) => x.classList.remove('gx-in'));
     $$('.gx-item').forEach((x) => x.classList.remove('gx-item'));
+    settle();
     const screen = innerHeight * 1.3;
     // only what is on screen, and never a card inside another animated card
     const list = $$(CARDS, root).filter((x) => x.offsetParent && x.getBoundingClientRect().top < screen && !x.parentElement.closest('.gx-item') && (x.classList.add('gx-item'), true));
+    $$(CARDS, root).filter((x) => x.offsetParent && x.getBoundingClientRect().top >= screen && !x.parentElement.closest('.gx-item, .gx-wait')).forEach((x) => { x.classList.add('gx-wait'); seen.observe(x); });
+    rowsIn(root, start + 350);
     list.forEach((x, i) => {
       const d = start + Math.min(i, 16) * 65;
       x.style.setProperty('--d', `${d}ms`);
@@ -159,8 +172,40 @@
     void root.offsetWidth; // restart the animation when the same page opens again
     root.classList.add('gx-in');
     clearTimeout(timer);
-    timer = setTimeout(() => { root.classList.remove('gx-in'); $$('.gx-item').forEach((x) => x.classList.remove('gx-item')); }, 3600);
+    timer = setTimeout(() => { root.classList.remove('gx-in'); $$('.gx-item').forEach((x) => x.classList.remove('gx-item')); $$('.gx-row').forEach((x) => x.classList.remove('gx-row')); }, 3600);
   }
+  // a tab, chip or period was clicked: the redrawn part slides in quickly. Typing and +/− buttons stay still.
+  const SWITCH = '.seg button, .chip, [data-ch], [data-pr], [data-tab], [data-mon], .cal-nav button, .st-chips button, .ce-nav button, [data-csmonth]';
+  let clicked = 0;
+  document.addEventListener('click', (e) => { clicked = e.target.closest('.stage') && e.target.closest(SWITCH) ? performance.now() : 0; }, true);
+  document.addEventListener('change', (e) => { clicked = e.target.closest('.stage') && e.target.matches('.toolbar input, .filters-row select, .st-filters select') ? performance.now() : 0; }, true);
+  function soft(root) {
+    if (calm.matches || document.hidden || root.hidden || root.classList.contains('gx-in')) return;
+    const list = $$(CARDS, root).filter((x) => x.offsetParent && !x.matches('.bar, .toolbar, .filters-row, .st-filters, .gd-head') && !x.parentElement.closest('.gx-soft') && x.getBoundingClientRect().top < innerHeight && x.getBoundingClientRect().bottom > 0 && (x.classList.add('gx-soft'), true));
+    list.forEach((x, i) => x.style.setProperty('--d', `${Math.min(i, 12) * 35}ms`));
+    $$('.chart', root).forEach((ch) => { ch.classList.add('gx-grow'); $$('.bar', ch).forEach((b) => b.style.setProperty('--d', `${Math.min(Number(b.dataset.i) || 0, 30) * 18}ms`)); });
+    setTimeout(() => { list.forEach((x) => x.classList.remove('gx-soft')); $$('.gx-grow', root).forEach((x) => x.classList.remove('gx-grow')); }, 1500);
+  }
+  // every page title gets its menu icon and group; pages redraw their header, so it is put back each time
+  function dress(view) {
+    const h = $('.bar h1', view), nav = $(`.nav[data-view="${view.id.slice(5)}"]`);
+    if (!h || !nav || h.closest('.bar').classList.contains('pg')) return;
+    let g = nav.previousElementSibling;
+    while (g && !g.classList.contains('nav-group')) g = g.previousElementSibling;
+    const bar = h.closest('.bar'), ic = document.createElement('span'), eye = document.createElement('small');
+    bar.classList.add('pg');
+    ic.className = 'pg-ic gx'; ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = svg(view.id.slice(5));
+    eye.className = 'pg-eye'; eye.textContent = g ? g.textContent.trim() : 'Admin';
+    h.before(eye);
+    bar.prepend(ic);
+  }
+  $$('.view').forEach((view) => {
+    dress(view);
+    new MutationObserver((ms) => {
+      dress(view);
+      if (clicked && performance.now() - clicked < 600 && ms.some((m) => m.target === view || m.addedNodes.length > 1)) { clicked = 0; soft(view); }
+    }).observe(view, { childList: true });
+  });
   document.addEventListener('admin:view', (e) => { if (window.Biz.loaded) play($(`#view-${e.detail}`)); });
   document.addEventListener('admin:loaded', (e) => play($(`#view-${e.detail}`), 320));
   document.addEventListener('admin:tab', () => play($('#view-dashboard .sec-body'), 40));
