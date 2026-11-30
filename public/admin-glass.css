@@ -515,6 +515,7 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .dt-tabs { gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
 .dt-date, .dt-secret { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .dt-secret input { width: auto; }
+.cs-none { margin: 0; padding: 18px; border-radius: 14px; background: #f3f3f4; color: #555b65; }
 .dt-all { margin: 16px 0 0; }
 .dt-all + .dt-list { margin-top: 10px; }
 .dv-host[hidden], .dt-pane[hidden] { display: none; }

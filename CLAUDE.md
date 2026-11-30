@@ -231,6 +231,11 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Event online (`on_events`, `on_rules`): menu E-commerce > Event online. Event internal, tidak tampil di website publik.
 - Foto disimpan sebagai data URL di kv (privat, dikompres di browser), bukan di folder public.
 
+# Customer service (30 Nov 2026)
+- Daily task CS (`dailytask_cs`, 10 tugas, modul `cs`) + report `public/admin-csreport.js` (tabel `cs_cases`, `cs_reviews`, `cs_topics`, `cs_text`; angka chat dari `csdaily`). Permintaan Mister Lee: report CS hanya sisi CS (komplain, tukar ukuran, retur, dll.), **tanpa angka penjualan**.
+- PDF CS = slide 16:9 (1280×720), **maksimal 3 slide** (permintaan user): ringkasan, kasus customer, ulasan/pertanyaan/rencana (slide 3 hilang kalau kosong). Kasus yang tidak muat ditulis jumlahnya; detail lengkap ada di tab Report. Tombol PDF di menu Customer service memakai slide yang sama.
+- Kasus customer tidak menyimpan nama atau kontak, cukup nomor pesanan. Kasus lama yang belum selesai ikut terbuka di form bulan berjalan. Jangan mengarang kasus; data kosong = belum dicatat.
+
 # Finance (30 Nov 2026)
 - Daily task Finance: satu halaman, tiga daftar (harian / mingguan / bulanan, kv `dailytask_fin|finw|finm`, disimpan di tanggal Senin atau tanggal 1). Report memakai kerangka `Division` (kind `fin`, `public/admin-finance.js`).
 - Rumus ada di `public/admin-fincalc.js`. Jurnal di `lib/journal.js`, satu kv per tahun; satu request mengubah satu jurnal. Jurnal harus seimbang, akunnya harus ada, dan bulan yang "Ditutup" terkunci. `source` mencegah kas dan payroll dijurnal dua kali.

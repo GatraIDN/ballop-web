@@ -95,7 +95,7 @@
         <div class="panel-head"><h2>Ringkasan analitik chat</h2>
           <span class="dh-actions"><span class="seg glass">${[['all', 'Gabungan'], ...CHS.map((k) => [k, CH[k].label])].map(([k, l]) => `<button type="button" data-sch="${k}" class="${sst.ch === k ? 'on' : ''}">${l}</button>`).join('')}</span>
           <button class="btn sm" type="button" id="csDailyToggle">${showDaily ? '▴ Sembunyikan tabel harian' : '▾ Tampilkan tabel harian'}</button>
-          <button class="btn sm btn-export" type="button" id="csPdfPeriod">⬇ Export PDF</button></span></div>
+          <button class="btn sm btn-export" type="button" id="csPdfPeriod">⬇ Export PDF slide</button></span></div>
         ${B.rangeBar(sst)}
         <div class="st-cards" style="margin-top:12px">
           ${card('Jumlah chat', num(t.chats), `${num(t.days)} hari dilaporkan`, true)}
@@ -113,99 +113,11 @@
       </section>`;
   }
 
-  // ---------- PDF ----------
-  const P = () => window.PdfReport;
-  // English labels for the PDFs (the app itself stays Indonesian)
-  const STAT_EN = { visitors: 'Total visitors', chats: 'Chats', askers: 'Visitors who asked', askRate: 'Questions asked', replied: 'Chats replied', unreplied: 'Chats not replied', responseTime: 'Avg response time', csat: 'CSAT', respConv: 'Conversion (responded chats)', buyers: 'Total buyers', orders: 'Orders', products: 'Products', sales: 'Sales', chatConv: 'Conversion (replied chats)', sessions: 'Sessions today', agentsOnline: 'Agents online', agentsActive: 'Agents active', chatAI: 'AI-only chats', chatAgent: 'Agent-only chats', chatAIAgent: 'AI to agent chats', resp12h: 'Responded within 12h', riskSessions: 'Risky chats (sessions)', riskAgents: 'Agents affected', riskPct: 'Risk rate' };
-  const GROUP_EN = { 'Kunjungan & pertanyaan': 'Visits &amp; questions', 'Tanggapan chat': 'Chat responses', 'Pesanan dibuat dari chat': 'Orders from chat', Aktivitas: 'Activity', 'Volume chat': 'Chat volume', 'Performa layanan': 'Service performance', 'Konversi penjualan': 'Sales conversion', 'Risiko chat': 'Chat risk' };
-  const TASK_EN = { chat: 'Reply to all incoming chats (keep response rate)', orders: 'Check orders to ship &amp; late orders', flash: 'Submit shop flash sale for tomorrow' };
-  const FS_EN = { diajukan: 'Submitted', disetujui: 'Approved', ditolak: 'Rejected', live: 'Live', selesai: 'Finished' };
-  const rpE = (n) => P().rp(n), nE = (n) => P().num(n);
-  const pE = (v) => (Number.isFinite(v) ? `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}%` : '–');
-  const minE = (m) => { if (!m) return '–'; const t = Math.round(m * 60); const h = Math.floor(t / 3600), mi = Math.floor((t % 3600) / 60), se = t % 60; return h ? `${h}h ${mi}m` : `${mi}m ${String(se).padStart(2, '0')}s`; };
-  const valE = (kind, v) => (kind === 'p' ? (v || v === 0 ? pE(Number(v)) : '–') : kind === 'rp' ? rpE(v || 0) : kind === 't' ? minE(v) : nE(v || 0));
-  function chBlock(k, r) {
-    const { tile, tiles, h2, table } = P();
-    if (!r) return `${h2(CH[k].label)}<div class="box muted">No ${CH[k].label} report for this date.</div>`;
-    const groups = STATS[k].map(([g, list]) => [g, list.filter(([fk]) => r[fk] || r[fk] === 0)]).filter(([, l]) => l.length);
-    const done = (r.tasks || []).length, all = TASKS[k].length;
-    return `
-      ${h2(`${P().dot(CH[k].color)}${CH[k].label}`, `tasks ${done}/${all} · ${r.updatedBy ? `by ${esc(r.updatedBy)}` : ''}`)}
-      ${tiles([
-        tile('Chats', nE(r.chats), isShopee(k) ? `${nE(r.visitors)} visitors` : `AI ${nE(r.chatAI)} · agent ${nE(r.chatAgent)} · AI→agent ${nE(r.chatAIAgent)}`, true),
-        tile(isShopee(k) ? 'Chats replied' : 'Responded ≤ 12h', pE(r.responseRate), isShopee(k) ? `${nE(r.replied)} replied · ${nE(r.unreplied)} not yet` : ''),
-        tile('Avg response time', minE(r.responseTime)),
-        tile(isShopee(k) ? 'CSAT' : 'Satisfaction', r.csat || r.csat === 0 ? pE(r.csat) : '–'),
-        tile('Orders from chat', nE(r.orders), `conversion ${r.chatConv ? pE(r.chatConv) : '–'}`),
-        tile('Sales from chat', rpE(r.sales || 0), isShopee(k) ? `${nE(r.buyers)} buyers · ${nE(r.products)} products` : ''),
-        tile(isShopee(k) ? 'Replied-chat conversion' : 'Sales conversion', r.chatConv ? pE(r.chatConv) : '–', ''),
-        tile(isShopee(k) ? 'Visitors who asked' : 'Chat risk', isShopee(k) ? nE(r.askers) : `${nE(r.riskSessions)} sessions`, isShopee(k) ? `questions asked ${r.askRate ? pE(r.askRate) : '–'}` : `${r.riskPct ? pE(r.riskPct) : '0%'} of chats`),
-      ])}
-      <div class="two" style="margin-top:8px">
-        <div>${table([['Metric'], ['Value', 1]], groups.flatMap(([g, l]) => [[`<b>${GROUP_EN[g] || esc(g)}</b>`, ''], ...l.map(([fk, lab, kind]) => [`<span class="muted">${esc(STAT_EN[fk] || lab)}</span>`, valE(kind, r[fk])])]), null, 'Analytics not filled in.')}</div>
-        <div><div class="box"><p><b>Daily tasks</b></p>${TASKS[k].map(([tk, l]) => `<p>${(r.tasks || []).includes(tk) ? '<span class="chip ok">✓</span>' : '<span class="chip">–</span>'} ${TASK_EN[tk] || esc(l)}</p>`).join('')}</div>
-          ${r.note ? `<div class="box" style="margin-top:8px"><p><b>Notes</b></p><p>${esc(r.note)}</p></div>` : ''}</div>
-      </div>`;
-  }
-  function dayPdf(d, draft) {
-    const R = P();
-    const recs = Object.fromEntries(CHS.map((k) => [k, draft ? (draft[k].date || Object.keys(draft[k]).length > 1 ? draft[k] : null) : rep(d, k)]));
-    Object.entries(recs).forEach(([k, r]) => { if (r) syncRate(k, r); });
-    const a = recs.shopee;
-    const t = chatTotals(Object.values(recs).filter(Boolean));
-    const fsl = (draft ? draft.fs : fsOf(d)).filter((x) => (x.product || '').trim());
-    const body = `
-      ${R.h2('Shopee Official + Shopee Global + TikTok Shop combined', 'response time &amp; satisfaction weighted by chats')}
-      ${R.tiles([
-        R.tile('Total chats', nE(t.chats), `${nE(t.reports)} channels reported`, true),
-        R.tile('Chats replied', pE(t.rate)),
-        R.tile('Avg response time', minE(t.responseTime)),
-        R.tile('Satisfaction / CSAT', pE(t.csat)),
-        R.tile('Orders from chat', nE(t.orders), `conversion ${Number.isFinite(t.conv) ? R.pct(t.conv) : '–'}`),
-        R.tile('Sales from chat', rpE(t.sales)),
-      ], 6)}
-      ${CHS.map((k) => chBlock(k, recs[k])).join('')}
-      ${a && FS_PERF.some(([k]) => a[k]) ? `${R.h2('⚡ Shopee flash sale performance', 'Promotions › My Shop Flash Sale')}${R.tiles([
-        R.tile('Sales', rpE(a.fsSales || 0), '', true), R.tile('Orders', nE(a.fsOrders)), R.tile('Total buyers', nE(a.fsBuyers)),
-        R.tile('Sales / buyer', a.fsBuyers ? rpE((a.fsSales || 0) / a.fsBuyers) : '–'), R.tile('Click rate', pE(a.fsClick)), R.tile('Product views', nE(a.fsViews)),
-      ], 6)}` : ''}
-      ${fsl.length ? `${R.h2('⚡ Shopee flash sale products', `${nE(fsl.length)} products`)}${R.table([['Session'], ['Product'], ['Normal price', 1], ['FS price', 1], ['Stock', 1], ['Sold', 1], ['Status']], fsl.map((x) => [esc(x.session), `${esc(x.product)} <span class="muted">${esc(x.variant || '')}</span>`, rpE(x.normalPrice), `<b>${rpE(x.price)}</b>`, nE(x.stock), nE(x.sold), FS_EN[x.status || 'diajukan']]))}` : ''}`;
-    R.open({ title: 'Customer Service Daily Report', period: R.longDate(d), onePage: true,
-      meta: [['Date', R.longDate(d)], ['Channel', 'Shopee Official · Shopee Global · TikTok Shop / Tokopedia'], ['Prepared by', esc(Object.values(recs).find((x) => x?.updatedBy)?.updatedBy || who())]],
-      body, sign: ['Customer Service', 'Approved by'], note: 'Analytics copied from Shopee Seller Centre (Service › Chat) and TikTok/Tokopedia Seller Center (Service analytics). Time: GMT+7.' });
-  }
-  window.CsPdf = { period: () => periodPdf() };
-  function periodPdf() {
-    const R = P();
-    const r = B.periodOf(sst);
-    const chs = sst.ch === 'all' ? CHS : [sst.ch];
-    const per = chs.map((k) => [k, chatTotals(chRows(k, r.from, r.to))]);
-    const all = chatTotals(chRows(sst.ch, r.from, r.to));
-    const days = [...new Set(chRows(sst.ch, r.from, r.to).map((x) => x.date))].sort();
-    const body = `
-      ${R.h2(sst.ch === 'all' ? 'All channels combined' : CH[sst.ch].label)}
-      ${R.tiles([
-        R.tile('Chats', nE(all.chats), `${nE(all.days)} days reported`, true),
-        R.tile('Chats replied', pE(all.rate), `${nE(all.unreplied)} not replied`),
-        R.tile('Avg response time', minE(all.responseTime)),
-        R.tile('Satisfaction / CSAT', pE(all.csat)),
-        R.tile('Orders from chat', nE(all.orders), `conversion ${Number.isFinite(all.conv) ? R.pct(all.conv) : '–'}`),
-        R.tile('Sales from chat', rpE(all.sales)),
-      ], 3)}
-      ${sst.ch !== 'tiktok' && all.fsSales ? R.tiles([R.tile('⚡ Flash sale sales', rpE(all.fsSales), '', true), R.tile('Flash sale orders', nE(all.fsOrders)), R.tile('Flash sale buyers', nE(all.fsBuyers)), R.tile('Product views', nE(all.fsViews))]) : ''}
-      ${chs.length > 1 ? `${R.h2('By channel')}${R.table([['Channel'], ['Days', 1], ['Chats', 1], ['Replied', 1], ['Response time', 1], ['CSAT', 1], ['Orders', 1], ['Sales', 1], ['Conversion', 1]],
-        per.map(([k, x]) => [`${R.dot(CH[k].color)}${CH[k].label}`, nE(x.days), nE(x.chats), pE(x.rate), minE(x.responseTime), pE(x.csat), nE(x.orders), rpE(x.sales), Number.isFinite(x.conv) ? R.pct(x.conv) : '–']),
-        ['Total', nE(all.days), nE(all.chats), pE(all.rate), minE(all.responseTime), pE(all.csat), nE(all.orders), rpE(all.sales), Number.isFinite(all.conv) ? R.pct(all.conv) : '–'])}` : ''}
-      ${R.h2('Daily', 'all channels combined per day · chats per channel in brackets')}
-      ${R.table([['Date'], ['Chats', 1], ['By channel'], ['Replied', 1], ['Response time', 1], ['CSAT', 1], ['Orders', 1], ['Sales', 1], ['Conversion', 1]],
-        days.map((d) => { const recs = chs.map((k) => rep(d, k)).filter(Boolean); recs.forEach((x) => syncRate(x.channel, x)); const t = chatTotals(recs);
-          return [R.longDate(d), `<b>${nE(t.chats)}</b>`, `<span class="muted">${recs.filter((x) => x.chats).map((x) => `${CH[x.channel].short} ${nE(x.chats)}`).join(' · ') || '–'}</span>`, pE(t.rate), minE(t.responseTime), pE(t.csat), nE(t.orders), t.sales ? rpE(t.sales) : '–', Number.isFinite(t.conv) && t.orders ? R.pct(t.conv) : '–']; }),
-        ['Total', nE(all.chats), '', pE(all.rate), minE(all.responseTime), pE(all.csat), nE(all.orders), rpE(all.sales), Number.isFinite(all.conv) ? R.pct(all.conv) : '–'], 'No reports in this period.')}
-      <p class="muted" style="margin:4px 0 0">S = Shopee Official · G = Shopee Global · T = TikTok Shop</p>`;
-    R.open({ title: 'Customer Service Report', period: R.period(r.from, r.to), onePage: days.length <= 14,
-      meta: [['Period', R.period(r.from, r.to)], ['Channel', sst.ch === 'all' ? 'All channels combined' : CH[sst.ch].label]],
-      body, sign: ['Customer Service', 'Approved by'], note: 'Response time &amp; satisfaction are weighted by chats per day. Source: daily CS input from Seller Centre.' });
-  }
+  const fmtE = (m) => { if (!m) return '–'; const t = Math.round(m * 60), h = Math.floor(t / 3600), mi = Math.floor((t % 3600) / 60); return h ? `${h}h ${mi}m` : `${mi}m ${String(t % 60).padStart(2, '0')}s`; };
+  // the PDFs are the CS slides of admin-csreport.js (cases, reviews, chats; no sales numbers)
+  window.CsStats = { CHS, CH, rows: chRows, totals: chatTotals, minutes: fmtE };
+  const periodPdf = () => { const r = B.periodOf(sst); window.CsReport.open(r.from, r.to > today() ? today() : r.to); };
+  window.CsPdf = { period: periodPdf };
 
   function render() {
     const v = $('#view-cs');
@@ -255,8 +167,8 @@
           <tbody>${fs.sort((a, b) => b.date.localeCompare(a.date) || a.session.localeCompare(b.session)).map((x) => `<tr data-csday="${x.date}" style="cursor:pointer"><td>${fmtDate(x.date)}</td><td>${esc(x.session)}</td><td>${esc(x.product)}${x.variant ? ` <span class="muted">${esc(x.variant)}</span>` : ''}</td><td class="num">${money(x.normalPrice)}</td><td class="num"><b>${money(x.price)}</b></td><td class="num">${x.normalPrice ? pct(1 - x.price / x.normalPrice) : '–'}</td><td class="num">${num(x.stock)}</td><td class="num">${num(x.sold)}</td><td><span class="badge ${FS_BADGE[x.status]}">${FS_STATUS[x.status]}</span></td></tr>`).join('') || '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">Belum ada flash sale bulan ini.</td></tr>'}</tbody></table></div>
         </section>
         <section class="panel solid"><div class="panel-head"><h2>Jobdesk harian CS</h2></div>
-          <ol class="cs-sop">${TASKS.shopee.map(([, l]) => `<li>${esc(l)}</li>`).join('')}</ol>
-          <p class="muted small">TikTok Shop sama, tanpa flash sale; cek Shop Performance Score. Target umum: semua chat dibalas di jam kerja, komplain & retur tidak menggantung lebih dari 1×24 jam.</p>
+          <p>Checklist 10 tugas harian, kasus customer (tukar ukuran, komplain, retur), ulasan, dan PDF slide ada di halaman Daily task CS.</p><p><button class="btn sm primary" type="button" data-csgo>Buka Daily task CS</button></p>
+          <p class="muted small">Target umum: semua chat dibalas di jam kerja, komplain & retur tidak menggantung lebih dari 1×24 jam.</p>
         </section>
       </div>`;
     $$('[data-csm]', v).forEach((b) => b.addEventListener('click', () => {
@@ -265,7 +177,8 @@
       render();
     }));
     $$('[data-csday]', v).forEach((b) => b.addEventListener('click', () => dayPopup(b.dataset.csday)));
-    $$('[data-cspdf]', v).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); dayPdf(b.dataset.cspdf); }));
+    $$('[data-cspdf]', v).forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); window.CsReport.open(b.dataset.cspdf, b.dataset.cspdf); }));
+    $('[data-csgo]', v).addEventListener('click', () => window.A.showView('dailytask_cs'));
     $$('[data-sch]', v).forEach((b) => b.addEventListener('click', () => { sst.ch = b.dataset.sch; render(); }));
     B.bindRangeBar(v.querySelector('.cs-sum'), sst, render);
     $('#csPdfPeriod').addEventListener('click', periodPdf);
@@ -371,7 +284,7 @@
     const close = () => { if (dirty && !confirm('Perubahan belum disimpan. Tutup?')) return; box.remove(); };
     box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) close(); });
     $('#csCopy', box).addEventListener('click', async () => { try { await navigator.clipboard.writeText(reportText(d, draft)); toast('Teks report disalin'); } catch { toast('Tidak bisa menyalin', true); } });
-    $('#csPdfDay', box).addEventListener('click', () => dayPdf(d, draft));
+    $('#csPdfDay', box).addEventListener('click', () => { if (dirty) { toast('Simpan laporan dulu sebelum export PDF', true); return; } window.CsReport.open(d, d); });
     $('#csSave', box)?.addEventListener('click', async () => {
       const at = stamp(), by = who();
       let daily = B.data.csdaily.filter((r) => r.date !== d || !CHS.some((k) => r.channel === k && (had[k] || dirtyCh[k])));
@@ -386,18 +299,17 @@
     draw();
   }
 
+  const SALES_KEYS = ['buyers', 'orders', 'products', 'sales', 'chatConv', 'respConv']; // the CS report has no sales numbers
   function reportText(d, draft) {
     const line = (k) => {
       const r = draft[k];
       if (!r.date && !Object.keys(r).some((x) => FIELDS.some(([f]) => f === x) || statKeys(k).some(([f]) => f === x))) return [`*${CH[k].label}*`, '- belum diisi'];
       return [`*${CH[k].label}*`,
-        ...statKeys(k).filter(([fk]) => r[fk]).map(([fk, l, kind]) => `- ${l}: ${statVal(kind, r[fk])}`),
+        ...statKeys(k).filter(([fk]) => r[fk] && !SALES_KEYS.includes(fk)).map(([fk, l, kind]) => `- ${l}: ${statVal(kind, r[fk])}`),
         ...(r.note ? [`- Catatan: ${r.note}`] : [])];
     };
     const fs = draft.fs.filter((x) => x.product.trim());
-    const p = draft.shopee;
     return [`Daily report Customer Service BALLOP · ${longDay(d)}`, '', ...CHS.flatMap((k) => [...line(k), '']), '*Flash sale Shopee Official*',
-      ...(FS_PERF.some(([k]) => p[k]) ? [`- Penjualan ${money(p.fsSales || 0)} · ${num(p.fsOrders || 0)} pesanan · ${num(p.fsBuyers || 0)} pembeli · klik ${p.fsClick || 0}% · ${num(p.fsViews || 0)} produk dilihat`] : []),
       ...(fs.length ? fs.map((x) => `- ${x.session ? `${x.session} · ` : ''}${x.product}${x.variant ? ` ${x.variant}` : ''}: ${money(x.price)}${x.normalPrice ? ` (normal ${money(x.normalPrice)})` : ''}, stok ${num(x.stock)} · ${FS_STATUS[x.status || 'diajukan']}`) : ['- belum ada yang diajukan'])].join('\n');
   }
 

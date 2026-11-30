@@ -78,7 +78,20 @@
     { id: 'dailytask_finw', label: 'Mingguan', en: 'Weekly tasks', tasks: finTasks('w'), key: monday, step: 'week' },
     { id: 'dailytask_finm', label: 'Bulanan', en: 'Monthly tasks', tasks: finTasks('m'), key: first, step: 'month' },
   ];
+  const CS = [
+    ['Menginput dan memperbarui data Flash Sale', 'Enter and update Flash Sale data'],
+    ['Membalas dan menangani chat customer di TikTok Shop, Shopee, dan Shopee Global', 'Reply to customer chats on TikTok Shop, Shopee and Shopee Global'],
+    ['Menangani permintaan penukaran ukuran (size exchange)', 'Handle size exchange requests'],
+    ['Menangani komplain customer terkait kondisi atau kualitas sepatu', 'Handle complaints about shoe condition or quality'],
+    ['Membalas ulasan dan penilaian customer di marketplace', 'Reply to customer reviews and ratings on marketplaces'],
+    ['Berkoordinasi dengan tim gudang soal penukaran ukuran dan ketersediaan stok', 'Coordinate size exchanges and stock with the warehouse team'],
+    ['Menyarankan customer mengukur panjang kaki sebelum memesan', 'Advise customers to measure their foot length before ordering'],
+    ['Memeriksa barang retur/refund dan menyampaikan hasilnya kepada Galih (tim e-commerce)', 'Check returned / refunded items and report the result to Galih (e-commerce team)'],
+    ['Memberi informasi lokasi toko offline Ballop serta cara beli offline dan online', 'Give information about offline stores and how to buy offline or online'],
+    ['Menjelaskan fungsi, manfaat, dan kegunaan produk kepada customer', 'Explain product functions, benefits and uses to customers'],
+  ].map(([name, en], i) => T(`cs${i + 1}`, name, en));
   const BOARDS = [
+    { id: 'dailytask_cs', title: 'Daily task CS', sub: 'Checklist harian dan report Customer Service.', tasks: CS, shared: true, by: 'Mercy', report: 'cs', job: 'Customer Service', note: '', periods: { mtd: 'Awal bulan sampai tanggal report', week: '7 hari terakhir', day: 'Tanggal report saja' }, pdfInfo: 'PDF bentuk slide berisi report CS dan tugas yang selesai' },
     { id: 'dailytask_fin', title: 'Daily task Finance', sub: 'Checklist harian, mingguan, dan bulanan Finance.', slots: FIN_SLOTS, tasks: FIN_SLOTS[0].tasks, group: (id) => (FIN_INFO.get(id) || ['Tugas lain'])[0], shared: true, by: '', report: 'fin', secret: 'Masukkan payroll per karyawan ke PDF', job: 'Finance', note: '' },
     { id: 'dailytask', title: 'Daily task', sub: 'Checklist harian e-commerce.', tasks: DEFAULT, full: true, note: 'Daily e-commerce tasks.' },
     { id: 'dailytask_cc', title: 'Daily task Content Creator', sub: 'Checklist harian Sam.', tasks: CC, shared: true, by: 'Sam', report: 'cc', job: 'Content Creator', note: 'Daily content creator tasks.' },
@@ -91,7 +104,7 @@
   // most pages have one list; finance has three, each with its own period
   const SL = cfg.slots || [{ id: cfg.id, label: 'Daily task', tasks: cfg.tasks, key: (d) => d }];
   const slot = () => SL[st.slot], keyOf = (d = st.date) => slot().key(d);
-  const st = { slot: 0, sets: [], tab: 'report', secret: false, date: today(), ads: 'mtd', me: null, day: null, owner: '', state: '', loading: false };
+  const st = { per: 'mtd', slot: 0, sets: [], tab: 'report', secret: false, date: today(), ads: 'mtd', me: null, day: null, owner: '', state: '', loading: false };
   const copy = (x) => JSON.parse(JSON.stringify(x));
   const tasks = () => (st.me.tasks && st.me.tasks.length ? st.me.tasks : slot().tasks);
   const fresh = () => ({ items: tasks().map((t) => ({ ...t, status: 'todo', note: '', at: '' })), note: '', rev: 0, savedAt: '' });
@@ -154,7 +167,7 @@
     if (cfg.report) {
       const days = SL.map((s, i) => [s, i === st.slot ? st.day : st.sets[i].days[s.key(st.date)]]).filter(([, d]) => d && (d.items.some((t) => t.status === 'done') || d.note));
       const R = window.PdfReport, when = (s) => (s.step === 'week' ? ` · ${R.longDate(s.key(st.date))} – ${R.longDate(addDays(s.key(st.date), 6))}` : s.step === 'month' ? ` · ${R.longDate(s.key(st.date)).replace(/^1 /, '')}` : ` · ${R.longDate(st.date)}`);
-      window.Division.pdf(cfg.report, { to: st.date, by: byName(), job: cfg.job, tasks: days.map(([s, d]) => `<div>${cfg.slots ? taskBody(d, `${s.en}${when(s)}`) : taskBody(d)}</div>`).join(''), multi: !!cfg.slots, secret: st.secret });
+      window.Division.pdf(cfg.report, { to: st.date, by: byName(), job: cfg.job, tasks: days.map(([s, d]) => `<div>${cfg.slots ? taskBody(d, `${s.en}${when(s)}`) : taskBody(d)}</div>`).join(''), multi: !!cfg.slots, per: st.per, days: { ...st.sets[0].days, ...(st.slot === 0 && (st.day.rev || dirty || sending) ? { [keyOf()]: st.day } : {}) }, secret: st.secret });
       return;
     }
     const R = window.PdfReport;
@@ -252,12 +265,12 @@
       <header class="bar"><div><h1>${cfg.title}</h1><p class="muted">${cfg.sub} Perubahan tersimpan otomatis. <span id="dtState" role="status"></span></p></div>
         <button class="btn sm" type="button" id="dtTasks"${cfg.report && st.tab === 'report' ? ' hidden' : ''}>✎ Atur tugas</button>${cfg.report ? '<button class="btn primary" type="button" id="dtTop">⬇ Export PDF</button>' : ''}</header>
       ${cfg.report ? `<div class="toolbar dt-tabs"><div class="seg glass"><button type="button" data-tab="report" class="${st.tab === 'report' ? 'on' : ''}" aria-pressed="${st.tab === 'report'}">Report</button>${SL.map((s, i) => { const on = st.tab === 'task' && st.slot === i; return `<button type="button" data-tab="task" data-slot="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}">${s.label}</button>`; }).join('')}</div>
-        <label class="dt-date">Tanggal report <input class="field" type="date" data-rdate value="${st.date}" max="${today()}"></label>${cfg.secret && window.A.can('finance') ? `<label class="dt-secret"><input type="checkbox" id="dtSecret"${st.secret ? ' checked' : ''}> ${cfg.secret}</label>` : ''}</div>
+        <label class="dt-date">Tanggal report <input class="field" type="date" data-rdate value="${st.date}" max="${today()}"></label>${cfg.periods ? `<label class="dt-date">Periode <select class="field" data-per>${Object.entries(cfg.periods).map(([k, l]) => `<option value="${k}"${k === st.per ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}${cfg.secret && window.A.can('finance') ? `<label class="dt-secret"><input type="checkbox" id="dtSecret"${st.secret ? ' checked' : ''}> ${cfg.secret}</label>` : ''}</div>
       <div class="dv-host"${st.tab === 'report' ? '' : ' hidden'}></div>` : ''}
       <div class="dt-pane"${cfg.report && st.tab === 'report' ? ' hidden' : ''}>
       <div class="dt-top">
         <section class="panel solid dt-prog" id="dtProg">${summaryHtml()}</section>
-        <section class="panel solid dt-export"><div class="panel-head"><div><h2>Export untuk grup</h2><p class="muted small">${cfg.full ? `1 file berisi: ${esc(inc)}` : 'PDF berisi report divisi dan tugas yang selesai'}</p></div></div>
+        <section class="panel solid dt-export"><div class="panel-head"><div><h2>Export untuk grup</h2><p class="muted small">${cfg.full ? `1 file berisi: ${esc(inc)}` : esc(cfg.pdfInfo || 'PDF berisi report divisi dan tugas yang selesai')}</p></div></div>
           <div class="row"><label>Nama pembuat report<input id="dtBy" maxlength="60" value="${esc(byName())}"></label>
           ${cfg.full && window.A.can('ads') ? `<label>Periode iklan di report<select id="dtAds"><option value="mtd">Awal bulan sampai tanggal report</option><option value="day">Tanggal report saja</option><option value="yday">Sehari sebelumnya</option></select></label>` : ''}</div>
           <div class="dt-btns">${cfg.full ? '<button class="btn primary" type="button" id="dtAll">⬇ Export semua (1 PDF)</button>' : ''}<button class="btn${cfg.full ? '' : ' primary'}" type="button" id="dtPdf">⬇ ${cfg.full ? 'PDF daily task saja' : 'Export PDF'}</button></div></section>
@@ -276,7 +289,8 @@
     label();
     if ($('#dtAds')) $('#dtAds').value = st.ads;
     if (cfg.report) {
-      window.Division.mount($('.dv-host'), cfg.report, st.date);
+      window.Division.mount($('.dv-host'), cfg.report, st.date, st.per);
+      $('[data-per]')?.addEventListener('change', (e) => { st.per = e.target.value; window.Division.mount($('.dv-host'), cfg.report, st.date, st.per); });
       $('#dtTop').addEventListener('click', () => exportNow(taskPdf));
       $$('[data-tab]', v).forEach((b) => b.addEventListener('click', async () => {
         const i = Number(b.dataset.slot || st.slot);
@@ -336,7 +350,7 @@
     allLabel();
   }
   B.registerView(cfg.id, render);
-  if (cfg.report) document.addEventListener('division:fresh', (e) => { const h = $('.dv-host'); if (e.detail === cfg.id && h && st.day) window.Division.mount(h, cfg.report, st.date); });
+  if (cfg.report) document.addEventListener('division:fresh', (e) => { const h = $('.dv-host'); if (e.detail === cfg.id && h && st.day) window.Division.mount(h, cfg.report, st.date, st.per); });
   // a shared list may have changed on someone else's screen: fetch it again when the page is opened
   if (cfg.shared) document.addEventListener('admin:view', (e) => { if (e.detail === cfg.id && st.me && st.owner === window.A.me?.user.id && !dirty && !sending) load().then(() => { if (st.me && !dirty) render(); }); });
   }

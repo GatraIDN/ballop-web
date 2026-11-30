@@ -304,7 +304,7 @@
   }
   // `only` = month: a long table is edited one month at a time, the other months stay as they are
   function edit(name, done, only = '') {
-    const t = T[name], inMonth = (r) => !only || !t.monthly || String(r.date || r.month || '').startsWith(only);
+    const t = T[name], inMonth = (r) => !only || !t.monthly || (t.open && r.status !== 'Selesai' && r.date < only) || String(r.date || r.month || '').startsWith(only);
     const other = t.rows.filter((r) => !inMonth(r)), list = JSON.parse(JSON.stringify(t.rows.filter(inMonth))), rev = t.rev, opener = document.activeElement;
     const box = document.createElement('div');
     let dirty = false, busy = 0;
@@ -375,12 +375,12 @@
   const editBtns = (tables) => { const l = tables.filter((x) => T[x]?.write && !window.A.me?.readOnly); return l.length ? `<div class="dv-edit">${l.map((x) => `<button class="btn sm" type="button" data-edit="${x}">✎ ${esc(T[x].label)}</button>`).join('')}</div>` : ''; };
   const secHtml = (s, extra = '') => `<section class="dv-sec" id="dv-${s.key}"><div class="dv-h"><div><h2>${s.title}</h2><p>${s.about}</p></div><b>${esc(s.period)}</b></div>${extra}${s.body}</section>`;
 
-  function mount(host, kind, to) {
+  function mount(host, kind, to, per) {
     const own = kinds[kind];
-    if (!ready() || (own && !own.ready())) { wait(host, () => mount(host, kind, to), own?.load); return; }
-    const again = () => mount(host, kind, to);
+    if (!ready() || (own && !own.ready())) { wait(host, () => mount(host, kind, to, per), own?.load); return; }
+    const again = () => mount(host, kind, to, per);
     if (kind === 'bd' || own) {
-      host.innerHTML = `<div class="dv">${(own ? own.sections(to) : bdSections(to)).map((s) => secHtml(s, editBtns(s.tables))).join('')}</div>`;
+      host.innerHTML = `<div class="dv">${(own ? own.sections(to, per) : bdSections(to)).map((s) => secHtml(s, editBtns(s.tables))).join('')}</div>`;
     } else {
       const can = T.cc_kpi?.write && !window.A.me?.readOnly;
       host.innerHTML = `<div class="dv">${ccSections(to, can).map((s) => secHtml(s, s.planner && can ? `<div class="dv-edit"><button class="btn sm primary" type="button" data-ksave${kpi ? '' : ' disabled'}>Simpan KPI</button><button class="btn sm" type="button" data-kadd>+ Tambah bulan</button><button class="btn sm" type="button" data-kundo${kpi ? '' : ' hidden'}>Batalkan perubahan</button><span class="muted small" role="status">${kpi ? 'Ada perubahan yang belum disimpan' : 'Isi kolom kuning, lalu klik Simpan KPI'}</span></div>` : '')).join('')}</div>`;
@@ -415,10 +415,11 @@
   addEventListener('beforeunload', (e) => { if (kpi) e.preventDefault(); });
 
   // ---------- PDF ----------
-  function pdf(kind, { to, by, job, tasks, multi, secret }) {
+  function pdf(kind, { to, by, job, tasks, multi, secret, per, days }) {
     const own = kinds[kind];
     if (!ready() || (own && !own.ready())) { toast('Data report masih dimuat, coba lagi sebentar', true); return; }
     if (kind === 'cc' && kpi) { toast('Simpan atau batalkan perubahan KPI dulu sebelum export', true); return; }
+    if (own?.pdf) { own.pdf({ to, per, by, days }); return; } // its own layout (CS slides)
     const secs = (own ? own.sections(to) : kind === 'bd' ? bdSections(to) : ccSections(to)).filter((s) => !s.secret || secret);
     const list = [...(tasks ? [{ key: 'task', title: multi ? 'Completed Tasks' : 'Daily Task', about: multi ? 'Daily, weekly and monthly tasks' : 'Tasks completed on this date', period: P.longDate(to), color: '#15171c', body: tasks, plain: true }] : []), ...secs];
     const name = `${job} Report`;
@@ -445,9 +446,9 @@
   B.registerView('onevents', onlinePage);
   // other people edit these tables too: fetch them again when one of the pages is opened
   document.addEventListener('admin:view', (e) => {
-    if (!['onevents', 'dailytask_bd', 'dailytask_cc', 'dailytask_fin'].includes(e.detail) || !ready() || kpi || $('.dv-pop')) return;
+    if (!['onevents', 'dailytask_bd', 'dailytask_cc', 'dailytask_fin', 'dailytask_cs'].includes(e.detail) || !ready() || kpi || $('.dv-pop')) return;
     Promise.all([load(), e.detail === 'dailytask_fin' ? kinds.fin?.load() : null]).then(() => { if (kpi || $('.dv-pop')) return; if (e.detail === 'onevents') onlinePage(); else document.dispatchEvent(new CustomEvent('division:fresh', { detail: e.detail })); }).catch(() => {});
   });
 
-  window.Division = { mount, pdf, add: (kind, def) => { kinds[kind] = def; }, kit: { K, L, Tbl, Bar, Bars, rows, n, rp, pct, day, monY, sum, parseNum, ready, load, wait, edit, editBtns } };
+  window.Division = { mount, pdf, add: (kind, def) => { kinds[kind] = def; }, kit: { css, K, L, Tbl, Bar, Bars, rows, n, rp, pct, day, monY, sum, parseNum, ready, load, wait, edit, editBtns } };
 })();
