@@ -66,10 +66,15 @@
   .dv-x td.in { background: #fff9e5; color: #0000d0; } .dv-x td.au { background: #f0f0f0; font-weight: 700; } .dv-x td.lo { color: #c00000; } .dv-x th.cur { background: #c8102e; }
   .dv-x input { width: 100%; min-width: 7em; padding: .35em .4em; border: 1px solid transparent; border-radius: .3em; background: transparent; color: inherit; font: inherit; text-align: right; } .dv-x input:hover, .dv-x input:focus { border-color: #1f3864; background: #fff; } .dv-x td.ed { padding: .15em; }
   .dv-leg { display: flex; flex-wrap: wrap; gap: .4em 1.2em; margin: 0 0 .6em; font-size: .85em; } .dv-leg i { display: inline-block; width: 1.2em; height: .9em; margin-right: .4em; vertical-align: -.1em; border: 1px solid #c5c9d1; }
+  .dv-ov .dv-c > * { margin-top: 0; margin-bottom: .6em; } .dv-ov hr { border: 0; border-top: 1px solid #d5d8de; } .dv-ov h4 { margin: .9em 0 .5em; font-size: .95em; color: #c8102e; } .dv .r { color: #c8102e; }
+  .dv-ov .hero { display: flex; align-items: center; gap: .6em; } .dv-ov .hero b { font-size: 1.7em; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; } .dv-ov .hero span { font-size: .82em; line-height: 1.3; color: #555b65; } .dv-ov .hero span.r { color: #c8102e; }
+  .dv-ov .box, .dv-ov .two > div { background: #fff; border-radius: .4em; padding: .6em .6em; min-width: 0; } .dv-ov .box .sub { margin: .4em 0 0; } .dv-ov .two, .dv-ov .three { display: grid; gap: .5em; grid-template-columns: repeat(2, minmax(0, 1fr)); } .dv-ov .three { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; text-align: center; }
+  .dv-ov .two b, .dv-ov .three b { display: block; font-size: 1.15em; letter-spacing: -.02em; } .dv-ov .two span, .dv-ov .three span { display: block; font-size: .8em; line-height: 1.25; color: #555b65; } .dv-ov .two.plain > div { background: none; padding: 0; } .dv-ov .two > .tag { display: grid; place-items: center; text-align: center; font-size: .8em; font-weight: 700; }
+  .dv-ov .dv-b { margin: .75em 0; } .dv-ov .dv-b.r { color: inherit; } .dv-ov .dv-b.r b { color: #c8102e; } .dv-ov .dv-b u { background: #7d8187; } .dv-ov .dv-b.r u { background: #c8102e; } .dv-ov .dv-b i { height: .7em; } .dv-ov .dv-b i, .dv-ov .dv-b u, .dv-ov .dv-split { border-radius: 0; }
   .dv-edit { margin: 0 0 .9em; display: flex; flex-wrap: wrap; gap: .5em; }
   @media screen and (max-width: 1100px) { .dv:not(.pdf) .dv-g.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dv:not(.pdf) .dv-g.c3, .dv:not(.pdf) .dv-g.w { grid-template-columns: minmax(0, 1fr); } .dv:not(.pdf) .dv-k, .dv:not(.pdf) .dv-k.k5, .dv:not(.pdf) .dv-k.k3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media screen and (max-width: 640px) { .dv:not(.pdf) .dv-g.c4, .dv:not(.pdf) .dv-g.c2 { grid-template-columns: minmax(0, 1fr); } .dv:not(.pdf) .dv-sec { padding: 1em; } .dv:not(.pdf) .dv-k b { font-size: 1.2em; } }
-  .dv.pdf { font-size: 10.6px; } .dv h3 { margin: 1em 0 .5em; font-size: 1.1em; } .dv.pdf.s-events { font-size: 9.2px; } .dv.pdf.s-payroll, .dv.pdf.s-recon, .dv.pdf.s-balance { font-size: 9.4px; } .dv.pdf.s-community, .dv.pdf.s-pnl, .dv.pdf.s-kpi { font-size: 9.6px; } .dv.pdf.s-overview .dv-g.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dv.pdf .dv-sec { padding: 0; margin: 0; background: none; border-radius: 0; } .dv.pdf .dv-t { overflow: visible; }`;
+  .dv.pdf { font-size: 10.6px; } .dv h3 { margin: 1em 0 .5em; font-size: 1.1em; } .dv.pdf.s-events { font-size: 9.2px; } .dv.pdf.s-payroll, .dv.pdf.s-recon, .dv.pdf.s-balance { font-size: 9.4px; } .dv.pdf.s-community, .dv.pdf.s-pnl, .dv.pdf.s-kpi { font-size: 9.6px; } .dv.pdf.s-overview { font-size: 9.4px; } .dv.pdf .dv-ov .dv-c { padding: .9em .8em; } .dv.pdf .dv-sec { padding: 0; margin: 0; background: none; border-radius: 0; } .dv.pdf .dv-t { overflow: visible; }`;
   const st = document.createElement('style');
   st.textContent = `${css}
   .dv-editor { width: min(1180px, 96vw); } .dv-editor .raw-body { overflow: auto; } .dv-editor table { border-collapse: collapse; } .dv-editor th { text-align: left; font-size: 12px; padding: 6px; white-space: nowrap; } .dv-editor td { padding: 4px; vertical-align: top; }
@@ -82,7 +87,7 @@
   const Bar = (l, v, share, r) => `<div class="dv-b${r ? ' r' : ''}"><div><span>${l}</span><b>${v}</b></div><i><u style="width:${Math.max(0, Math.min(100, (share || 0) * 100))}%"></u></i></div>`;
   const Tbl = (head, list, cls = '', foot = null) => `<div class="dv-t ${cls}"><table><thead><tr>${head.map(([h, r]) => `<th class="${r ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.length ? list.map((r) => `<tr>${r.map((c, i) => `<td class="${head[i][1] ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${head.length}">No data yet.</td></tr>`}${foot ? `<tr class="tot">${foot.map((c, i) => `<td class="${head[i][1] ? 'n' : ''}">${c}</td>`).join('')}</tr>` : ''}</tbody></table></div>`;
   // bars: series = [[name, colour, values]], null = nothing recorded
-  function Bars(labels, series, fmt = (v) => n(v), stack = false) {
+  function Bars(labels, series, fmt = (v) => n(v), stack = false, hi = null) {
     const W = 480, H = 170, base = 140, top = 24, slot = W / Math.max(1, labels.length);
     const tot = labels.map((_, i) => (stack ? sum(series, (s) => s[2][i]) : Math.max(0, ...series.map((s) => s[2][i] || 0))));
     const max = Math.max(1e-9, ...tot), h = (v) => (v / max) * (base - top), bw = Math.min(34, (slot * 0.66) / (stack ? 1 : series.length));
@@ -94,7 +99,7 @@
         if (v === null || v === undefined || Number.isNaN(v)) return;
         const x = stack ? cx - bw / 2 : cx - (bw * series.length) / 2 + s * bw;
         if (stack) y -= h(v); else y = base - h(v);
-        out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 1.5).toFixed(1)}" height="${h(v).toFixed(1)}" fill="${color}"/>`;
+        out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 1.5).toFixed(1)}" height="${h(v).toFixed(1)}" fill="${hi && hi(v) ? '#c8102e' : color}"/>`;
         if (!stack && v) out += `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle"${series.length > 1 && labels.length > 6 ? ' style="font-size:8px"' : ''}>${fmt(v)}</text>`;
       });
       if (stack && tot[i]) out += `<text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle">${fmt(tot[i])}</text>`;
@@ -149,15 +154,36 @@
     const adT = sum(ad, 'amount'), adRev = sum(ad, (r) => r.amount * (r.roas || 0)), roas = adT ? adRev / adT : 0, shop = sum(ad.filter((r) => r.group === 'Shopee'), 'amount');
     const planned = plan.some((r) => rev(r) || mk(r));
     const none = '<p class="dv-src">No data yet.</p>';
+    const evBars = ms.map((m, i) => [m, evCount[i]]).filter(([, v]) => v);
+    const padelQ = S ? sum(S.padel, 'good') : 0, slipQ = S ? sum(S.slip, 'good') : 0, focus = padelQ + slipQ;
+    const gapSizes = S ? sum([...S.padel, ...S.slip], (x) => x.out.length) : 0;
+    // every other product is counted in exactly one group
+    const left = S ? S.all.filter((x) => !S.padel.includes(x) && !S.slip.includes(x)) : [];
+    const groupOf = (x) => (/flex\s*gel/i.test(x.name) ? 'Flex Gel' : /tivat/i.test(x.name) ? 'Tivat' : /rora/i.test(x.name) ? 'Rora' : 'Others');
+    const others = ['Flex Gel', 'Tivat', 'Rora', 'Others'].map((l) => [l, sum(left.filter((x) => groupOf(x) === l), 'good')]);
     const out = [];
     const add = (key, title, about, body, tables = [], extra = {}) => out.push({ key, title, about, body, tables, period: extra.period || `${y} · up to ${day(to)}`, color: extra.color || '#15171c', ...extra });
 
-    add('overview', 'Offline Business Overview', 'Events, retail sales, partners and stock', `
-      <div class="dv-g c4">
-        <div class="dv-c"><h3><i>01</i>Offline events</h3><span class="big">${n(E.length)} events</span><p class="sub">in ${y}</p>${L('On-site sales', jt(onSite))}${L('Sponsored shoes', `${n(pairs)} pairs`)}<p class="sub" style="margin-top:.8em">Events per month</p>${Bars(ms.filter((m) => !E.length || m >= E[0].date.slice(0, 7)).map(mon), [['Events', '#15171c', ms.map((m, i) => [m, evCount[i]]).filter(([m]) => !E.length || m >= E[0].date.slice(0, 7)).map(([, v]) => v)]])}${peak ? `<p class="sub">Busiest: ${ms.filter((_, i) => evCount[i] === peak).map(mon).join(', ')} · ${peak} events</p>` : ''}</div>
-        <div class="dv-c"><h3><i>02</i>Shop-in-shop</h3><span class="big">${jt(O.rv)}</span><p class="sub">shop-in-shop / retail sales</p>${L('Share of offline sales', pct(O.rv, O.total))}${L('All offline sales', jt(O.total))}${L('Partners', `${n(O.partners.length)} · ${n(O.rq)} items`)}${top3.map((p, i) => Bar(esc(p.name), pct(p.v, O.rv), p.v / O.rv, !i)).join('')}${rest.length ? Bar(`${rest.length} other partners`, pct(sum(rest, 'v'), O.rv), sum(rest, 'v') / O.rv) : ''}</div>
-        <div class="dv-c"><h3><i>03</i>Collaboration</h3>${SP.length ? `<span class="big">${jt(sum(SP, (s) => s.monthly * s.months))}</span><p class="sub">sponsorship contract value</p>${SP.map((s) => L(esc(s.name), `${n(s.months)} months`)).join('')}` : none}${L('Communities', n(C.length))}${L('Members*', n(members))}${L('Activities*', n(acts))}${L('Co-brand proposals', n(CO.length))}${CO.map((c) => `<span class="dv-chip" style="margin:.5em .3em 0 0">${esc(c.name)}</span>`).join('')}${counted < C.length ? `<p class="dv-src" style="margin-top:.7em">*Numbers are available for ${counted} of ${C.length} communities.</p>` : ''}</div>
-        <div class="dv-c"><h3><i>04</i>Warehouse stock</h3>${S ? `<span class="big">${n(S.good)} pcs</span><p class="sub">good stock · ${esc(day(S.asOf))} ${S.asOf.slice(0, 4)}</p>${L('Damaged', `${n(S.damaged)} pcs`)}${L('Offline sales this month', `${n(sum(O.mtd, 'qty'))} pcs`)}${L('Models out of stock', n(S.empty.length))}${L('Models with size gaps', n(S.gaps.length))}${Bar('Padel Pulse', `${n(sum(S.padel, 'good'))} pcs`, sum(S.padel, 'good') / S.good, true)}${Bar('Slippers', `${n(sum(S.slip, 'good'))} pcs`, sum(S.slip, 'good') / S.good)}${Bar('Other products', `${n(S.good - sum(S.padel, 'good') - sum(S.slip, 'good'))} pcs`, (S.good - sum(S.padel, 'good') - sum(S.slip, 'good')) / S.good)}` : none}</div>
+    add('overview', 'Offline Progress', 'Events, retail sales, partners and stock', `
+      <div class="dv-g c4 dv-ov">
+        <div class="dv-c"><h3><i>01</i>Offline events</h3><p class="hero"><b>${n(E.length)}</b><span>events<br>in ${y}</span></p><hr>
+          <div class="two"><div><b class="r">${jt(onSite)}</b><span>on-site sales</span></div><div><b>${n(pairs)} pairs</b><span>sponsored shoes</span></div></div>
+          <p><b>${n(E.filter((e) => e.pairs > 0).length)} events supported with shoes</b></p>
+          <h4>Events per month</h4>${evBars.length ? Bars(evBars.map(([m]) => mon(m)), [['Events', '#a5a8ae', evBars.map(([, v]) => v)]], (v) => n(v), false, (v) => v === peak) : none}${peak ? `<p class="sub">Busiest: ${ms.filter((_, i) => evCount[i] === peak).map(mon).join(', ')} · ${peak} events</p>` : ''}</div>
+        <div class="dv-c"><h3><i>02</i>Shop-in-shop</h3><span class="big">${jt(O.rv)}</span><p class="sub">shop-in-shop / retail sales</p>
+          <div class="box"><p class="hero"><b class="r">${pct(O.rv, O.total)}</b><span><strong>of all offline sales</strong><br>${jt(O.total)}</span></p><p class="sub">${n(O.partners.length)} partners · ${n(O.rq)} items sold</p></div>
+          <h4>Sales share by partner</h4>${top3.map((p, i) => Bar(esc(p.name), pct(p.v, O.rv), p.v / O.rv, !i)).join('')}${rest.length ? Bar(`${rest.length} other ${rest.length === 1 ? 'partner' : 'partners'}`, pct(sum(rest, 'v'), O.rv), sum(rest, 'v') / O.rv) : ''}${top3.length ? `<p class="sub">${esc(top3[0].name)} has the biggest share: ${pct(top3[0].v, O.rv)} of retail sales.</p>` : none}</div>
+        <div class="dv-c"><h3><i>03</i>Collaboration</h3>${SP.map((s) => `<h4>${esc(s.name)} · ${esc(s.status)}</h4><p class="hero"><b>${s.monthly !== null && s.months !== null ? jt(s.monthly * s.months) : '–'}</b><span><strong>${n(s.months)} months</strong><br>${s.monthly === null ? '–' : jt(s.monthly)} / month</span></p>`).join('') || none}<hr>
+          <p><b>${n(C.length)} communities</b></p><p class="sub">${n(members)} members* · ${n(acts)} activities*</p><hr>
+          <h4>Co-brand proposals</h4><p><b>${n(CO.length)} partner proposals</b></p><div class="two">${CO.map((c) => `<div class="tag">${esc(c.name)}</div>`).join('')}</div>
+          ${CO.length ? '<h4>Proposed deal options</h4><div class="two"><div class="tag">A Wholesale</div><div class="tag">B Consignment</div></div><p class="sub">The terms are still a proposal and depend on a signed contract.</p>' : ''}${counted < C.length ? `<p class="dv-src">*Numbers are available for ${counted} of ${C.length} communities.</p>` : ''}</div>
+        <div class="dv-c"><h3><i>04</i>Warehouse stock</h3>${S ? `<span class="big">${n(S.good)} pcs</span><p class="sub">good stock · all warehouses</p><hr>
+          <div class="three"><div><span>Damaged</span><b>${n(S.damaged)}</b></div><div><span>Offline sales, ${mon(to)}</span><b>${n(sum(O.mtd, 'qty'))}</b></div><div><span>Models sold out</span><b>${n(S.empty.length)}</b></div></div><hr>
+          <h4>Padel & slipper focus</h4><p class="hero"><b>${n(focus)} pcs</b><span class="r"><strong>${n(gapSizes)} empty sizes</strong></span></p>
+          <div class="dv-split"><i style="width:${focus ? (padelQ / focus) * 100 : 0}%;background:#c8102e"></i><i style="width:${focus ? (slipQ / focus) * 100 : 0}%;background:#a5a8ae"></i></div>
+          <div class="two plain"><div><span>Padel Pulse · ${pct(padelQ, focus)}</span><b>${n(padelQ)} pcs</b></div><div><span>Slippers · ${pct(slipQ, focus)}</span><b>${n(slipQ)} pcs</b></div></div>
+          <p class="r"><b>${n(S.gaps.length)} models have size gaps</b></p><hr>
+          <h4>Other products · ${pct(S.good - focus, S.good, 0)} of stock</h4><p class="hero"><b>${n(S.good - focus)} pcs</b></p><p class="sub">${others.map(([l, v]) => `${l} ${n(v)}`).join(' · ')}</p><p class="dv-src">Stock as of ${esc(day(S.asOf))} ${S.asOf.slice(0, 4)}</p>` : none}</div>
       </div>${Notes('overview')}`, ['bd_text']);
 
     const known = E.filter((e) => e.cost !== null);
