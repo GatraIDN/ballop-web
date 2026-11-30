@@ -533,10 +533,10 @@
         V3.CH.map(([k]) => [`${R.dot(SALES_CH[k].color)}${SALES_CH[k].label}`, ...line(per[k])]), ['Total', ...line(t)])}`;
     };
     return { key: { income: inc(M.income), gmv: gm(M.gmv), orders: M.gmv.length }, title: 'Sales Report', period: mo, meta: [['Period', R.period(M.from, M.to)], ['Channels', 'Shopee, TikTok Shop, Tokopedia']],
-      body: `${R.h2('Sales summary', mo)}${R.tiles(cards.map(([title, rows, fn, fmt, sub, hero]) => R.tile(title, fmt(fn(rows)), sub, hero)), 3)}
-        ${((m) => `<div class="avoid">${R.h2('Monthly GMV and NMV', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}
+      body: `<div class="sales-page"><style>.sales-page td { padding-top: 3px; padding-bottom: 3px; } .part-head + .sales-page > h2:first-of-type { display: none; }</style>${R.h2('Sales summary', mo)}${R.tiles(cards.map(([title, rows, fn, fmt, sub, hero]) => R.tile(title, fmt(fn(rows)), sub, hero)), 3)}
         <div class="avoid">${R.h2('By channel', mo)}${R.table([['Summary'], ...V3.CH.map(([k]) => [SALES_CH[k].label, 1]), ['Total', 1]], cards.map(([title, rows, fn, fmt]) => { const per = V3.byCh(rows, fn); return [title, ...V3.CH.map(([k]) => fmt(per[k])), `<b>${fmt(fn(rows))}</b>`]; }))}</div>
-        ${part('Income details', `made and paid out in ${mo}`, M.sales)}${part('Carry over details', `earlier orders paid out in ${mo}`, M.carryOver)}`,
+        ${part('Income details', `made and paid out in ${mo}`, M.sales)}${part('Carry over details', `earlier orders paid out in ${mo}`, M.carryOver)}
+        ${((m) => `<div class="avoid">${R.h2('Monthly GMV and NMV', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}</div>`,
       note: 'Income = GMV − platform fee − shipping − affiliate + subsidy. On paid orders, GMV is after refunds. Ad costs taken from an order are in the platform fee. Balance adjustments are not included.' };
   }
 
