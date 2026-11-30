@@ -233,7 +233,7 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 
 # Customer service (30 Nov 2026)
 - Daily task CS (`dailytask_cs`, 10 tugas, modul `cs`) + report `public/admin-csreport.js` (tabel `cs_cases`, `cs_reviews`, `cs_topics`, `cs_text`; angka chat dari `csdaily`). Permintaan Mister Lee: report CS hanya sisi CS (komplain, tukar ukuran, retur, dll.), **tanpa angka penjualan**.
-- PDF CS = slide 16:9 (1280×720), **maksimal 3 slide** (permintaan user): ringkasan, kasus customer, ulasan/pertanyaan/rencana (slide 3 hilang kalau kosong). Kasus yang tidak muat ditulis jumlahnya; detail lengkap ada di tab Report. Tombol PDF di menu Customer service memakai slide yang sama.
+- PDF CS = slide 16:9 (1280×720), **maksimal 4 slide** (permintaan user): ringkasan, Chat Performance (angka chat dari `csdaily`, tanpa penjualan), kasus customer, ulasan/pertanyaan/rencana (slide terakhir hilang kalau kosong). Kasus yang tidak muat ditulis jumlahnya; detail lengkap ada di tab Report. Tombol PDF di menu Customer service memakai slide yang sama.
 - Kasus customer tidak menyimpan nama atau kontak, cukup nomor pesanan. Kasus lama yang belum selesai ikut terbuka di form bulan berjalan. Jangan mengarang kasus; data kosong = belum dicatat.
 - Kasus dari data order (permintaan user): setelah import order + income, jalankan `python -I tools/daily/cs-reasons.py <out.json> "<file order Shopee>" "<file order TikTok>"`, lalu `node --env-file=.env tools/daily/cs-cases.js YYYY-MM <out.json>` (dry run), lalu `--write`. Nomor pesanan yang sudah ada dilewati, jadi isian CS tidak tertimpa. Alasan retur tidak ada di file export; jangan diisi sendiri.
 

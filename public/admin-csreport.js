@@ -89,7 +89,7 @@
   }
 
   // ---------- slides ----------
-  // At most 3 slides (1280 × 720). Long texts are cut and cases that do not fit are counted in a "more" line, so nothing
+  // At most 4 slides (1280 × 720): summary, chats, cases, feedback. Long texts are cut and cases that do not fit are counted in a "more" line, so nothing
   // is dropped silently; the full list is in the Report tab. Fitting is done in the opened page, after the fonts load.
   const CSS = `
   @page { size: 1280px 720px; margin: 0; }
@@ -102,6 +102,7 @@
   .foot { position: absolute; left: 56px; right: 56px; bottom: 20px; display: flex; justify-content: space-between; font-size: 12px; color: #6b7079; } .foot b { color: #c8102e; }
   .slide .dv.pdf { font-size: 15px; } .slide .dv-sec { background: none; } .slide .dv-c { padding: 1em 1.1em; } .slide .dv-c h3 { margin: 0 0 .6em; font-size: 1.15em; } .slide .dv-k { margin-bottom: 1em; } .slide .dv-k b { font-size: 1.7em; } .slide[data-key="cases"] .dv-k > div { padding: .45em .9em; } .slide .dv-b { margin: .5em 0; } .slide .dv-g { margin: 0; }
   .slide .dv-c .dv-t { margin: 0; } .slide .dv-c .dv-t table { font-size: 13px; }
+  .g-chat { grid-template-columns: 2fr 1fr; } .slide[data-key="chat"] .dv svg { max-height: 138px; } .slide[data-key="chat"] .dv-leg { margin: 0; }
   .g-main { grid-template-columns: 1fr 1.15fr 1.45fr !important; } .tasks { margin: 0; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.25; } .tasks li { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid #dddfe3; } .tasks span { flex: 1; } .tasks b { white-space: nowrap; color: #0b6a41; }
   .slide .flow { margin: 0; } .slide .flow table { font-size: 12.5px; line-height: 1.3; } .slide .flow th { white-space: nowrap; } .slide .flow td { overflow-wrap: anywhere; min-width: 84px; padding: 4px 7px; } .slide .flow td:nth-child(2) { min-width: 120px; } .slide .flow td:nth-child(3) { min-width: 172px; } .slide .flow td:nth-child(4) { min-width: 150px; } .slide .flow td:nth-child(5) { min-width: 220px; } .slide .flow td:nth-child(6) { min-width: 270px; } .slide .flow td:first-child { min-width: 0; white-space: nowrap; } .slide .dv-chip { white-space: nowrap; }
   .more { margin: 10px 0 0; font-size: 14px; font-weight: 700; color: #c8102e; } .more:empty { display: none; }
@@ -147,6 +148,22 @@
       <div class="dv-g c3 g-main"><div class="dv-c"><h3>Cases by type</h3>${C.length ? Object.entries(TYPE).map(([k, l]) => [l, C.filter((r) => r.type === k)]).filter(([, x]) => x.length).map(([l, x], i) => Bar(l, `${n(x.length)} · ${n(x.filter(isOpen).length)} open`, x.length / C.length, !i)).join('') : none('No customer cases recorded in this period.')}${why.length ? `<h3 style="margin-top:1em">Top cancellation reasons</h3>${why.slice(0, 5).map(([l, v]) => L(clip(l, 44), n(v))).join('')}` : ''}</div>
       <div class="dv-c"><h3>Chat service</h3>${ct.days ? `${Tbl([['Channel'], ['Chats', 1], ['Response', 1], ['CSAT', 1]], chat.map(([k, x]) => [`<b>${esc(S.CH[k].label)}</b>`, x.days ? n(x.chats) : '–', x.chats ? rate(x.rate) : '–', x.chats ? rate(x.csat) : '–']))}<div style="margin-top:1em">${L('Average response time', S.minutes(ct.responseTime))}${L('Customer satisfaction (CSAT)', rate(ct.csat))}${L('Days reported', n(ct.days))}</div><p class="dv-src" style="margin-top:.8em">Response: Shopee = chats replied, TikTok Shop = replied within 12 hours.</p>` : none('No chat report filled in for this period.')}</div>
       <div class="dv-c"><h3>Completed daily tasks</h3>${W.done.length ? `<ul class="tasks">${W.done.slice(0, 10).map((x) => `<li><span>${clip(x.name, 100)}</span><b>${one ? 'Done' : `${n(x.done)}/${n(x.need)} days`}</b></li>`).join('')}</ul>${W.done.length > 10 ? `<p class="more">+${W.done.length - 10} more tasks</p>` : ''}` : none('No completed tasks saved in this period.')}</div></div>` });
+
+    // the chat numbers of the daily CS report, without its sales numbers. Shopee and TikTok do not report the same
+    // things: what a channel does not have is "–", not 0
+    if (ct.days) {
+      const cr = (k) => S.rows(k, from, to), shop = [...cr('shopee'), ...cr('shopeeglobal')], tt = cr('tiktok'), has = tt.some((r) => r.chats || r.sessions);
+      const days = [];
+      for (let d = from; d <= to && days.length < 31; d = addDays(d, 1)) days.push(d);
+      const perDay = (k) => days.map((d) => { const l = S.rows(k, d, d); return l.length ? sum(l, 'chats') : null; });
+      const shopCell = (k, l, f) => (k === 'tiktok' || !l.days ? '–' : n(l[f]));
+      out.push({ key: 'chat', title: 'Chat Performance', about: 'Chats, response and customer satisfaction', body: `
+        <div class="dv-k k5">${K('Total chats', n(ct.chats), `${n(ct.days)} days reported`, 'r')}${K('Response rate', rate(ct.rate), 'weighted by chats')}${K('Average response time', S.minutes(ct.responseTime), 'weighted by chats')}${K('Customer satisfaction', rate(ct.csat), 'CSAT, days with a score')}${K('Store visitors', shop.length ? n(sum(shop, 'visitors')) : '–', 'Shopee only', 'dark')}</div>
+        <div style="margin-bottom:1em">${Tbl([['Channel'], ['Visitors', 1], ['Chats', 1], ['Replied', 1], ['Not replied', 1], ['Response rate', 1], ['Avg response time', 1], ['CSAT', 1]], chat.map(([k, x]) => [`<b>${esc(S.CH[k].label)}</b>`, shopCell(k, x, 'visitors'), x.days ? n(x.chats) : '–', shopCell(k, x, 'replied'), shopCell(k, x, 'unreplied'), x.chats ? rate(x.rate) : '–', x.chats ? S.minutes(x.responseTime) : '–', x.chats ? rate(x.csat) : '–']))}</div>
+        <div class="dv-g g-chat"><div class="dv-c"><h3>Chats per day</h3>${Bars(days.map((d, i) => (days.length <= 10 || !(i % 5) || i === days.length - 1 ? String(Number(d.slice(8))) : '')), [['Shopee', '#c8102e', perDay('shopee').map((v, i) => { const g = perDay('shopeeglobal')[i]; return v === null && g === null ? null : (v || 0) + (g || 0); })], ['TikTok Shop', '#15171c', perDay('tiktok')]], (v) => n(v), true)}</div>
+        <div class="dv-c"><h3>TikTok Shop chats</h3>${has ? `${L('Sessions', n(sum(tt, 'sessions')))}${L('Answered by AI only', n(sum(tt, 'chatAI')))}${L('Answered by CS only', n(sum(tt, 'chatAgent')))}${L('AI first, then CS', n(sum(tt, 'chatAIAgent')))}${L('Risky chat sessions', n(sum(tt, 'riskSessions')))}` : none('No TikTok Shop chats in this period.')}</div></div>
+        <p class="dv-src" style="margin-top:.7em">Response rate: Shopee = chats replied, TikTok Shop = replied within 12 hours. – = not available.</p>` });
+    }
 
     // open cases first (oldest first), then the solved ones (returns, complaints and exchanges before cancellations)
     const main = ['Tukar ukuran', 'Komplain produk', 'Retur / refund'];
