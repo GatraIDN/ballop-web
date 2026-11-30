@@ -227,8 +227,8 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 # Report divisi BD & Content Creator (30 Nov 2026)
 - `public/admin-division.js` + `lib/division.js` (kv `div_<tabel>`, cek `rev` per tabel). Halaman `dailytask_bd` dan `dailytask_cc` dibuka di tab Report; HTML yang sama dipakai di PDF (bahasa Inggris). BD mengikuti PPTX "경영성과 및 2027 운영계획", CC mengikuti Excel KPI bulanan, tetapi tanpa bagian Live team (permintaan user; kolom live di `cc_kpi` hanya disimpan, jangan ditampilkan lagi).
 - Penjualan offline, piutang, dan stok di report BD dihitung dari data admin, jangan diketik manual. Sisanya dari tabel yang diedit lewat tombol ✎. Angka kosong = belum diisi, bukan 0.
-- Laba rugi (`bd_pnl`) hanya untuk modul `finance`, dan masuk PDF hanya kalau kotaknya dicentang. Target dan biaya 2027 dalam juta rupiah.
-- Event online (`on_events`, `on_rules`): menu E-commerce > Event online, juga tampil di report BD. Event internal, tidak tampil di website publik.
+- Report BD hanya sampai bagian Padel & Slipper Stock (permintaan user). Rencana 2027, roadmap, online growth, dan laba rugi 2027 jangan ditampilkan lagi; datanya (`bd_plan`, `bd_mix`, `bd_miles`, `bd_road`, `bd_pnl`) tetap tersimpan. `bd_pnl` hanya untuk modul `finance`.
+- Event online (`on_events`, `on_rules`): menu E-commerce > Event online. Event internal, tidak tampil di website publik.
 - Foto disimpan sebagai data URL di kv (privat, dikompres di browser), bukan di folder public.
 
 # Finance (30 Nov 2026)

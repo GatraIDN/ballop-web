@@ -82,7 +82,7 @@
     { id: 'dailytask_fin', title: 'Daily task Finance', sub: 'Checklist harian, mingguan, dan bulanan Finance.', slots: FIN_SLOTS, tasks: FIN_SLOTS[0].tasks, group: (id) => (FIN_INFO.get(id) || ['Tugas lain'])[0], shared: true, by: '', report: 'fin', secret: 'Masukkan payroll per karyawan ke PDF', job: 'Finance', note: '' },
     { id: 'dailytask', title: 'Daily task', sub: 'Checklist harian e-commerce.', tasks: DEFAULT, full: true, note: 'Daily e-commerce tasks.' },
     { id: 'dailytask_cc', title: 'Daily task Content Creator', sub: 'Checklist harian Sam.', tasks: CC, shared: true, by: 'Sam', report: 'cc', job: 'Content Creator', note: 'Daily content creator tasks.' },
-    { id: 'dailytask_bd', title: 'Daily task BD', sub: 'Checklist harian Business Development.', tasks: BD_TASKS, group: (id) => BD_GROUP.get(id) || 'Tugas lain', shared: true, by: '', report: 'bd', secret: 'Masukkan laba rugi ke PDF (ada gaji dan laba)', job: 'Business Development', note: 'Daily business development tasks.' },
+    { id: 'dailytask_bd', title: 'Daily task BD', sub: 'Checklist harian Business Development.', tasks: BD_TASKS, group: (id) => BD_GROUP.get(id) || 'Tugas lain', shared: true, by: '', report: 'bd', job: 'Business Development', note: 'Daily business development tasks.' },
   ];
 
   function board(cfg) {

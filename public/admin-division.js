@@ -136,10 +136,9 @@
     const padel = all.filter((x) => /padel pulse/i.test(x.name)), slip = all.filter((x) => /slipper/i.test(x.name));
     return { all, padel, slip, good: sum(all, 'good'), damaged: sum(B.data.stock3pl, 'damaged'), skus: B.data.stock3pl.length, empty: all.filter((x) => x.out.length === x.sizes), gaps: all.filter((x) => x.out.length && x.out.length < x.sizes), asOf: B.data.stock3pl.map((r) => r.date || '').sort().pop() || '' };
   }
-  const planYear = (y) => { const has = (v) => rows('bd_plan').some((r) => r.month.startsWith(v)); const next = String(Number(y) + 1); return has(next) && !has(y) ? next : y; };
 
   function bdSections(to) {
-    const y = to.slice(0, 4), O = offline(y, to), E = events(y, to), S = stock(), py = planYear(y);
+    const y = to.slice(0, 4), O = offline(y, to), E = events(y, to), S = stock();
     const ms = months(y).filter((m) => m <= to.slice(0, 7));
     const onSite = sum(E, 'sales'), pairs = sum(E, 'pairs');
     const evCount = ms.map((m) => E.filter((e) => e.date.startsWith(m)).length), peak = Math.max(0, ...evCount);
@@ -148,11 +147,6 @@
     const C = rows('bd_community'), CO = rows('bd_cobrand'), SP = rows('bd_sponsor');
     const members = sum(C, 'members'), acts = sum(C, 'activities'), counted = C.filter((c) => c.members !== null).length;
     const top3 = O.partners.slice(0, 3), rest = O.partners.slice(3);
-    const plan = months(py).map((m) => rows('bd_plan').find((r) => r.month === m) || { month: m }), ps = (k) => sum(plan, k);
-    const rev = (r) => (r.online || 0) + (r.offline || 0) + (r.cobrand || 0), mk = (r) => (r.ads || 0) + (r.event || 0) + (r.content || 0);
-    const mix = rows('bd_mix').filter((r) => r.year === py), ad = mix.filter((r) => r.group !== 'Content'), ct = mix.filter((r) => r.group === 'Content');
-    const adT = sum(ad, 'amount'), adRev = sum(ad, (r) => r.amount * (r.roas || 0)), roas = adT ? adRev / adT : 0, shop = sum(ad.filter((r) => r.group === 'Shopee'), 'amount');
-    const planned = plan.some((r) => rev(r) || mk(r));
     const none = '<p class="dv-src">No data yet.</p>';
     const evBars = ms.map((m, i) => [m, evCount[i]]).filter(([, v]) => v);
     const padelQ = S ? sum(S.padel, 'good') : 0, slipQ = S ? sum(S.slip, 'good') : 0, focus = padelQ + slipQ;
@@ -210,57 +204,6 @@
       add('stock', 'Padel & Slipper Stock', 'Key products and empty sizes', `
         <div class="dv-k k5">${K('Good stock', `${n(S.good)} pcs`, `${n(S.skus)} SKUs · ${n(S.all.length)} models`, 'r')}${K('Damaged', `${n(S.damaged)} pcs`, `${pct(S.damaged, S.good + S.damaged)} of all stock`)}${K('Offline sales this month', `${n(sum(O.mtd, 'qty'))} pcs`, mon(to))}${K('Models out of stock', n(S.empty.length), 'every size empty')}${K('Models with size gaps', n(S.gaps.length), 'some sizes empty')}</div>
         <div class="dv-c" style="background:none;padding:0"><h3><i>01</i>Padel Pulse</h3>${table(S.padel)}</div><div class="dv-c" style="background:none;padding:0"><h3><i>02</i>Slippers</h3>${table(S.slip)}</div>${Notes('stock')}<p class="dv-src">From the latest warehouse data. The numbers at the top cover all products.</p>`, ['bd_text'], { period: `as of ${day(S.asOf)} ${S.asOf.slice(0, 4)}`, color: '#0e7a4b' });
-    }
-
-    const PL = rows('bd_pnl').filter((r) => r.month.startsWith(py)), COST = T?.bd_pnl ? T.bd_pnl.fields.filter((f) => f.type === 'num') : [];
-    const costOf = (r) => sum(COST, (f) => r[f.key]);
-    const planNet = PL.length ? ps(rev) - sum(PL, costOf) : null;
-    const pillar = (no, title, v, sub, body, note) => { const t = rows('bd_text').find((x) => x.section === 'plan' && x.title === note); return `<div class="dv-c"><h3><i>${no}</i>${title}</h3><span class="big">${v}</span><p class="sub">${sub}</p>${body}${t ? `<p style="margin-top:.7em">${esc(t.text)}</p>` : ''}</div>`; };
-    const PILL = ['Online growth', 'Offline expansion', 'Content'];
-    add('plan', `${py} Business Plan`, 'Targets, priorities and milestones', planned ? `
-      <div class="dv-k k3">${K(`${py} sales target`, jtp(ps(rev)), `Online ${n(ps('online'))} · Offline ${n(ps('offline'))} · Co-brand ${n(ps('cobrand'))}`, 'r')}${K('Base marketing budget', jtp(ps(mk)), `Online ${n(ps('ads'))} · Events ${n(ps('event'))} · Content ${n(ps('content'))}`)}${K('Co-brand target', jtp(ps('cobrand')), `${pct(ps('cobrand'), ps(rev))} of sales`, 'dark')}</div>
-      <div class="dv-g c3">
-        ${pillar('01', 'Online growth', jtp(ps('online')), 'sales target', `${L('Ads & promo budget', jtp(ps('ads')))}${L('Target ROAS', roas ? `${n(roas, 1)}x or more` : '–')}${L('Sales from ads', jtp(adRev))}${L('Organic sales', adRev ? jtp(ps('online') - adRev) : '–')}`, PILL[0])}
-        ${pillar('02', 'Offline expansion', jtp(ps('offline') + ps('cobrand')), 'direct sales + co-brand', `${L('Direct offline sales', jtp(ps('offline')))}${L('Co-brand', jtp(ps('cobrand')))}${L('Event budget', jtp(ps('event')))}`, PILL[1])}
-        ${pillar('03', 'Content', jtp(ps('content')), 'yearly budget', ct.map((r, i) => Bar(esc(r.name), jtp(r.amount), r.amount / (sum(ct, 'amount') || 1), !i)).join(''), PILL[2])}
-      </div>
-      <div class="dv-g c4">${rows('bd_miles').filter((r) => r.from.startsWith(py)).map((r) => `<div class="dv-c"><p style="color:#c8102e"><b>${mon(r.from)}${r.to && r.to !== r.from ? `–${mon(r.to)}` : ''}</b></p><h3>${esc(r.title)}</h3><p class="sub">${esc(r.text)}</p></div>`).join('')}</div>
-      ${rows('bd_text').filter((t) => t.section === 'plan' && !PILL.includes(t.title)).map((t) => `<p class="dv-note"><b>${esc(t.title)}</b>${esc(t.text)}</p>`).join('')}<p class="dv-src">1 jt = 1 million rupiah.</p>` : none, ['bd_plan', 'bd_mix', 'bd_miles', 'bd_text'], { period: py, color: '#c8102e' });
-
-    const pm = months(py), R = rows('bd_road').filter((r) => r.from.slice(0, 4) <= py && (r.to || r.from).slice(0, 4) >= py);
-    const road = [...new Set(R.map((r) => r.program))].map((p) => {
-      // overlapping activities go to an extra line
-      const lanes = [];
-      R.filter((r) => r.program === p).sort((a, b) => a.from.localeCompare(b.from)).forEach((r) => {
-        const a = Math.max(0, pm.indexOf(r.from)), e = r.to && r.to > r.from ? r.to : r.from, b = e > pm[11] ? 11 : pm.indexOf(e);
-        let l = lanes.find((x) => x[x.length - 1].b < a);
-        if (!l) lanes.push((l = []));
-        l.push({ a, b, r });
-      });
-      return lanes.map((l, i) => { let at = 0, h = ''; l.forEach(({ a, b, r }) => { if (a > at) h += `<td class="e" colspan="${a - at}"></td>`; h += `<td class="${r.key ? 'k' : ''}" colspan="${b - a + 1}">${esc(r.text)}</td>`; at = b + 1; }); if (at < 12) h += `<td class="e" colspan="${12 - at}"></td>`; return `<tr><td>${i ? '' : esc(p)}</td>${h}</tr>`; }).join('');
-    }).join('');
-    const line = (l, f, cls = '') => `<tr class="${cls}"><td>${l}</td>${plan.map((r) => `<td class="n">${f(r) ? n(f(r), 1) : '–'}</td>`).join('')}<td class="n"><b>${n(sum(plan, f), 1)}</b></td></tr>`;
-    const mh = `<th></th>${MON.map((m) => `<th class="n">${m}</th>`).join('')}<th class="n">${py}</th>`;
-    add('roadmap', `${py} Roadmap & Budget`, 'Activities and marketing budget per month', `
-      <div class="dv-t dv-road dv-wide"><table><thead><tr><th style="width:11%">Program</th>${MON.map((m) => `<th>${m}</th>`).join('')}</tr></thead><tbody>${road || '<tr><td colspan="13">No data yet.</td></tr>'}</tbody></table></div>
-      <div class="dv-t dv-wide"><table><thead><tr>${mh}</tr></thead><tbody>${line('Online ads & promo', (r) => r.ads)}${line('Offline events', (r) => r.event)}${line('Content', (r) => r.content)}${line('Total marketing', mk, 'tot')}${line('Co-brand target', (r) => r.cobrand, 'net')}</tbody></table></div>${Notes('roadmap')}<p class="dv-src">Budget in million rupiah (jt).</p>`, ['bd_road', 'bd_plan', 'bd_text'], { period: py, color: '#c8102e' });
-
-    add('online', `${py} Online Growth & Online Events`, 'Sales target, ads budget and promotion calendar', `
-      <div class="dv-k k5">${K('Online sales target', jtp(ps('online')), '', 'r')}${K('Ads & promo', jtp(ps('ads')), `${pct(ps('ads'), ps('online'))} of online sales`)}${K('Target ROAS', roas ? `${n(roas, 1)}x+` : '–', `${jtp(adRev)} from ads`)}${K('Organic sales', adRev ? jtp(ps('online') - adRev) : '–', adRev ? `${pct(ps('online') - adRev, ps('online'))} of online sales` : '')}${K('Shopee / TikTok', adT ? `${pct(shop, adT, 0)} / ${pct(adT - shop, adT, 0)}` : '–', 'of the ads budget', 'dark')}</div>
-      <div class="dv-g c2"><div class="dv-c"><h3>Online sales and ads per month</h3><p class="sub">in million rupiah (jt)</p>${Bars(MON, [['Sales target', '#15171c', plan.map((r) => r.online)], ['Ads & promo', '#c8102e', plan.map((r) => r.ads)]], (v) => n(v, 1))}</div>
-      <div class="dv-c"><h3>Ads budget split</h3><div class="dv-split"><i style="width:${adT ? (shop / adT) * 100 : 0}%"></i><i style="width:${adT ? 100 - (shop / adT) * 100 : 0}%"></i></div>${L('Shopee', jtp(shop))}${L('TikTok', jtp(adT - shop))}${ad.map((r) => Bar(esc(r.name), `${jtp(r.amount)} · ${pct(r.amount, adT, 0)}`, r.amount / (adT || 1), r.group === 'TikTok')).join('')}</div></div>
-      ${onlineHtml(py)}${Notes('online')}`, ['on_events', 'on_rules', 'bd_plan', 'bd_mix', 'bd_text'], { period: py, color: '#0b6f96' });
-
-    if (T?.bd_pnl) {
-      const pl = pm.map((m) => PL.find((r) => r.month === m)), by = (f) => pm.map((_, i) => f(plan[i], pl[i] || {}));
-      const tr = (l, f, cls = '') => { const v = by(f); return `<tr class="${cls}"><td>${l}</td>${v.map((x) => `<td class="n${x < 0 ? ' neg' : ''}">${x ? n(x, 1) : '–'}</td>`).join('')}<td class="n">${n(sum(v, (x) => x), 1)}</td></tr>`; };
-      const net = by((r, c) => rev(r) - costOf(c)), q = [0, 1, 2, 3].map((i) => sum(net.slice(i * 3, i * 3 + 3), (x) => x)), gross = ps(rev) - sum(PL, 'cogs');
-      add('pnl', `${py} Profit & Loss Forecast`, 'Confidential: includes salary and profit', PL.length ? `
-        <div class="dv-k">${K('Total sales', jtp(ps(rev)), '', 'r')}${K('Gross profit', jtp(gross), `${pct(gross, ps(rev))} gross margin`)}${K('Net profit', jtp(planNet), `${pct(planNet, ps(rev))} net margin`)}${K('Co-brand sales', jtp(ps('cobrand')), `${pct(ps('cobrand'), ps(rev))} of sales`, 'dark')}</div>
-        <div class="dv-g c2"><div class="dv-c"><h3>Sales per month (jt)</h3>${Bars(MON, [['Online', '#15171c', plan.map((r) => r.online)], ['Offline', '#c8102e', plan.map((r) => r.offline)], ['Co-brand', '#a5a8ae', plan.map((r) => r.cobrand)]], (v) => n(v), true)}</div>
-        <div class="dv-c"><h3>Sales mix and net profit</h3><div class="dv-split"><i style="width:${(ps('online') / ps(rev)) * 100 || 0}%"></i><i style="width:${(ps('offline') / ps(rev)) * 100 || 0}%"></i><i style="width:${(ps('cobrand') / ps(rev)) * 100 || 0}%"></i></div>${L('Online', pct(ps('online'), ps(rev)))}${L('Offline', pct(ps('offline'), ps(rev)))}${L('Co-brand', pct(ps('cobrand'), ps(rev)))}${q.map((v, i) => L(`Net profit Q${i + 1}`, jtp(v))).join('')}</div></div>
-        <div class="dv-t dv-wide"><table><thead><tr>${mh}</tr></thead><tbody>${tr('Sales', rev, 'tot')}${tr('Online', (r) => r.online || 0)}${tr('Offline', (r) => r.offline || 0)}${tr('Co-brand', (r) => r.cobrand || 0)}${tr('Cost of goods', (r, c) => -(c.cogs || 0))}${tr('Gross profit', (r, c) => rev(r) - (c.cogs || 0), 'tot')}${[['mpfee', 'Marketplace fee'], ['logistics', 'Logistics'], ['salary', 'Salary, BPJS & THR'], ['tax', 'Tax'], ['rent', 'Office rent'], ['office', 'Office & general'], ['promo', 'Promo & ads'], ['kol', 'KOL samples'], ['affiliate', 'Affiliate samples'], ['live', 'LIVE host & operations'], ['video', 'Video'], ['event', 'Offline events']].map(([k, l]) => tr(l, (r, c) => -(c[k] || 0))).join('')}${tr('Net profit', (r, c) => rev(r) - costOf(c), 'net')}
-        <tr><td>Net margin</td>${net.map((v, i) => `<td class="n">${pct(v, rev(plan[i]), 0)}</td>`).join('')}<td class="n"><b>${pct(planNet, ps(rev))}</b></td></tr></tbody></table></div><p class="dv-src">In million rupiah (jt). Net margin = net profit ÷ sales.</p>` : none, ['bd_pnl', 'bd_plan'], { period: py, color: '#5b21a6', secret: true });
     }
     return out;
   }
@@ -494,7 +437,7 @@
     if (!ready()) { wait(v, onlinePage); return; }
     const years = [...new Set([today().slice(0, 4), ...rows('on_events').map((e) => e.date.slice(0, 4))])].sort();
     if (!years.includes(oy)) oy = rows('on_events').some((e) => e.date.startsWith(today().slice(0, 4))) ? today().slice(0, 4) : years[years.length - 1];
-    v.innerHTML = `<header class="bar"><div><h1>Event online</h1><p class="muted">Kalender promo dan campaign marketplace. Data ini juga masuk ke report BD.</p></div><select id="oyear" class="field" aria-label="Tahun">${years.map((y) => `<option${y === oy ? ' selected' : ''}>${y}</option>`).join('')}</select></header>
+    v.innerHTML = `<header class="bar"><div><h1>Event online</h1><p class="muted">Kalender promo dan campaign marketplace.</p></div><select id="oyear" class="field" aria-label="Tahun">${years.map((y) => `<option${y === oy ? ' selected' : ''}>${y}</option>`).join('')}</select></header>
       ${editBtns(['on_events', 'on_rules'])}<div class="dv"><section class="dv-sec">${onlineHtml(oy)}</section></div>`;
     $('#oyear').addEventListener('change', (e) => { oy = e.target.value; onlinePage(); });
     $$('[data-edit]', v).forEach((b) => b.addEventListener('click', () => edit(b.dataset.edit, onlinePage)));
