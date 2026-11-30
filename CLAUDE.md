@@ -220,6 +220,7 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan masuk Platform Fee. Penyesuaian (iklan dari saldo, refund setelah cair) tidak masuk Ringkasan/Sales; dijelaskan di Income data per channel.
 - Carry over = order bulan sebelumnya yang cair bulan ini. Carry out = order bulan ini yang belum cair di akhir bulan (GMV, sebelum fee).
 - Ringkasan per bulan: grafik income per hari cair + 9 kartu v3 + tabel Sales / Carry Over / Carry Out / GMV. Jangan tambahkan lagi kartu order/iklan/offline. Data live ada di menu Live (`admin-live.js`).
+- Kartu bulanan per channel (`public/admin-trend.js`, format slide annual report) dipakai di Ringkasan, PDF Ringkasan, dan Daily Report. Penjualan bersih = `net` order tanpa batal dan retur (bukan GMV v3, yang termasuk retur). TikTok Ads di kartu hanya GMV Max. Perkiraan (garis putus-putus) hanya untuk bulan berjalan (rata-rata harian, minimal 7 hari) dan bulan depan (+10%), tidak masuk total.
 - "Copy teks report" tetap memakai hitungan daily report lama; tanggalnya diatur lewat tombol ✎.
 
 # Daily task & PDF gabungan (30 Nov 2026)
