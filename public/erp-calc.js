@@ -18,6 +18,8 @@
     if (!dec && /^-?\d{1,3}([.,]\d{3})+$/.test(s)) return Number(s.replace(/[.,]/g, ''));
     return Number(s.replace(',', '.'));
   }
+  // same rule as HQ: 0 = out of stock, up to the safety stock = low
+  const stockState = (q, safe) => (q < 0 ? 'Minus' : q === 0 ? 'Habis' : q <= n(safe) ? 'Stok Menipis' : 'Normal');
   const inRange = (d, f, t) => (!f || d >= f) && (!t || d <= t);
   const addDays = (d, k) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + k); return x.toISOString().slice(0, 10); };
   const orderKey = (r) => `${r.channel}|${r.orderId}`;
@@ -98,7 +100,7 @@
       const c = ch.get(o.channel) || {};
       o.open = !o.paid && !o.cancelled && o.gmvOrder > 0;
       o.estFee = o.open ? Math.round(o.gmvOrder * n(c.feePct) / 100) : 0;
-      o.estDate = o.date ? addDays(o.date, n(c.days)) : '';
+      o.estDate = o.lines.map((l) => l.estDate || '').sort().pop() || (o.date ? addDays(o.date, n(c.days)) : '');
     });
     return [...m.values()].sort((a, b) => b.date.localeCompare(a.date));
   }
@@ -107,7 +109,7 @@
     const prod = new Map(db.products.map((p) => [p.sku, p]));
     const ch = {};
     const C = (name) => (ch[name] = ch[name] || { name, orders: 0, qty: 0, gmvOrder: 0, gmv: 0, fee: 0, revenue: 0, adjust: 0 });
-    const t = { gross: 0, refund: 0, gmvOrder: 0, shipping: 0, orders: 0, qty: 0, cancelled: 0, gmv: 0, fee: 0, revenue: 0, adjust: 0, carryIn: 0, cogs: 0, cogsMissing: 0, unlinked: 0 };
+    const t = { gross: 0, refund: 0, gmvOrder: 0, shipping: 0, live: 0, salesCogs: 0, salesCogsMissing: 0, orders: 0, qty: 0, cancelled: 0, gmv: 0, fee: 0, revenue: 0, adjust: 0, carryIn: 0, cogs: 0, cogsMissing: 0, unlinked: 0 };
     const seen = new Set();
     const dead = new Set();
     db.sales.forEach((r) => {
@@ -116,7 +118,12 @@
       if (r.status === 'Batal') { dead.add(k); return; }
       const s = sale(r), c = C(r.channel);
       t.gross += s.gross; t.refund += s.refund; t.gmvOrder += s.gmv; t.shipping += s.shipping; t.qty += r.type === 'Komisi Live' ? 0 : n(r.qty);
-      c.gmvOrder += s.gmv; c.qty += s.qty;
+      c.gmvOrder += s.gmv + s.shipping; c.qty += s.qty;
+      if (r.type === 'Komisi Live') t.live += s.gmv;
+      else {
+        const p = prod.get(r.sku), q = n(r.qty) - (r.restock || !r.deduct ? n(r.refund) : 0);
+        if (q && (!p || p.hpp === null || p.hpp === undefined)) t.salesCogsMissing += q; else if (q) t.salesCogs += q * p.hpp;
+      }
       if (!seen.has(k)) { seen.add(k); t.orders++; c.orders++; }
     });
     t.cancelled = [...dead].filter((k) => !seen.has(k)).length;
@@ -178,7 +185,7 @@
       inv.qty += q;
       if (q < 0) inv.negative.push({ sku, wh, qty: q });
       if (p.hpp === null || p.hpp === undefined) inv.missing += Math.max(0, q); else inv.value += q * p.hpp;
-      if (q > 0 && p.safe && q < p.safe) inv.low.push({ sku, wh, qty: q, safe: p.safe });
+      if (stockState(q, p.safe) === 'Stok Menipis') inv.low.push({ sku, wh, qty: q, safe: p.safe });
     });
     inv.low.sort((a, b) => a.qty - b.qty);
     const carryOut = all.filter((o) => !o.cancelled && o.lines.length && inRange(o.date, from, to) && o.gmvOrder > 0 && (!o.paid || (to && o.payDate > to)));
@@ -234,6 +241,6 @@
     return { ...base, kind: 'Order', gmv, fee: gmv - n(s.payout), amount: 0, note: '' };
   }
 
-  const api = { n, parseAmount, inRange, addDays, orderKey, sale, income, stockKey, stock, history, banks, orders, summary, matchSku, fromOrder, fromSettlement };
+  const api = { n, parseAmount, stockState, inRange, addDays, orderKey, sale, income, stockKey, stock, history, banks, orders, summary, matchSku, fromOrder, fromSettlement };
   if (typeof module !== 'undefined') module.exports = api; else root.ErpCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);

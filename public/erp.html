@@ -4,29 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>BALLOP ERP</title>
-<link rel="icon" href="/img/ballop-mark-dark.png">
+<title>GTS Global Multi-Entity ERP</title>
 <link rel="stylesheet" href="/erp.css">
 </head>
 <body>
-<form id="login" class="login" hidden>
-  <img src="/img/ballop-logo-dark.png" alt="BALLOP" height="34">
-  <h1>BALLOP ERP</h1>
-  <label>Username<input id="lu" autocomplete="username" required></label>
-  <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
-  <p id="le" class="bad" role="alert"></p>
-  <button class="btn pri">Masuk</button>
-</form>
-<div id="app" hidden>
-  <aside id="side"></aside>
-  <div class="page">
-    <header id="top"></header>
-    <main id="main"></main>
+<div id="login" class="auth-wrapper" hidden>
+  <div class="auth-card" style="max-width:480px">
+    <div class="auth-header"><h1>GTS GLOBAL ERP</h1><p>Versi Ballop. Masuk pakai akun ballop.web.id, bukan akun ERP HQ.</p></div>
+    <form class="auth-body form-grid" id="loginForm">
+      <div class="field"><label for="lu">Username</label><input type="text" id="lu" autocomplete="username" required></div>
+      <div class="field"><label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password" required></div>
+      <div id="le" role="alert" style="color:#b91c1c;font-weight:700"></div>
+      <button class="btn btn-primary" style="padding:11px">Masuk</button>
+    </form>
   </div>
 </div>
-<div id="modal" class="modal" hidden></div>
+<div id="app" hidden></div>
+<div id="modal" class="modal-backdrop" hidden></div>
 <div id="toast" class="toast" role="status"></div>
-<datalist id="skus"></datalist>
 <script src="/admin-import.js"></script>
 <script src="/erp-calc.js"></script>
 <script src="/erp-i18n.js"></script>

@@ -206,3 +206,6 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Stok tidak disimpan, tapi dihitung dari `erp_moves` + penjualan yang dicentang "Potong stok". Stok awal 30 Nov 2026 = 2.095 pcs; potong stok baru mulai order 1 Des 2026.
 - HPP kosong = belum diisi (bukan 0), jadi laba tampil "Belum lengkap". Jangan mengarang HPP.
 - `tools/erp-seed.js` hanya untuk isi awal dan menolak jalan kalau ERP sudah ada isinya.
+- **UI wajib sama persis dengan ERP HQ** (permintaan user 30 Nov 2026): `erp.css` = stylesheet HQ (tambahan cuma di bagian bawah), susunan & teks ikut HQ. Tambahan hanya fitur fee (tab "Income & MP Fee", rincian fee di form, kolom MP Fee & Revenue Settle, bagian fee di dasbor) dan link Edit.
+- Template Excel penjualan & stok pakai nama kolom HQ. Batas stok aman default 20; stok 1–20 = Stok Menipis. Batas kas aman Rp412.467.518 = angka yang tampil di ERP HQ.
+- Data November 2026 sudah masuk (549 baris order, 349 income); order itu tidak memotong stok. Tombol Sinkron AI dan kirim tutup buku belum terhubung ke HQ.

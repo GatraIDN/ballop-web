@@ -30,7 +30,7 @@ const { stock } = require('../public/erp-calc');
     ['Pajak, PPN & jasa akuntansi', 'Pajak & Perizinan'], ['Gaji & BPJS', 'Gaji & SDM'], ['Listrik, internet & kantor', 'Operasional Umum'],
   ].map(([name, group]) => ({ name, group })));
   await put('settings', [{ stockFrom: next, krw: 0, krwDate: '', cashFloor: 0 }]);
-  await put('products', seed.products.map((p) => ({ ...p, hpp: null, safe: 0 })));
+  await put('products', seed.products.map((p) => ({ ...p, hpp: null, safe: 20 })));
   await put('moves', seed.stock.map((s) => ({ ...s, type: 'Saldo Awal', date: seed.date, lot: `OPENING-${seed.date}`, note: 'Saldo stok awal' })));
   const st = stock({ moves: await store.get('erp_moves', []), sales: [] });
   console.log(`tersimpan: ${[...st.values()].reduce((a, b) => a + b, 0)} pcs`, whs.map((w) => `${w} ${[...st].filter(([k]) => k.endsWith(`|${w}`)).reduce((a, [, q]) => a + q, 0)}`).join(', '));

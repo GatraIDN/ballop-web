@@ -1,347 +1,457 @@
-// BALLOP ERP texts. Indonesian is the key; text without a translation stays Indonesian.
-// One line per text: Indonesian | Korean | English | Vietnamese
+// GTS ERP texts: [Indonesian, Korean, English, Vietnamese]. The first is the key; text without a translation stays Indonesian.
+// Most texts are HQ's own wording. The marketplace fee texts and a few that could not be read were translated here.
 (() => {
-  const TEXT = `
-Dasbor|대시보드|Dashboard|Tổng quan
-Penjualan & income|매출 및 정산|Sales & income|Bán hàng & thu nhập
-Setoran bank|은행 입금|Bank deposits|Tiền gửi ngân hàng
-Pengeluaran & faktur|지출 및 증빙|Expenses & invoices|Chi phí & hóa đơn
-Impor & ekspor|수입 및 수출|Import & export|Nhập khẩu & xuất khẩu
-Stok & gudang|재고 및 창고|Stock & warehouses|Tồn kho & kho hàng
-Tutup buku harian|일일 마감|Daily closing|Chốt sổ hằng ngày
-Pengaturan data|기초 데이터 설정|Data settings|Cài đặt dữ liệu
-Pengaturan|설정|Settings|Cài đặt
-Riwayat perubahan|변경 이력|Change history|Lịch sử thay đổi
-Akuntansi & arus kas|회계 및 자금|Accounting & cash flow|Kế toán & dòng tiền
-Logistik & tutup buku|물류 및 마감|Logistics & closing|Kho vận & chốt sổ
-Keluar|로그아웃|Log out|Đăng xuất
-Muat ulang|새로고침|Reload|Tải lại
-Simpan|저장|Save|Lưu
-Batal|취소|Cancelled|Hủy
-Hapus|삭제|Delete|Xóa
-Edit|수정|Edit|Sửa
-Tambah|추가|Add|Thêm
-Buka|열기|Open|Mở
-Reset|초기화|Reset|Đặt lại
-Baris|행|Row|Dòng
-baris|행|rows|dòng
-Total|합계|Total|Tổng
-Cari|검색|Search|Tìm kiếm
-Status|상태|Status|Trạng thái
-Tanggal|날짜|Date|Ngày
-Catatan|비고|Note|Ghi chú
-Gudang|창고|Warehouse|Kho
-Toko Offline|오프라인 매장|Offline store|Cửa hàng
-Kanal|채널|Channel|Kênh
-Produk|상품|Product|Sản phẩm
-Warna|색상|Color|Màu
-Ukuran|사이즈|Size|Kích cỡ
-Ukuran KR|사이즈 (KR)|Size (KR)|Cỡ (KR)
-Ukuran EU|사이즈 (EU)|Size (EU)|Cỡ (EU)
-Kode SKU|SKU 코드|SKU code|Mã SKU
-Nama produk|상품명|Product name|Tên sản phẩm
-Nama produk (Korea)|상품명 (한국어)|Product name (Korean)|Tên sản phẩm (tiếng Hàn)
-HPP|매출원가|COGS|Giá vốn
-HPP per pcs|개당 원가|Cost per unit|Giá vốn mỗi đôi
-Harga jual|판매가|Selling price|Giá bán
-Batas stok aman|안전재고|Safety stock|Tồn kho an toàn
-Nilai stok|재고 금액|Stock value|Giá trị tồn kho
-Stok|재고|Stock|Tồn kho
-Qty|수량|Qty|SL
-Qty refund|환불 수량|Refund qty|SL hoàn
-Harga setelah diskon|할인 후 단가|Price after discount|Giá sau giảm
-Pendapatan ongkir|배송비 수입|Shipping income|Thu phí vận chuyển
-Potong stok|재고 차감|Deduct stock|Trừ tồn kho
-Refund masuk stok lagi|환불품 재입고|Restock refund|Nhập lại hàng hoàn
-Tanggal order|주문일|Order date|Ngày đặt
-Tanggal cair|정산일|Settlement date|Ngày quyết toán
-No. pesanan|주문번호|Order no.|Mã đơn
-No. referensi|참조번호|Reference no.|Số tham chiếu
-MP fee (total)|마켓플레이스 수수료 (합계)|Marketplace fee (total)|Phí sàn (tổng)
-Revenue settle|정산 매출|Settled revenue|Doanh thu quyết toán
-Fee %|수수료율|Fee %|Phí %
-GMV cair|정산 GMV|Settled GMV|GMV đã quyết toán
-GMV order|주문 GMV|Order GMV|GMV đơn hàng
-GMV order bersih|순주문 GMV|Net order GMV|GMV đơn hàng thuần
-dari GMV|GMV 대비|of GMV|của GMV
-harga setelah diskon, dikurangi refund|할인 후 금액에서 환불 차감|price after discount, less refunds|giá sau giảm, trừ hoàn tiền
-Penyesuaian|조정|Adjustments|Điều chỉnh
-Penyesuaian (iklan, dll.)|조정 (광고비 등)|Adjustments (ads etc.)|Điều chỉnh (quảng cáo...)
-tidak masuk MP fee|마켓플레이스 수수료에 미포함|not part of the marketplace fee|không tính vào phí sàn
-Uang bersih|순현금|Net cash|Tiền thuần
-revenue settle + penyesuaian|정산 매출 + 조정|settled revenue + adjustments|doanh thu quyết toán + điều chỉnh
-Revenue dari order lama (carry over)|이월 주문 정산 매출|Revenue from earlier orders (carry over)|Doanh thu từ đơn cũ
-order sebelum periode, cair di periode ini|이전 기간 주문, 이번 기간 정산|ordered before, settled in this period|đặt trước kỳ, quyết toán trong kỳ
-Belum cair (carry out)|미정산 (차기 이월)|Not settled yet (carry out)|Chưa quyết toán
-sebelum MP fee|수수료 차감 전|before marketplace fee|trước phí sàn
-Pesanan batal|취소 주문|Cancelled orders|Đơn đã hủy
-tidak masuk GMV|GMV에 미포함|not in GMV|không tính vào GMV
-Uang cair (settlement)|정산 금액|Settled money|Tiền đã quyết toán
-Order|주문|Orders|Đơn hàng
-pesanan|건|orders|đơn
-Pesanan|주문 수|Orders|Số đơn
-ongkir|배송비|shipping|vận chuyển
-Refund|환불|Refund|Hoàn tiền
-Laba rugi (dari uang yang cair)|손익 (정산 기준)|Profit & loss (settled basis)|Lãi lỗ (theo quyết toán)
-Laba kotor|매출총이익|Gross profit|Lợi nhuận gộp
-uang bersih − HPP|순현금 − 원가|net cash − COGS|tiền thuần − giá vốn
-Biaya operasional|운영비|Operating expenses|Chi phí hoạt động
-biaya tetap|고정비|fixed costs|chi phí cố định
-Laba / rugi usaha|영업손익|Operating profit / loss|Lãi / lỗ kinh doanh
-Belum lengkap|미완료|Incomplete|Chưa đủ
-lengkapi HPP dulu|원가를 먼저 입력하세요|fill in the costs first|hãy nhập giá vốn trước
-pcs tanpa HPP|개 원가 미입력|pcs without cost|đôi chưa có giá vốn
-income tanpa data order|건 주문 데이터 없음|payouts without order data|khoản thiếu dữ liệu đơn
-Kas & stok saat ini|현재 자금 및 재고|Cash & stock now|Tiền & tồn kho hiện tại
-Saldo bank|은행 잔액|Bank balance|Số dư ngân hàng
-rekening belum diisi|계좌 미등록|no bank account yet|chưa có tài khoản
-saldo awal + setoran − biaya lunas|기초잔액 + 입금 − 지급 완료 비용|opening + deposits − paid expenses|số dư đầu + tiền gửi − chi phí đã trả
-Estimasi dana belum cair|미정산 예상 금액|Estimated unsettled money|Tiền chưa quyết toán (ước tính)
-setelah estimasi fee|예상 수수료 차감 후|after estimated fees|sau phí ước tính
-Proyeksi kas 30 hari|30일 자금 예측|30-day cash projection|Dự báo tiền 30 ngày
-Nilai stok belum lengkap|재고 금액 미완료|Stock value incomplete|Giá trị tồn kho chưa đủ
-Nilai|금액|Value|Giá trị
-Alur laba rugi|손익 구조|Profit & loss flow|Cấu trúc lãi lỗ
-Pengeluaran per kategori|카테고리별 지출|Expenses by category|Chi phí theo loại
-Penjualan per kanal|채널별 매출|Sales by channel|Bán hàng theo kênh
-Saldo rekening bank|계좌별 잔액|Bank accounts|Tài khoản ngân hàng
-Stok di bawah batas aman|안전재고 미달|Below safety stock|Dưới mức an toàn
-Rekening|계좌|Account|Tài khoản
-Masuk|입금|In|Vào
-Keluar|출금|Out|Ra
-Saldo akhir|기말잔액|Closing balance|Số dư cuối
-Perlu dicek|확인 필요|Needs attention|Cần kiểm tra
-Isi rekening bank dan saldo awal|은행 계좌와 기초잔액을 입력하세요|Add bank accounts and opening balances|Nhập tài khoản và số dư đầu
-Isi rekening bank dan saldo awal dulu.|은행 계좌와 기초잔액을 먼저 입력하세요.|Add bank accounts and opening balances first.|Hãy nhập tài khoản và số dư đầu trước.
-SKU belum ada HPP, jadi laba belum bisa dihitung|개 SKU 원가 미입력, 손익 계산 불가|SKUs have no cost, so profit cannot be calculated yet|SKU chưa có giá vốn nên chưa tính được lãi
-baris order belum cocok dengan SKU gudang|개 주문 행이 창고 SKU와 미매칭|order lines not matched to a warehouse SKU|dòng đơn chưa khớp SKU kho
-koreksi stok menunggu admin|건 재고 조정 승인 대기|stock corrections waiting for admin|điều chỉnh kho chờ duyệt
-stok minus, cek riwayat mutasi|건 마이너스 재고, 이력 확인|negative stock, check the history|tồn kho âm, kiểm tra lịch sử
-order baru belum memotong stok|건 신규 주문 재고 미차감|new orders have not deducted stock|đơn mới chưa trừ kho
-Order dihitung dari tanggal order. GMV, MP fee dan revenue settle dihitung dari tanggal cair.|주문은 주문일 기준이며, 정산 GMV·수수료·정산 매출은 정산일 기준입니다.|Orders use the order date. GMV, marketplace fee and settled revenue use the settlement date.|Đơn hàng tính theo ngày đặt. GMV, phí sàn và doanh thu tính theo ngày quyết toán.
-Iklan yang sudah dipotong marketplace (Penyesuaian) jangan dicatat lagi di Pengeluaran, supaya tidak terhitung dua kali.|마켓플레이스에서 차감된 광고비(조정)는 중복 계산되지 않도록 지출에 다시 입력하지 마세요.|Ads already deducted by the marketplace (Adjustments) must not be entered again as expenses.|Không nhập lại quảng cáo đã bị sàn trừ (Điều chỉnh) vào Chi phí.
-Hari ini|오늘|Today|Hôm nay
-7 hari|7일|7 days|7 ngày
-Bulan ini|이번 달|This month|Tháng này
-30 hari|30일|30 days|30 ngày
-3 bulan|3개월|3 months|3 tháng
-Semua|전체|All|Tất cả
-Semua kanal|전체 채널|All channels|Tất cả kênh
-Semua status|전체 상태|All statuses|Tất cả trạng thái
-Cari no. pesanan, SKU, nama…|주문번호, SKU, 이름 검색…|Search order no., SKU, name…|Tìm mã đơn, SKU, tên…
-Unduh Excel|엑셀 다운로드|Download Excel|Tải Excel
-Unduh template Excel|엑셀 양식 다운로드|Download Excel template|Tải mẫu Excel
-Upload Excel|엑셀 업로드|Upload Excel|Tải lên Excel
-Belum ada data.|데이터가 없습니다.|No data yet.|Chưa có dữ liệu.
-Belum ada data di periode atau filter ini.|해당 기간/필터에 데이터가 없습니다.|No data for this period or filter.|Không có dữ liệu cho kỳ hoặc bộ lọc này.
-Bisa diketik langsung atau copy-paste dari Excel (Ctrl+V). Kolom bertanda * wajib diisi.|직접 입력하거나 엑셀에서 복사해 붙여넣기(Ctrl+V)하세요. * 표시는 필수입니다.|Type here or paste from Excel (Ctrl+V). Columns with * are required.|Nhập trực tiếp hoặc dán từ Excel (Ctrl+V). Cột có * là bắt buộc.
-Ambil order & income otomatis|주문·정산 자동 가져오기|Import orders & income|Tự động lấy đơn & thu nhập
-Ambil order & income|주문·정산 가져오기|Import orders & income|Lấy đơn & thu nhập
-Ambil dari data Ballop|발롭 데이터에서 가져오기|Import from Ballop data|Lấy từ dữ liệu Ballop
-Upload file asli Shopee / TikTok|Shopee / TikTok 원본 파일 업로드|Upload Shopee / TikTok export|Tải lên file gốc Shopee / TikTok
-Ada pratinjau sebelum disimpan. Data yang sudah ada tidak akan dobel.|저장 전 미리보기가 표시되며 기존 데이터는 중복되지 않습니다.|You get a preview before saving. Existing data is not duplicated.|Có xem trước khi lưu. Dữ liệu có sẵn không bị trùng.
-Rekap per order|주문별 요약|Summary per order|Tổng hợp theo đơn
-Income (settlement)|정산 내역|Income (settlement)|Thu nhập (quyết toán)
-Penjualan produk|상품 판매|Product sales|Bán sản phẩm
-Komisi live|라이브 수수료|Live commission|Hoa hồng live
-Komisi Live|라이브 수수료|Live commission|Hoa hồng live
-Komisi|수수료|Commission|Hoa hồng
-Komisi (%)|수수료율 (%)|Commission (%)|Hoa hồng (%)
-GMV live|라이브 GMV|Live GMV|GMV live
-Nama host live|라이브 진행자|Live host|Người live
-Penjualan ekspor|수출 판매|Export sales|Bán xuất khẩu
-Ekspor|수출|Export|Xuất khẩu
-Input order|주문 입력|Enter orders|Nhập đơn hàng
-Input income|정산 입력|Enter income|Nhập thu nhập
-Input penyesuaian|조정 입력|Enter adjustments|Nhập điều chỉnh
-Input komisi live|라이브 수수료 입력|Enter live commission|Nhập hoa hồng live
-Input penjualan ekspor|수출 판매 입력|Enter export sales|Nhập bán xuất khẩu
-Daftar order|주문 목록|Order list|Danh sách đơn
-Daftar income|정산 목록|Income list|Danh sách thu nhập
-Daftar penyesuaian|조정 목록|Adjustment list|Danh sách điều chỉnh
-Rumus: GMV − MP fee = revenue settle. Angka besar di atas memakai tanggal cair. Tabel di bawah berisi order yang dibuat atau cair di periode ini, jadi totalnya bisa berbeda.|공식: GMV − 수수료 = 정산 매출. 상단은 정산일 기준이고, 아래 표는 이 기간에 주문 또는 정산된 건이므로 합계가 다를 수 있습니다.|Formula: GMV − marketplace fee = settled revenue. The figures above use the settlement date. The table lists orders created or settled in this period, so totals can differ.|Công thức: GMV − phí sàn = doanh thu quyết toán. Số phía trên theo ngày quyết toán; bảng gồm đơn được đặt hoặc quyết toán trong kỳ nên tổng có thể khác.
-GMV = (qty − qty refund) × harga setelah diskon. Centang Potong stok kalau order ini mengurangi stok sekarang.|GMV = (수량 − 환불 수량) × 할인 후 단가. 현재 재고에서 차감할 주문만 재고 차감을 선택하세요.|GMV = (qty − refund qty) × price after discount. Tick Deduct stock if this order reduces stock now.|GMV = (SL − SL hoàn) × giá sau giảm. Chọn Trừ tồn kho nếu đơn này giảm tồn kho hiện tại.
-Isi GMV dan total semua fee marketplace dalam satu angka. Revenue settle dihitung otomatis. GMV = harga setelah diskon, dikurangi refund.|GMV와 수수료 합계를 입력하면 정산 매출이 자동 계산됩니다. GMV = 할인 후 금액 − 환불.|Enter GMV and all marketplace fees as one total. Settled revenue is calculated. GMV = price after discount, less refunds.|Nhập GMV và tổng phí sàn. Doanh thu được tính tự động. GMV = giá sau giảm trừ hoàn tiền.
-Untuk potongan saldo iklan, kompensasi dan koreksi dari marketplace. Pakai minus kalau uangnya dipotong.|광고비 차감, 보상, 마켓플레이스 조정용입니다. 차감은 마이너스로 입력하세요.|For ad deductions, compensation and marketplace corrections. Use a minus for deductions.|Dùng cho trừ tiền quảng cáo, bồi thường và điều chỉnh. Nhập số âm nếu bị trừ.
-Nominal|금액|Amount|Số tiền
-Nominal (minus = potongan)|금액 (마이너스 = 차감)|Amount (minus = deduction)|Số tiền (âm = bị trừ)
-Keterangan|설명|Description|Mô tả
-Tipe|유형|Type|Loại
-Jenis|유형|Type|Loại
-Perlu Dikirim|발송 대기|To ship|Chờ gửi
-Dikirim|배송 중|Shipped|Đã gửi
-Selesai|완료|Completed|Hoàn tất
-Retur|반품|Returned|Trả hàng
-Sudah cair|정산 완료|Settled|Đã quyết toán
-Belum cair|미정산|Not settled|Chưa quyết toán
-Lunas|지급 완료|Paid|Đã trả
-Belum Dibayar|미지급|Unpaid|Chưa trả
-Disetujui|승인|Approved|Đã duyệt
-Menunggu|승인 대기|Waiting|Chờ duyệt
-Ditolak|반려|Rejected|Từ chối
-Aman|정상|OK|Ổn
-Menipis|부족|Low|Sắp hết
-Habis|품절|Out of stock|Hết hàng
-Minus|마이너스|Negative|Âm
-Pilih SKU|SKU 선택|Choose SKU|Chọn SKU
-kosong|미입력|empty|trống
-Input setoran bank|은행 입금 입력|Enter bank deposits|Nhập tiền gửi
-Daftar setoran|입금 목록|Deposit list|Danh sách tiền gửi
-Catat uang yang benar-benar masuk ke rekening. Saldo bank otomatis bertambah.|실제 입금된 금액을 입력하면 잔액이 자동으로 증가합니다.|Record money that really arrived. The bank balance goes up automatically.|Ghi tiền thực nhận. Số dư tự động tăng.
-Tanggal masuk|입금/입고일|Date received|Ngày nhận
-Jenis setoran|입금 유형|Deposit type|Loại tiền gửi
-Rekening tujuan|입금 계좌|To account|Tài khoản nhận
-Pengirim / platform|입금자 / 플랫폼|Sender / platform|Người gửi / sàn
-Jumlah masuk|입금액|Amount received|Số tiền nhận
-Keterangan / periode settlement|내용 / 정산 기간|Description / settlement period|Mô tả / kỳ quyết toán
-No. referensi bank|은행 참조번호|Bank reference|Số tham chiếu ngân hàng
-Pencairan Marketplace|마켓플레이스 정산|Marketplace payout|Quyết toán từ sàn
-Pembayaran Mitra B2B / Toko|B2B / 매장 결제|B2B / store payment|Thanh toán B2B / cửa hàng
-Penerimaan Ekspor|수출 대금|Export payment|Tiền xuất khẩu
-Kiriman Dana dari HQ Korea|한국 본사 송금|Funds from HQ Korea|Tiền từ HQ Hàn Quốc
-Lainnya|기타|Other|Khác
-Input pengeluaran|지출 입력|Enter expenses|Nhập chi phí
-Daftar pengeluaran|지출 목록|Expense list|Danh sách chi phí
-Status Lunas mengurangi saldo bank. Belum Dibayar masuk ke proyeksi kas.|지급 완료는 잔액에서 차감되고, 미지급은 자금 예측에 반영됩니다.|Paid reduces the bank balance. Unpaid goes into the cash projection.|Đã trả làm giảm số dư. Chưa trả được tính vào dự báo tiền.
-Vendor / penerima|거래처 / 수취인|Vendor / payee|Nhà cung cấp / người nhận
-Kategori|카테고리|Category|Loại
-Rincian|상세 내용|Details|Chi tiết
-Nominal biaya|비용 금액|Amount|Số tiền
-Status bayar|지급 상태|Payment status|Trạng thái trả
-Rekening sumber|출금 계좌|From account|Tài khoản chi
-Tanggal bayar|지급일|Payment date|Ngày trả
-Jatuh tempo|만기일|Due date|Hạn trả
-Biaya tetap bulanan|월 고정비|Monthly fixed cost|Chi phí cố định
-No. faktur|세금계산서 번호|Invoice no.|Số hóa đơn
-Lampiran (gambar / PDF)|첨부 (이미지 / PDF)|Attachments (image / PDF)|Đính kèm (ảnh / PDF)
-Untuk menambah lampiran, simpan dulu lalu klik Edit di daftar.|첨부하려면 먼저 저장한 뒤 목록에서 수정을 클릭하세요.|To add attachments, save first, then click Edit in the list.|Để đính kèm, hãy lưu trước rồi bấm Sửa trong danh sách.
-Siapa pun yang punya link file bisa membukanya. Jangan upload KTP, kartu bank, atau dokumen rahasia.|파일 링크가 있는 사람은 누구나 열 수 있습니다. 신분증, 은행 카드, 기밀 문서는 업로드하지 마세요.|Anyone with the file link can open it. Do not upload ID cards, bank cards or confidential documents.|Ai có liên kết đều mở được tệp. Không tải lên giấy tờ tùy thân, thẻ ngân hàng hoặc tài liệu mật.
-Input impor & ekspor|수입·수출 입력|Enter import & export|Nhập xuất nhập khẩu
-Daftar impor & ekspor|수입·수출 목록|Import & export list|Danh sách xuất nhập khẩu
-Catatan ini tidak mengubah saldo bank, stok atau laba. Pembayarannya dicatat di Pengeluaran, barangnya di Barang Masuk.|이 기록은 잔액·재고·손익에 반영되지 않습니다. 대금은 지출에, 상품은 입고에 입력하세요.|This record does not change bank, stock or profit. Enter payments in Expenses and goods in Inbound.|Ghi chép này không đổi số dư, tồn kho hay lãi. Nhập thanh toán ở Chi phí và hàng ở Nhập kho.
-Tanggal PIB / PEB|통관일|Customs date|Ngày hải quan
-Negara mitra|상대국|Partner country|Nước đối tác
-Eksportir / importir|수출자 / 수입자|Exporter / importer|Bên xuất / nhập khẩu
-No. invoice / B/L|인보이스 / B/L 번호|Invoice / B/L no.|Số invoice / B/L
-Nilai barang|물품 금액|Goods value|Giá trị hàng
-Bea masuk & pajak|관세 및 세금|Duty & tax|Thuế nhập khẩu & thuế
-Kargo & forwarding|운송 및 포워딩|Cargo & forwarding|Vận chuyển & giao nhận
-Stok saat ini|현재 재고|Current stock|Tồn kho hiện tại
-Barang masuk|입고|Inbound|Nhập kho
-Barang Masuk|입고|Inbound|Nhập kho
-Saldo Awal|기초재고|Opening stock|Tồn đầu kỳ
-Saldo awal|기초잔액|Opening balance|Số dư đầu
-Mutasi antar gudang|창고 간 이동|Transfers|Chuyển kho
-Mutasi keluar|이동 출고|Transfer out|Chuyển đi
-Mutasi masuk|이동 입고|Transfer in|Chuyển đến
-Penjualan|판매|Sale|Bán hàng
-Koreksi|재고 조정|Correction|Điều chỉnh
-Koreksi stok|재고 조정|Stock correction|Điều chỉnh tồn kho
-Riwayat mutasi|재고 이력|Stock history|Lịch sử kho
-Stok per SKU|SKU별 재고|Stock per SKU|Tồn kho theo SKU
-Stok = saldo awal + barang masuk ± mutasi ± koreksi − penjualan yang memotong stok. Klik Edit untuk mengubah jumlah, HPP, harga atau nama. Perubahan jumlah tercatat sebagai koreksi.|재고 = 기초재고 + 입고 ± 이동 ± 조정 − 재고 차감 판매. 수정에서 수량·원가·가격·상품명을 변경할 수 있으며, 수량 변경은 조정으로 기록됩니다.|Stock = opening + inbound ± transfers ± corrections − sales that deduct stock. Click Edit to change quantity, cost, price or name. Quantity changes are logged as corrections.|Tồn kho = tồn đầu + nhập ± chuyển ± điều chỉnh − bán có trừ kho. Bấm Sửa để đổi số lượng, giá vốn, giá hoặc tên. Thay đổi số lượng được ghi là điều chỉnh.
-Input barang masuk|입고 입력|Enter inbound goods|Nhập hàng vào kho
-Barang masuk menambah stok. Untuk SKU baru, daftarkan dulu di Pengaturan > Produk / SKU.|입고 시 재고가 증가합니다. 신규 SKU는 설정 > 상품 / SKU에서 먼저 등록하세요.|Inbound adds stock. Register new SKUs first under Settings > Products / SKU.|Nhập kho làm tăng tồn. Đăng ký SKU mới trước ở Cài đặt > Sản phẩm / SKU.
-Daftar barang masuk & saldo awal|입고 및 기초재고 목록|Inbound & opening stock|Danh sách nhập kho & tồn đầu
-Stok masuk|입고 수량|Inbound qty|SL nhập
-No. B/L / LOT|B/L / LOT 번호|B/L / LOT no.|Số B/L / LOT
-Pemasok|공급처|Supplier|Nhà cung cấp
-Input mutasi antar gudang|창고 이동 입력|Enter transfers|Nhập chuyển kho
-Daftar mutasi|이동 목록|Transfer list|Danh sách chuyển kho
-Dari gudang|출고 창고|From|Từ kho
-Ke gudang|입고 창고|To|Đến kho
-Stok asal|출고지 재고|Stock at origin|Tồn kho nguồn
-Jumlah fisik sebenarnya|실제 수량|Actual quantity|Số lượng thực tế
-Alasan|사유|Reason|Lý do
-Penjelasan|상세 설명|Explanation|Giải thích
-Stok opname|재고 실사|Stock count|Kiểm kê
-Barang rusak|파손|Damaged|Hàng hỏng
-Salah input|입력 오류|Input error|Nhập sai
-Sampel / KOL / Gift|샘플 / KOL / 증정|Sample / KOL / gift|Mẫu / KOL / quà tặng
-Barang ditemukan|재고 발견|Item found|Tìm thấy hàng
-Sebagai admin, kamu bisa langsung menyimpan koreksi atau mengajukannya dulu.|관리자는 바로 저장하거나 먼저 승인을 요청할 수 있습니다.|As admin you can save directly or submit a request first.|Quản trị viên có thể lưu ngay hoặc gửi yêu cầu trước.
-Stok baru berubah setelah disetujui admin.|관리자 승인 후 재고가 변경됩니다.|Stock changes only after admin approval.|Tồn kho chỉ đổi sau khi quản trị viên duyệt.
-Simpan langsung|바로 저장|Save now|Lưu ngay
-Ajukan ke admin|관리자 승인 요청|Submit to admin|Gửi quản trị viên
-Setujui|승인|Approve|Duyệt
-Tolak|반려|Reject|Từ chối
-Daftar koreksi|조정 목록|Correction list|Danh sách điều chỉnh
-Perubahan|변경|Change|Thay đổi
-Diajukan oleh|요청자|Requested by|Người yêu cầu
-Diputuskan oleh|처리자|Decided by|Người quyết định
-Diinput oleh|입력자|Entered by|Người nhập
-Referensi|참조|Reference|Tham chiếu
-Edit stok & produk|재고 및 상품 수정|Edit stock & product|Sửa tồn kho & sản phẩm
-Sekarang|현재|Now|Hiện tại
-Stok sistem|시스템 재고|System stock|Tồn hệ thống
-Alasan kalau jumlah diubah|수량 변경 사유|Reason if quantity changes|Lý do nếu đổi số lượng
-Edit data|데이터 수정|Edit|Sửa dữ liệu
-Tambah data|데이터 추가|Add data|Thêm dữ liệu
-Alasan perubahan (masuk ke riwayat)|변경 사유 (이력에 저장)|Reason for the change (logged)|Lý do thay đổi (được ghi lại)
-Tutup buku disimpan di ERP ini. Belum terkirim otomatis ke ERP HQ.|마감은 이 ERP에 저장되며 본사 ERP로 자동 전송되지 않습니다.|The closing is saved in this ERP. It is not sent to the HQ ERP automatically.|Chốt sổ được lưu trong ERP này, chưa tự động gửi đến ERP của HQ.
-GMV order hari ini|당일 주문 GMV|Order GMV today|GMV đơn hàng trong ngày
-Revenue settle hari ini|당일 정산 매출|Settled revenue today|Doanh thu quyết toán trong ngày
-Pengeluaran lunas|지급 완료 지출|Paid expenses|Chi phí đã trả
-Stok akhir|기말재고|Closing stock|Tồn cuối
-Sudah dicek|확인 완료|Checked|Đã kiểm tra
-Saldo bank menurut sistem|시스템 은행 잔액|Bank balance (system)|Số dư theo hệ thống
-Saldo bank asli (lihat di aplikasi bank)|실제 은행 잔액 (은행 앱 확인)|Real bank balance (from the bank app)|Số dư thực tế (xem ứng dụng ngân hàng)
-Catatan untuk HQ|본사 전달 메모|Note for HQ|Ghi chú cho HQ
-Simpan tutup buku|마감 저장|Save closing|Lưu chốt sổ
-Riwayat tutup buku|마감 이력|Closing history|Lịch sử chốt sổ
-Setoran|입금|Deposits|Tiền gửi
-Pengeluaran|지출|Expenses|Chi phí
-Saldo sistem|시스템 잔액|System balance|Số dư hệ thống
-Saldo asli|실제 잔액|Real balance|Số dư thực
-Selisih|차이|Difference|Chênh lệch
-Cek|확인|Check|Kiểm tra
-Sama|일치|Match|Khớp
-Data berubah setelah ditutup|마감 후 데이터 변경됨|Data changed after closing|Dữ liệu đổi sau chốt sổ
-Produk / SKU|상품 / SKU|Products / SKU|Sản phẩm / SKU
-Gudang / toko|창고 / 매장|Warehouses / stores|Kho / cửa hàng
-Kanal penjualan|판매 채널|Sales channels|Kênh bán
-Rekening bank|은행 계좌|Bank accounts|Tài khoản ngân hàng
-Kategori biaya|비용 카테고리|Expense categories|Loại chi phí
-Kurs & aturan|환율 및 규칙|Rates & rules|Tỷ giá & quy tắc
-Daftar|목록|List|Danh sách
-Nama gudang / toko|창고 / 매장명|Warehouse / store name|Tên kho / cửa hàng
-Nama kanal|채널명|Channel name|Tên kênh
-Nama rekening|계좌명|Account name|Tên tài khoản
-Nama kategori|카테고리명|Category name|Tên loại
-Kelompok|그룹|Group|Nhóm
-Kode marketplace|마켓플레이스 코드|Marketplace code|Mã sàn
-Estimasi MP fee (%)|예상 수수료 (%)|Estimated fee (%)|Phí ước tính (%)
-Estimasi cair (hari)|예상 정산일수|Estimated days to settle|Số ngày quyết toán ước tính
-Tanggal saldo awal|기초잔액 기준일|Opening balance date|Ngày số dư đầu
-HPP kosong berarti belum diisi, bukan Rp0.|원가 공란은 미입력이며 0이 아닙니다.|An empty cost means not filled in, not zero.|Giá vốn trống nghĩa là chưa nhập, không phải 0.
-Potong stok untuk order mulai tanggal|재고 차감 시작 주문일|Deduct stock for orders from|Trừ kho cho đơn từ ngày
-Batas kas aman|최소 안전 자금|Minimum safe cash|Mức tiền an toàn
-Kurs: 100 IDR = … KRW|환율: 100 IDR = … KRW|Rate: 100 IDR = … KRW|Tỷ giá: 100 IDR = … KRW
-Tanggal kurs|환율 기준일|Rate date|Ngày tỷ giá
-Ambil kurs terbaru|최신 환율 가져오기|Get latest rate|Lấy tỷ giá mới nhất
-Semua data disimpan dalam rupiah. KRW cuma untuk tampilan, dan satu kurs dipakai untuk semua tanggal.|모든 데이터는 루피아로 저장됩니다. KRW는 표시용이며 모든 날짜에 동일한 환율이 적용됩니다.|All data is stored in rupiah. KRW is display only, with one rate for every date.|Mọi dữ liệu lưu bằng rupiah. KRW chỉ để hiển thị, dùng một tỷ giá cho mọi ngày.
-Waktu|시간|Time|Thời gian
-Oleh|작업자|By|Bởi
-Data|데이터|Data|Dữ liệu
-Aksi|작업|Action|Hành động
-Nama / nomor|이름 / 번호|Name / number|Tên / số
-Setiap tambah, edit dan hapus tercatat di sini: siapa, kapan, dan nilai sebelum & sesudah. Yang ditampilkan 500 perubahan terakhir.|추가·수정·삭제마다 작업자, 시간, 변경 전후 값이 기록됩니다. 최근 500건이 표시됩니다.|Every add, edit and delete is logged: who, when, and the values before and after. The latest 500 are shown.|Mọi thao tác thêm, sửa, xóa đều được ghi: ai, khi nào, giá trị trước và sau. Hiển thị 500 thay đổi mới nhất.
-Tersimpan|저장되었습니다|Saved|Đã lưu
-baris tersimpan|행 저장됨|rows saved|dòng đã lưu
-wajib diisi|필수 항목입니다|is required|là bắt buộc
-Cek sebelum disimpan|저장 전 확인|Check before saving|Kiểm tra trước khi lưu
-Sumber|출처|Source|Nguồn
-Mulai tanggal|시작일|From date|Từ ngày
-Potong stok dari gudang|재고 차감 창고|Deduct stock from|Trừ kho từ
-Jangan potong stok|재고 차감 안 함|Do not deduct stock|Không trừ kho
-Stok tidak cukup|재고 부족|Not enough stock|Không đủ tồn kho
-`;
+  const TEXT = [
+    ["Cabang Lokal", "현지법인", "Subsidiary", "Chi nhánh"],
+    ["Akuntansi & Arus Kas", "핵심 회계 · 자금 관리", "Accounting & Cash", "Kế toán & Dòng tiền"],
+    ["Dasbor (Laba Rugi & Kas)", "종합 대시보드 (손익·자금예측)", "Dashboard (P&L & Cashflow)", "Bảng điều khiển (Lãi lỗ & Dòng tiền)"],
+    ["Catatan Penjualan", "매출기록 (온·오프·라이브)", "Sales Ledger", "Ghi nhận Doanh thu"],
+    ["Catatan Setoran Bank", "입금기록 (실통장 입금)", "Bank Deposits", "Tiền vào Tài khoản"],
+    ["Catatan Pengeluaran & Faktur", "지출기록 (항목·인보이스 첨부)", "Expense & Invoices", "Chi phí & Hóa đơn"],
+    ["Logistik & Tutup Buku", "물류 · 일일 마감", "Logistics & Closing", "Kho vận & Chốt sổ"],
+    ["📋 Fokus Buku Besar (Layar Penuh)", "📋 원장 목록만 넓게 보기", "📋 Ledger Table Tab (Full Width)", "📋 Chế độ Sổ cái (Toàn màn hình)"],
+    ["↔ Geser garis tengah ke kiri/kanan untuk mengatur lebar form", "↔ 가운데 경계선을 좌우로 끌어 작성창 넓이를 자유롭게 조절하세요", "↔ Drag the center divider left/right to resize form width", "↔ Kéo đường ranh giới giữa sang trái/phải để chỉnh độ rộng"],
+    ["💰 Input Setoran Masuk Rekening Bank (IDR)", "💰 실제 통장 입금 기록 등록 (IDR)", "💰 Record Actual Bank Deposit (IDR)", "💰 Ghi nhận Tiền vào Ngân hàng (IDR)"],
+    ["📂 Upload Massal Setoran Bank", "📂 이전 통장 입금 내역 대량·일괄 등록", "📂 Bulk Bank Deposit Import", "📂 Nhập hàng loạt Tiền gửi NH"],
+    ["Unduh template Excel (.xlsx) dalam Bahasa Indonesia untuk mengunggah data sekaligus.", "샘플 엑셀(.xlsx)을 받아 과거 내역을 한 번에 작성·업로드하세요.", "Download the sample Excel (.xlsx) template to upload historical records at once.", "Tải file Excel mẫu (.xlsx) bằng Tiếng Việt để tải lên dữ liệu cùng lúc."],
+    ["📥 Unduh Excel Contoh (.xlsx)", "📥 샘플 엑셀(.xlsx) 다운로드", "📥 Sample Excel (.xlsx)", "📥 Tải Excel mẫu (.xlsx)"],
+    ["📤 Buka Upload Excel", "📤 엑셀 파일 업로드 열기", "📤 Upload Excel File", "📤 Tải file Excel"],
+    ["+ Tambah Rekening Bank Baru", "+ 신규 법인 통장/계좌 등록", "+ Register New Bank Account", "+ Thêm Tài khoản Ngân hàng"],
+    ["Nama Rekening", "계좌 별칭", "Account Alias", "Tên tài khoản"],
+    ["Nama Bank", "은행명", "Bank Name", "Ngân hàng"],
+    ["Nomor Rekening", "계좌번호", "Account Number", "Số tài khoản"],
+    ["Saldo Awal (IDR)", "기초 잔액 (IDR)", "Opening Balance (IDR)", "Số dư đầu kỳ (IDR)"],
+    ["Simpan Rekening", "계좌 저장", "Save Account", "Lưu tài khoản"],
+    ["Batal", "취소", "Cancel", "Hủy"],
+    ["Tanggal Masuk", "입금 일자", "Deposit Date", "Ngày nhận"],
+    ["Jenis Setoran", "입금 유형", "Deposit Type", "Loại tiền vào"],
+    ["Pencairan Marketplace (Shopee/TikTok)", "판매채널 정산 입금 (Shopee/TikTok 등)", "Channel Settlement", "Thanh toán sàn TMĐT"],
+    ["Pembayaran Mitra B2B / Toko", "오프라인/B2B 거래처 대금 입금", "B2B / Store Payment", "Thu tiền đối tác B2B"],
+    ["Penerimaan Ekspor", "수출 대금 입금", "Export Proceeds", "Tiền hàng xuất khẩu"],
+    ["Kiriman Dana dari HQ Korea", "한국 본사 운영자금 송금", "HQ Remittance", "Vốn chuyển từ HQ"],
+    ["Lainnya / Bunga / Pajak", "기타 이자/환급 입금", "Other / Interest", "Khoản thu khác"],
+    ["Rekening Bank Tujuan", "입금 통장 계좌", "Target Bank Account", "Tài khoản nhận"],
+    ["+ Tambah Rekening", "+ 신규 통장 등록", "+ Add Bank", "+ Thêm TK"],
+    ["-- Klik [+ Tambah Rekening] terlebih dahulu --", "-- [+ 신규 통장 등록] 버튼으로 계좌를 먼저 등록하세요 --", "-- Click [+ Add Bank] to register a bank account first --", "-- Nhấn [+ Thêm TK] để đăng ký tài khoản --"],
+    ["Nama Pengirim / Platform", "입금 업체 / 정산 플랫폼명", "Payer / Platform Name", "Đơn vị chuyển tiền"],
+    ["Jumlah Masuk Aktual (IDR)", "실제 통장 입금액 (IDR)", "Actual Deposit Amount (IDR)", "Số tiền thực nhận (IDR)"],
+    ["Keterangan / Periode Settlement", "입금 내용 / 정산 주차 적요", "Description / Settlement Batch", "Nội dung chuyển khoản"],
+    ["Contoh: Pencairan Shopee Minggu ke-3 Nov", "예: 11월 3주차 정산금 실입금", "e.g., Nov Week 3 batch settlement", "VD: Quyết toán tuần 3 tháng 11"],
+    ["No. Referensi Bank (Opsional)", "은행 거래번호 / 레퍼런스 (선택)", "Bank Reference No. (Optional)", "Số tham chiếu NH"],
+    ["📎 Lampiran Faktur / Nota / Foto Bukti", "📎 증빙 인보이스 / 영수증 / 현장사진 첨부", "📎 Invoice / Receipt / Photo Attachments", "📎 Đính kèm Hóa đơn / Chứng từ / Ảnh"],
+    ["Lampirkan Faktur/Foto: Tempel Clipboard (Ctrl+V), Seret & Lepas (1 atau Banyak File), atau Klik Pilih", "인보이스·영수증·현장사진 첨부 (Ctrl+V 붙여넣기 / 단일·다중 드래그 앤 드롭 / 클릭하여 선택)", "Attach Invoices/Photos: Paste Clipboard (Ctrl+V), Drag & Drop (Single/Multiple), or Click to Browse", "Đính kèm Hóa đơn/Ảnh: Dán Ctrl+V, Kéo thả 1 hoặc nhiều tệp, hoặc Nhấp chọn tệp"],
+    ["① Tempel tangkapan layar (Ctrl+V) | ② Seret & lepas 1 atau banyak file sekaligus | ③ Klik kotak ini untuk memilih file (Gambar, PDF, Excel)", "① 캡처 후 Ctrl+V 즉시 붙여넣기 | ② 파일 1개 또는 여러 개 마우스로 끌어다 놓기 | ③ 클릭하여 단일·다중 파일 선택 (이미지, PDF, 엑셀)", "① Paste screenshot via Ctrl+V | ② Drag & drop single or multiple files | ③ Click box to browse files (Image, PDF, Excel)", "① Dán ảnh chụp (Ctrl+V) | ② Kéo thả 1 hoặc nhiều tệp | ③ Nhấp để chọn tệp (Ảnh, PDF, Excel)"],
+    ["✓ Simpan Setoran Bank (Perbarui Saldo Rekening)", "✓ 통장 입금 내역 저장 (통장 실잔액 즉시 반영)", "✓ Save Bank Deposit", "✓ Lưu Tiền vào Ngân hàng"],
+    ["🏦 Buku Besar Setoran Bank", "🏦 통장 입금 원장", "🏦 Bank Deposit Ledger", "🏦 Sổ cái Tiền gửi NH"],
+    ["📥 Unduh CSV (Excel)", "📥 엑셀(CSV) 다운로드", "📥 Export CSV (Excel)", "📥 Tải xuống CSV (Excel)"],
+    ["📅 Periode Tanggal", "📅 조회기간 설정", "📅 Query Period", "📅 Kỳ truy vấn"],
+    ["Hari Ini", "오늘", "Today", "Hôm nay"],
+    ["7 Hari", "최근 7일", "Last 7D", "7 ngày"],
+    ["Bulan Ini", "이번달", "This Month", "Tháng này"],
+    ["30 Hari", "최근 30일", "Last 30D", "30 ngày"],
+    ["3 Bulan", "최근 3개월", "Last 3M", "3 tháng"],
+    ["Semua", "전체기간", "All Time", "Tất cả"],
+    ["Tanggal / No.", "입금일 / 번호", "Date / No.", "Ngày / Số"],
+    ["Rekening", "입금계좌", "Account", "Tài khoản"],
+    ["Tipe", "구분", "Type", "Phân loại"],
+    ["Pengirim & Keterangan", "업체명 · 적요", "Payer & Memo", "Người gửi & Nội dung"],
+    ["Jumlah Masuk", "실입금액", "Deposit Amount", "Số tiền nhận"],
+    ["Bukti", "증빙", "Slip", "Chứng từ"],
+    ["PIC", "작성자", "PIC", "Người lập"],
+    ["🚢 Input Data Impor / Ekspor & Bea Cukai (IDR)", "🚢 수입액 · 수출액 및 통관원가 등록 (IDR)", "🚢 Register Import / Export & Customs (IDR)", "🚢 Đăng ký Xuất Nhập Khẩu & Hải quan (IDR)"],
+    ["📂 Upload Massal Impor/Ekspor", "📂 이전 수입·수출 통관 자료 대량·일괄 등록", "📂 Bulk Import/Export Ledger Upload", "📂 Nhập hàng loạt Xuất Nhập Khẩu"],
+    ["Tanggal PIB / PEB", "통관 / 선적 일자", "Clearance / Ship Date", "Ngày thông quan"],
+    ["Jenis Perdagangan", "수출입 구분", "Trade Type", "Loại hình"],
+    ["IMPORT (Impor Masuk)", "IMPORT (현지법인 수입·통관)", "IMPORT (Import Inbound)", "IMPORT (Nhập khẩu)"],
+    ["EXPORT (Ekspor Keluar)", "EXPORT (타국·본사 향 수출)", "EXPORT (Export Outbound)", "EXPORT (Xuất khẩu)"],
+    ["Kode Negara Mitra", "상대 국가코드", "Partner Country", "Mã quốc gia"],
+    ["Nama Eksportir / Importir", "상대 법인 / 수출입 거래처명", "Partner Company", "Tên đối tác"],
+    ["Nilai Barang (IDR)", "물품 가액 (IDR)", "Goods Value (IDR)", "Trị giá hàng (IDR)"],
+    ["Bea Masuk & Pajak Impor (IDR)", "관세 · 통관세 (IDR)", "Customs Duty (IDR)", "Thuế hải quan (IDR)"],
+    ["Biaya Kargo & Forwarding (IDR)", "해상/항공 운임 및 포워딩 비용 (IDR)", "Freight & Forwarding (IDR)", "Cước vận chuyển (IDR)"],
+    ["Catatan", "비고", "Memo", "Ghi chú"],
+    ["✓ Simpan Data Impor/Ekspor", "✓ 수출입 · 통관 원장 저장", "✓ Save Trade Record", "✓ Lưu Sổ cái XNK"],
+    ["🌏 Buku Besar Impor & Ekspor", "🌏 수입 · 수출액 원장", "🌏 Import & Export Ledger", "🌏 Sổ cái Xuất Nhập Khẩu"],
+    ["Mitra & No. B/L", "상대국 · 거래처 · B/L", "Partner & B/L", "Đối tác & B/L"],
+    ["Nilai Barang", "물품대금", "Goods Value", "Tiền hàng"],
+    ["Bea Cukai", "관세/통관", "Duty", "Thuế HQ"],
+    ["Ongkos Kirim", "운송비", "Freight", "Cước phí"],
+    ["Total Biaya", "총 합계액", "Total Landed", "Tổng cộng"],
+    ["Dokumen", "통관서류", "Docs", "Chứng từ"],
+    ["Memo", "비고", "Memo", "Ghi chú"],
+    ["🔒 Aturan Kontrol Internal: Stok tidak dapat dihapus atau dikurangi secara manual. Pengurangan stok hanya terjadi otomatis melalui Catatan Penjualan. Ajukan Permintaan Koreksi ke Admin bila ada selisih.", "🔒 내부통제 원칙: 입고 등록만 가능하며 임의 삭제·수량 차감은 불가합니다. 재고 차감은 반드시 [매출기록] 등록으로만 자동 반영되며, 실사 오차/파손 수정은 [관리자 수정 요청]을 이용하세요.", "🔒 Governance Rule: Manual stock deletion or reduction is strictly disabled. Stock is deducted automatically via Sales Records only. Submit an Admin Adjustment Request for discrepancies.", "🔒 Quy tắc kiểm soát: Không thể tự ý xóa hoặc giảm tồn kho. Tồn kho chỉ tự động trừ khi ghi nhận Doanh thu. Nếu lệch kho, vui lòng Gửi yêu cầu điều chỉnh cho Admin."],
+    ["+ Gudang/Toko Baru", "+ 신규 창고·매장 등록", "+ New Warehouse/Store", "+ Thêm Kho/Cửa hàng"],
+    ["+ Produk SKU Baru", "+ 신규 품목(SKU) 등록", "+ New SKU", "+ Thêm SKU"],
+    ["🏢 Tambah Gudang / Toko Offline Baru", "🏢 신규 물류창고 / 오프라인 매장 등록", "🏢 Register Warehouse / Offline Store", "🏢 Thêm Kho / Cửa hàng mới"],
+    ["Tipe Lokasi", "창고/매장 구분", "Location Type", "Loại kho"],
+    ["MAIN_WAREHOUSE (Gudang Utama)", "MAIN_WAREHOUSE (물류창고)", "MAIN_WAREHOUSE (Main Warehouse)", "MAIN_WAREHOUSE (Kho chính)"],
+    ["OFFLINE_STORE (Toko Offline / Pop-up)", "OFFLINE_STORE (오프라인 직영/팝업매장)", "OFFLINE_STORE (Offline Store)", "OFFLINE_STORE (Cửa hàng)"],
+    ["DEFECTIVE (Gudang Retur/Rusak)", "DEFECTIVE (반품·불량 보류창고)", "DEFECTIVE (Defective Hold)", "DEFECTIVE (Kho hàng lỗi)"],
+    ["Kode Lokasi", "창고/매장 코드", "Code", "Mã kho"],
+    ["Nama Gudang / Toko", "창고 또는 매장명", "Warehouse / Store Name", "Tên kho / cửa hàng"],
+    ["Alamat Lengkap", "현지 상세 주소", "Address", "Địa chỉ"],
+    ["Simpan", "저장", "Save", "Lưu"],
+    ["Tutup", "닫기", "Close", "Đóng"],
+    ["👟 Tambah Master Produk (SKU) Baru", "👟 단건 신규 품목(SKU) 마스터 등록", "👟 Register Single Product SKU", "👟 Thêm Sản phẩm (SKU) mới"],
+    ["📊 Buka Tabel Excel Input Massal →", "📊 엑셀 표 형태로 여러 품목·입고 한 번에 등록하기 →", "📊 Open Excel Batch Table →", "📊 Mở Bảng Excel Nhập hàng loạt →"],
+    ["Kode SKU", "품명 (SKU 코드)", "Product Code (SKU)", "Mã SKU"],
+    ["Nama Produk (Lokal)", "현지어 제품명", "Local Product Name", "Tên SP địa phương"],
+    ["Nama Produk (Korea)", "한국어 제품명", "Korean Product Name", "Tên SP tiếng Hàn"],
+    ["Warna (Color)", "컬러 (색상)", "Color", "Màu sắc"],
+    ["Ukuran (Size)", "사이즈", "Size", "Kích cỡ"],
+    ["Harga Pokok (HPP) (IDR)", "매입 원가 (IDR)", "Unit Cost (IDR)", "Giá vốn (IDR)"],
+    ["Harga Jual Default (IDR)", "기본 판매단가 (IDR)", "Default Price (IDR)", "Giá bán (IDR)"],
+    ["Stok Aman", "안전재고 수량", "Safety Stock", "Tồn an toàn"],
+    ["Simpan SKU", "품목 등록", "Save SKU", "Lưu SKU"],
+    ["Stok Saat Ini", "현재고 현황", "Current Stocks", "Tồn kho hiện tại"],
+    ["+ Barang Masuk & Tabel Produk (Excel)", "+ 신규 물량 입고 · 제품DB 표 등록", "+ Inbound & Excel Product Sheet", "+ Nhập kho & Bảng SP (Excel)"],
+    ["⇄ Mutasi Antar Gudang/Toko", "⇄ 창고·매장간 재고이동", "⇄ Warehouse Transfer", "⇄ Điều chuyển kho"],
+    ["🛠️ Minta Koreksi ke Admin", "🛠️ 관리자 재고수정 요청", "🛠️ Request Adjustment", "🛠️ Yêu cầu điều chỉnh"],
+    ["📜 Riwayat Mutasi Stok", "📜 불변 수불부 원장", "📜 Movement Ledger", "📜 Lịch sử xuất nhập"],
+    ["📂 Upload Massal Master Produk & Stok Awal", "📂 제품 DB · 기초/이전 입고 재고 대량·일괄 등록", "📂 Bulk Product DB & Opening Stock Import", "📂 Nhập hàng loạt SP & Tồn đầu kỳ"],
+    ["📦 Stok Real-Time per Gudang & Toko Offline", "📦 창고 및 오프라인 매장별 실시간 재고 현황", "📦 Real-Time Stock by Warehouse & Store", "📦 Tồn kho Thực tế theo Kho & Cửa hàng"],
+    ["Semua Gudang & Toko Offline", "전체 창고 + 오프라인 매장 통합보기", "All Warehouses & Offline Stores", "Tất cả Kho & Cửa hàng"],
+    ["Lokasi Gudang / Toko", "창고 / 매장 구분", "Location", "Kho / Cửa hàng"],
+    ["Nama Produk", "제품명", "Product Name", "Tên sản phẩm"],
+    ["Warna", "컬러", "Color", "Màu"],
+    ["Ukuran", "사이즈", "Size", "Size"],
+    ["HPP Satuan", "원가", "Unit Cost", "Giá vốn"],
+    ["Nilai Persediaan", "재고 평가액", "Stock Value", "Giá trị tồn"],
+    ["Status", "상태", "Status", "Trạng thái"],
+    ["📥 Registrasi Barang Masuk & Master Produk Gaya Excel (Dukung Paste Ctrl+V)", "📥 신규 물량 입고 및 제품 DB 엑셀 테이블 등록 (클립보드 Ctrl+V 지원)", "📥 Excel-Style Product DB & Inbound Batch Registration (Supports Ctrl+V Paste)", "📥 Đăng ký Nhập kho & Sản phẩm dạng Bảng Excel (Hỗ trợ dán Ctrl+V)"],
+    ["🏢 Pilih Gudang / Toko Tujuan", "🏢 입고 대상 창고 / 오프라인 매장 선택", "🏢 Target Warehouse / Store", "🏢 Chọn Kho / Cửa hàng nhận"],
+    ["🚚 Pemasok / Pengirim", "🚚 공급처 / 발송지", "🚚 Supplier / Origin", "🚚 Nhà cung cấp"],
+    ["📝 Catatan Pemeriksaan", "📝 입고 검수 메모", "📝 Inspection Note", "📝 Ghi chú kiểm hàng"],
+    ["Barang diterima lengkap & baik", "정상 입고 검수 완료", "Received in good condition", "Đã kiểm nhận đủ"],
+    ["📊 Tabel Spreadsheet Produk Masuk (SKU / Nama / Warna / Ukuran / Stok / HPP)", "📊 제품 입고 품목 엑셀 시트 (품명 / 제품명 / 컬러 / 사이즈 / 재고 / 원가)", "📊 Product Inbound Spreadsheet (SKU / Name / Color / Size / Stock Qty / Unit Cost)", "📊 Bảng kê Sản phẩm Nhập kho (Mã / Tên SP / Màu / Size / SL / Giá vốn)"],
+    ["💡 Ketik langsung atau salin blok sel dari Excel (Ctrl+C) lalu klik sel mana saja dan tekan Ctrl+V! SKU/varian baru otomatis terdaftar ke DB.", "💡 직접 셀에 입력하거나, 엑셀(Excel)에서 [품명·제품명·컬러·사이즈·재고·원가] 영역을 복사(Ctrl+C) 후 아무 셀이나 클릭하고 Ctrl+V로 바로 붙여넣으세요! 신규 품목/옵션은 제품 DB에 자동 생성됩니다.", "💡 Type directly into cells OR copy a range from Excel (Ctrl+C), click any cell, and press Ctrl+V! New SKU variants are auto-created in Product DB.", "💡 Nhập trực tiếp hoặc sao chép vùng dữ liệu từ Excel (Ctrl+C), nhấp vào ô bất kỳ và nhấn Ctrl+V!"],
+    ["📋 Isi Contoh", "📋 샘플 채우기", "📋 Fill Sample", "📋 Điền mẫu"],
+    ["+ Baris", "+ 행 추가", "+ Add Row", "+ Thêm dòng"],
+    ["+ 5 Baris", "+ 5행", "+ 5 Rows", "+ 5 dòng"],
+    ["↺ Reset", "↺ 초기화", "↺ Clear", "↺ Làm mới"],
+    ["Stok Masuk", "재고 (입고수량)", "Inbound Qty", "SL Nhập"],
+    ["Harga Pokok (IDR)", "원가 (IDR)", "Unit Cost (IDR)", "Giá vốn (IDR)"],
+    ["Harga Jual (IDR)", "판매단가·선택 (IDR)", "Default Price (IDR)", "Giá bán (IDR)"],
+    ["Baris Terisi:", "작성 품목행:", "Filled Rows:", "Số dòng:"],
+    ["Total Qty Masuk:", "총 입고재고 수량:", "Total Inbound Qty:", "Tổng SL nhập:"],
+    ["Total Nilai HPP:", "총 입고원가 합계:", "Total Cost Value:", "Tổng giá vốn:"],
+    ["✓ Simpan Seluruh Baris & Tambahkan Stok Gudang (Otomatis Terjemahan AI)", "✓ 표 전체 품목 DB 자동반영 및 창고 입고 확정 (Cloudflare AI 다국어 번역 동시 수행)", "✓ Save All Rows to Product DB & Confirm Warehouse Inbound", "✓ Lưu toàn bộ Sản phẩm & Xác nhận Nhập kho"],
+    ["🔄 Mutasi Stok Antar Gudang / Toko Offline", "🔄 창고 ↔ 창고 / 오프라인 매장 재고 이동 (위치간 원자적 이동)", "🔄 Warehouse-to-Warehouse / Offline Store Stock Transfer", "🔄 Điều chuyển Tồn kho giữa Kho & Cửa hàng"],
+    ["Lokasi Asal (Keluar)", "출발 창고 / 매장 (차감)", "From Warehouse / Store", "Kho xuất đi"],
+    ["Lokasi Tujuan (Masuk)", "도착 창고 / 오프라인 매장 (증가)", "To Warehouse / Store", "Kho / Cửa hàng nhận"],
+    ["Produk (SKU)", "이동 품목 (SKU)", "Product (SKU)", "Sản phẩm"],
+    ["Jumlah Mutasi", "이동 수량", "Transfer Quantity", "Số lượng chuyển"],
+    ["Alasan Mutasi", "이동 사유", "Transfer Reason", "Lý do điều chuyển"],
+    ["Restock display toko offline", "오프라인 매장 진열 재고 보충", "Offline store restock", "Bổ sung hàng trưng bày"],
+    ["⇄ Jalankan Mutasi Stok", "⇄ 창고간 재고 이동 실행", "⇄ Execute Transfer", "⇄ Thực hiện điều chuyển"],
+    ["🛠️ Ajukan Permintaan Koreksi Stok ke Admin", "🛠️ 관리자에게 재고 수정 승인 요청", "🛠️ Request Stock Adjustment Approval", "🛠️ Gửi Yêu cầu Điều chỉnh Tồn kho"],
+    ["Gunakan formulir ini bila ada barang rusak, selisih stok opname, atau salah input. Stok hanya berubah setelah disetujui Admin.", "현장 파손·침수·분실·입고 오타로 시스템 재고와 실물이 다를 때 작성합니다. 최고관리자 승인 시에만 재고가 변경됩니다.", "Submit this form for damaged goods or stocktake discrepancies. Stock changes only upon Admin approval.", "Gửi yêu cầu khi hàng hỏng hoặc lệch kiểm kê. Tồn kho chỉ thay đổi khi Admin phê duyệt."],
+    ["Gudang / Toko", "대상 창고 / 매장", "Warehouse / Store", "Kho / Cửa hàng"],
+    ["Jumlah Fisik Sebenarnya", "실물 확인 후 변경 요청 수량", "Requested Actual Qty", "Số lượng thực tế"],
+    ["Kode Alasan", "사유 유형", "Reason Code", "Lý do"],
+    ["DAMAGED (Rusak / Basah / Cacat)", "DAMAGED (파손/침수/불량)", "DAMAGED (Damaged)", "DAMAGED (Hư hỏng)"],
+    ["COUNT_DIFF (Selisih Stok Opname)", "COUNT_DIFF (실사 재고차이)", "COUNT_DIFF (Stocktake Diff)", "COUNT_DIFF (Lệch kiểm kê)"],
+    ["INBOUND_TYPO (Salah Input Masuk)", "INBOUND_TYPO (입고 수량 오기입)", "INBOUND_TYPO (Inbound Typo)", "INBOUND_TYPO (Nhập sai SL)"],
+    ["SAMPLE_USE (Sampel Live / Marketing)", "SAMPLE_USE (마케팅/라이브 샘플)", "SAMPLE_USE (Marketing Sample)", "SAMPLE_USE (Hàng mẫu)"],
+    ["Penjelasan Detail", "상세 사유 설명", "Detailed Explanation", "Giải trình chi tiết"],
+    ["Jelaskan kronologi & bukti foto fisik.", "발생 경위 및 실사 내용을 상세히 기재하세요.", "Describe details and attach photo proof.", "Mô tả chi tiết và đính kèm ảnh."],
+    ["📨 Kirim Permintaan Koreksi", "📨 관리자에게 재고 수정 요청 제출", "📨 Submit Adjustment Request", "📨 Gửi yêu cầu duyệt"],
+    ["📋 Status Permintaan Koreksi Stok", "📋 재고 수정 요청 처리 현황", "📋 Adjustment Request History", "📋 Lịch sử Yêu cầu Điều chỉnh"],
+    ["Waktu", "요청일시", "Time", "Thời gian"],
+    ["Gudang/Toko", "창고/매장", "Location", "Kho"],
+    ["Perubahan Qty", "수량 변경요청", "Qty Change", "Thay đổi SL"],
+    ["Alasan", "사유 상세", "Reason", "Lý do"],
+    ["Foto", "현장사진", "Photo", "Ảnh"],
+    ["Pemohon / Catatan Admin", "요청자/코멘트", "Requester / Note", "Người gửi / Ghi chú"],
+    ["📜 Buku Besar Mutasi Stok (Jejak Audit Lengkap)", "📜 불변 재고 수불부 원장 (모든 증감 전표 추적)", "📜 Immutable Stock Movement Ledger", "📜 Sổ cái Xuất Nhập Tồn"],
+    ["Jenis", "수불유형", "Type", "Loại"],
+    ["Awal", "변경전", "Before", "Trước"],
+    ["Perubahan", "증감수량", "Delta", "Biến động"],
+    ["Akhir", "변경후 현재고", "After", "Sau"],
+    ["Ref. Bukti & Catatan", "근거전표 · 비고", "Ref & Note", "Mã CT & Ghi chú"],
+    ["Jumlah Transaksi", "조회 매출 전표수", "Voucher Count", "Số chứng từ"],
+    ["Total Retur / Refund", "조회기간 환불 차감액", "Period Refunds", "Tổng Hoàn tiền"],
+    ["Pendapatan Komisi Affiliate Live", "어필리에이트 라이브 수수료 매출", "Affiliate Live Commission", "Doanh thu Hoa hồng Live"],
+    ["📝 Input Penjualan Baru (IDR)", "📝 신규 매출 등록 (IDR)", "📝 New Sales Entry (IDR)", "📝 Đăng ký Doanh thu mới (IDR)"],
+    ["📂 Upload Massal Penjualan Historis (IDR)", "📂 이전 매출 자료 대량·일괄 등록 (IDR)", "📂 Bulk Historical Sales Import (IDR)", "📂 Nhập hàng loạt Doanh thu cũ (IDR)"],
+    ["① Klik [Unduh Template Excel] → ② Isi data di Excel → ③ Seret atau pilih file .xlsx/.csv di bawah (Kanal/Gudang/Rekening baru otomatis dibuat)", "① [샘플 엑셀 다운로드] 클릭 → ② 엑셀에서 이전 자료 작성·저장 → ③ 아래 영역에 파일 드래그 또는 클릭 선택 (미등록 채널·창고·계좌·품목 자동 생성)", "① Download Sample .xlsx → ② Fill historical rows in Excel → ③ Drop or select .xlsx/.csv below (Missing channels/accounts/SKUs auto-created)", "① Tải file mẫu (.xlsx) → ② Điền dữ liệu trong Excel → ③ Kéo thả hoặc chọn file .xlsx/.csv bên dưới"],
+    ["📥 Unduh Template Excel (.xlsx)", "📥 샘플 엑셀 양식(.xlsx) 다운로드", "📥 Download Sample Excel (.xlsx)", "📥 Tải file mẫu (.xlsx)"],
+    ["✕ Tutup", "✕ 닫기", "✕ Close", "✕ Đóng"],
+    ["Penjualan Ekspor", "수출 매출", "Export Sale", "Doanh thu Xuất khẩu"],
+    ["+ Tambah Kanal Penjualan / Mitra Baru", "+ 신규 판매채널 / 거래업체 직접 등록", "+ Add New Sales Channel / Partner", "+ Thêm Kênh bán / Đối tác mới"],
+    ["Tipe Kanal", "온·오프라인 구분", "Channel Type", "Phân loại"],
+    ["ONLINE (Marketplace / Online)", "ONLINE (온라인 플랫폼/자사몰)", "ONLINE (Online Platform)", "ONLINE (Trực tuyến)"],
+    ["OFFLINE (Toko Offline / Mitra B2B)", "OFFLINE (오프라인 매장/B2B업체)", "OFFLINE (Offline Store / B2B)", "OFFLINE (Cửa hàng / B2B)"],
+    ["Nama Kanal / Perusahaan", "채널명 또는 업체명", "Channel or Company Name", "Tên kênh / Công ty"],
+    ["Komisi Platform (%)", "기본 수수료율 (%)", "Fee Rate (%)", "Phí hoa hồng (%)"],
+    ["Siklus Cair (Hari)", "정산주기(일)", "Settlement Days", "Chu kỳ thanh toán"],
+    ["Simpan & Pilih Kanal", "채널 저장 후 선택", "Save & Select", "Lưu & Chọn"],
+    ["Tanggal Penjualan", "매출 일자", "Sale Date", "Ngày bán"],
+    ["Filter Kanal", "온·오프라인 필터", "Channel Filter", "Lọc kênh"],
+    ["Semua Kanal", "전체 채널", "All Channels", "Tất cả kênh"],
+    ["Pilih Kanal Penjualan / Mitra", "판매채널 / 거래업체 선택", "Sales Channel / Partner", "Chọn Kênh bán / Đối tác"],
+    ["+ Tambah Kanal Baru", "+ 판매채널·업체 직접 등록", "+ New Channel", "+ Thêm kênh mới"],
+    ["-- Tambahkan kanal penjualan terlebih dahulu --", "-- [+ 판매채널·업체 직접 등록]으로 첫 채널을 등록하세요 --", "-- Click [+ New Channel] to add your first sales channel --", "-- Nhấn [+ Thêm kênh mới] để tạo kênh bán --"],
+    ["📦 Pilih Gudang / Toko Pengiriman (Hanya produk berstok di gudang ini yang muncul)", "📦 출고 창고 / 오프라인 매장 선택 (선택한 창고의 입고 재고 품목만 아래 표에 표시됩니다)", "📦 Dispatch Warehouse / Store (Filters table to stocked items in this location)", "📦 Chọn Kho / Cửa hàng xuất (Chỉ hiển thị SP có tồn kho tại đây)"],
+    ["📊 Tabel Produk Terjual — Berbasis Stok Gudang & Paste Ctrl+V", "📊 판매 제품 엑셀 시트 — 입고 재고 기반 선택 및 Ctrl+V 지원", "📊 Sales Product Sheet — Inbound-Stock Filtered & Ctrl+V Paste", "📊 Bảng kê Sản phẩm Bán — Chọn theo Tồn kho & Dán Ctrl+V"],
+    ["💡 Pilih dari stok tersedia, atau salin [SKU · Warna · Ukuran · Qty · Harga] dari Excel (Ctrl+C) lalu tekan Ctrl+V di dalam tabel.", "💡 입고된 재고 상품만 선택 가능하며, 엑셀에서 [품명(SKU) · 컬러 · 사이즈 · 판매수량 · 판매단가] 또는 [품명 · 판매수량 · 판매단가]를 복사(Ctrl+C) 후 표 안에 Ctrl+V로 바로 붙여넣을 수 있습니다.", "💡 Select from stocked items OR copy [SKU · Color · Size · Sold Qty · Unit Price] from Excel (Ctrl+C) and press Ctrl+V inside the table.", "💡 Chọn từ hàng tồn kho hoặc sao chép [SKU · Màu · Size · SL · Đơn giá] từ Excel (Ctrl+C) rồi nhấn Ctrl+V vào bảng."],
+    ["Pilih Produk Berstok (SKU)", "입고재고 상품 선택 (품명 · 제품명)", "Stocked Product (SKU · Name)", "Sản phẩm có tồn (SKU)"],
+    ["Stok", "현재고", "In Stock", "Tồn kho"],
+    ["Terjual", "판매수량", "Sold Qty", "SL bán"],
+    ["Refund", "환불수량", "Refund", "SL hoàn"],
+    ["Subtotal", "순매출 소계", "Line Net", "Thành tiền"],
+    ["Disimpan di Server:", "서버 저장 금액(현지통화):", "Stored Local Total:", "Lưu nguyên tệ:"],
+    ["→ Estimasi KRW:", "→ 조회일 환율 원화환산:", "→ KRW Equivalent:", "→ Quy đổi KRW:"],
+    ["🚚 Pendapatan Ongkir (IDR)", "🚚 택배비 매출 (IDR)", "🚚 Shipping Fee Revenue (IDR)", "🚚 Doanh thu phí ship (IDR)"],
+    ["📅 Estimasi Tanggal Cair", "📅 정산 입금 예정일", "📅 Expected Settlement Date", "📅 Ngày dự kiến về tiền"],
+    ["Catatan / Memo", "비고 / 메모", "Memo", "Ghi chú"],
+    ["Catatan pesanan atau promo", "주문번호 묶음 또는 프로모션 특이사항", "Order batch or promo note", "Ghi chú đơn hàng"],
+    ["✓ Simpan Transaksi Penjualan (Otomatis Potong Stok Gudang)", "✓ 매출 전표 저장 (루피아/현지통화 원장 기록 + 재고 자동 차감)", "✓ Save Sales Voucher (Auto-Deducts Warehouse Stock)", "✓ Lưu Chứng từ Doanh thu (Tự động trừ tồn kho)"],
+    ["📈 Buku Besar Penjualan", "📈 매출 원장 내역", "📈 Sales Ledger", "📈 Sổ cái Doanh thu"],
+    ["Kanal / Gudang", "판매채널 / 출고처", "Channel / Warehouse", "Kênh / Kho"],
+    ["Rincian Item / Live", "판매 품목 · 라이브 내역", "Items / Live Info", "Chi tiết SP / Live"],
+    ["Penjualan Kotor", "총매출/수수료", "Gross / Comm.", "Tổng thu"],
+    ["Ongkir", "택배비매출", "Shipping", "Phí ship"],
+    ["Penjualan Bersih", "순매출 합계", "Net Revenue", "Doanh thu thuần"],
+    ["Dibuat Oleh", "작성자", "PIC", "Người lập"],
+    ["🎥 Input Pendapatan Komisi Siaran Affiliate Live", "🎥 어필리에이트 라이브 방송 중개 수수료 매출 입력", "🎥 Affiliate Live Broadcast Commission Revenue", "🎥 Nhập Doanh thu Hoa hồng Livestream Affiliate"],
+    ["Nama Host / Kreator / Siaran Live", "라이브 크리에이터 / MCN / 방송명", "Creator / Host / Session Name", "Tên Host / Phiên Live"],
+    ["Total Nilai Transaksi (GMV) (IDR)", "방송 총 거래액 GMV (IDR)", "Broadcast GMV (IDR)", "Tổng GMV (IDR)"],
+    ["Persentase Komisi (%)", "중개 수수료율 (%)", "Commission Rate (%)", "Tỷ lệ hoa hồng (%)"],
+    ["Pendapatan Komisi Bersih (Otomatis / Manual) (IDR)", "최종 중간 수수료 매출액 (자동계산 또는 직접입력) (IDR)", "Net Commission Revenue (IDR)", "Doanh thu hoa hồng thực nhận (IDR)"],
+    ["Sudah Dibayar (Lunas)", "출금 완료액 (통장 차감됨)", "Paid Outflows", "Đã thanh toán"],
+    ["Belum Dibayar (Terjadwal)", "미지급 · 지급예정액", "Scheduled Payables", "Chờ thanh toán"],
+    ["Transaksi Tanpa Faktur", "인보이스 미첨부 전표", "Missing Invoices", "Chứng từ thiếu hóa đơn"],
+    ["🧾 Input Bukti Pengeluaran & Lampiran Faktur (IDR)", "🧾 지출 전표 및 인보이스·현장사진 등록 (IDR)", "🧾 Register Expense Voucher & Invoices (IDR)", "🧾 Đăng ký Chi phí & Đính kèm Hóa đơn (IDR)"],
+    ["📂 Upload Massal Pengeluaran", "📂 이전 지출 전표 대량·일괄 등록", "📂 Bulk Expense Voucher Import", "📂 Nhập hàng loạt Chi phí"],
+    ["+ Buat Kategori Biaya Baru (Tersimpan Permanen di Daftar)", "+ 신규 지출 항목 직접 작성 (저장 후 영구 리스트에서 선택 가능)", "+ Create Custom Expense Category (Saved for Future Selection)", "+ Tạo Hạng mục Chi phí mới"],
+    ["Nama Kategori Biaya", "지출 항목명", "Category Name", "Tên hạng mục"],
+    ["Contoh: Biaya Seeding KOL / Sewa Forklift", "예: 인플루언서 시딩비 / 창고 지게차 렌탈", "e.g., KOL Seeding / Forklift Rental", "VD: Chi phí KOL / Thuê xe nâng"],
+    ["Kelompok Akun", "계정 분류", "Account Group", "Nhóm chi phí"],
+    ["Logistik & Bea Cukai", "물류/통관비", "Logistics & Customs", "Vận chuyển & Hải quan"],
+    ["Pemasaran / Iklan", "마케팅비", "Marketing & Ads", "Tiếp thị & Quảng cáo"],
+    ["Gaji & SDM", "인건비", "Payroll & HR", "Nhân sự & Lương"],
+    ["Sewa Gudang/Toko & Utilitas", "임차/관리비", "Rent & Utilities", "Thuê kho/cửa hàng"],
+    ["Pembelian Barang", "매입대금", "Merchandise Purchase", "Mua hàng hóa"],
+    ["Pajak & Perizinan", "세금/공과금", "Taxes & Duties", "Thuế & Phí"],
+    ["Operasional Umum", "일반운영비", "General Admin", "Vận hành chung"],
+    ["Termasuk biaya tetap bulanan", "매월 반복되는 고정비 항목입니다", "Recurring monthly fixed cost", "Chi phí cố định hàng tháng"],
+    ["Simpan & Pilih Kategori", "항목 저장 및 자동 선택", "Save & Select Category", "Lưu & Chọn"],
+    ["Tanggal Pengeluaran", "지출 발생일", "Expense Date", "Ngày chi"],
+    ["Rekening Sumber", "출금 계좌", "Source Account", "Tài khoản chi"],
+    ["Kas Kecil / Belum Ditentukan", "미지정 / 소액현금 시재", "Petty Cash / Unspecified", "Tiền mặt tại quỹ"],
+    ["Nama Vendor / Penerima", "지급처 / 업체명", "Vendor / Payee", "Nhà cung cấp"],
+    ["Status Pembayaran", "지급 상태", "Payment Status", "Trạng thái thanh toán"],
+    ["Lunas (Potong Saldo Rekening)", "출금완료 (통장 잔액 즉시 차감)", "Paid (Deduct Bank Now)", "Đã thanh toán (Trừ số dư NH)"],
+    ["Belum Dibayar / Terjadwal", "미지급·지급예정 (30일 자금예측 반영)", "Scheduled Payable", "Chưa thanh toán (Dự chi)"],
+    ["Jatuh Tempo", "결제 만기일 (미지급 시)", "Due Date", "Ngày đáo hạn"],
+    ["Biaya Tetap Bulanan (Sewa/Gaji)", "월 정기 고정비(임차료/급여 등)", "Monthly Fixed Cost", "Chi phí cố định tháng"],
+    ["Rincian Item & Nominal Biaya", "지출 항목별 금액 입력", "Expense Line Items", "Chi tiết các khoản chi"],
+    ["+ Buat Kategori Baru", "+ 신규 지출항목 직접 작성", "+ New Category", "+ Tạo hạng mục mới"],
+    ["+ Tambah Baris Biaya", "+ 항목 행 추가", "+ Add Item Row", "+ Thêm dòng chi phí"],
+    ["Pilih Kategori Biaya", "지출 항목 선택", "Expense Category", "Chọn hạng mục chi"],
+    ["[Pemasaran / Iklan] Biaya Iklan dan Promosi Online Toko", "[마케팅비] 온라인몰 퍼포먼스 광고·프로모션비", "[Marketing & Ads] Online Store Performance Advertising and Promotion Fees", "[Tiếp thị & Quảng cáo] Chi phí quảng cáo và khuyến mãi trực tuyến cửa hàng"],
+    ["[Pemasaran / Iklan] 인플루언서 시딩 및 라이브 진행비", "[마케팅비] 인플루언서 시딩 및 라이브 진행비", "[Marketing & Ads] 인플루언서 시딩 및 라이브 진행비", "[Tiếp thị & Quảng cáo] 인플루언서 시딩 및 라이브 진행비"],
+    ["[Logistik & Bea Cukai] Biaya Kirim Lokal dan Penukaran", "[물류/통관비] 로컬 택배 및 풀필먼트 발송비", "[Logistics & Customs] Local Shipping and Fulfillment Charges", "[Vận chuyển & Hải quan] Chi phí vận chuyển địa phương và hoàn thành"],
+    ["[Logistik & Bea Cukai] Bea Masuk Impor & Biaya Forwarding", "[물류/통관비] 수입통관 관세 및 포워딩 물류비", "[Logistics & Customs] Import Customs Duty & Forwarding Fee", "[Vận chuyển & Hải quan] Thuế nhập khẩu & Phí giao nhận (Forwarding)"],
+    ["[Logistik & Bea Cukai] 창고 부자재 및 포장재 구입비", "[물류/통관비] 창고 부자재 및 포장재 구입비", "[Logistics & Customs] 창고 부자재 및 포장재 구입비", "[Vận chuyển & Hải quan] 창고 부자재 및 포장재 구입비"],
+    ["[Pajak & Perizinan] 부가세 및 현지 세무·회계 기장료", "[세금/공과금] 부가세 및 현지 세무·회계 기장료", "[Taxes & Duties] 부가세 및 현지 세무·회계 기장료", "[Thuế & Lệ phí] 부가세 및 현지 세무·회계 기장료"],
+    ["[Gaji & SDM] 현지 임직원 급여 및 4대보험", "[인건비] 현지 임직원 급여 및 4대보험", "[Payroll & HR] 현지 임직원 급여 및 4대보험", "[Nhân sự & Lương] 현지 임직원 급여 및 4대보험"],
+    ["[Operasional Umum] Listrik, Internet & Perlengkapan Kantor (ATK)", "[일반운영비] 사무실 통신·전기·소모품비", "[General Admin] Electricity, Internet & Office Supplies", "[Chi phí vận hành chung] Tiền điện, Internet & Văn phòng phẩm"],
+    ["[Operasional Umum] 현지 출장·교통·기타 일반운영비", "[일반운영비] 현지 출장·교통·기타 일반운영비", "[General Admin] 현지 출장·교통·기타 일반운영비", "[Chi phí vận hành chung] 현지 출장·교통·기타 일반운영비"],
+    ["[Sewa Gudang/Toko & Utilitas] Biaya Sewa Gudang dan Biaya Pengelolaan Bulanan", "[임차/관리비] 창고·직영매장 월 임차료 및 관리비", "[Rent & Utilities] Warehouse and Direct Store Monthly Rental Fee and Management Fee", "[Thuê kho/cửa hàng & Điện nước] Chi phí thuê kho và chi phí quản lý hàng tháng của kho và cửa hàng trực tiếp"],
+    ["Rincian / Deskripsi Item", "항목 세부 적요", "Line Description", "Diễn giải chi tiết"],
+    ["Tulis keterangan biaya", "세부 지출 내역 기재", "Enter item detail", "Nhập chi tiết khoản chi"],
+    ["Nominal Biaya (IDR)", "항목 금액 (원본통화) (IDR)", "Amount (IDR)", "Số tiền (IDR)"],
+    ["Total Disimpan (IDR):", "입력 합계(루피아/현지통화 서버저장):", "Stored Local Total:", "Tổng nguyên tệ:"],
+    ["→ Konversi KRW:", "→ 조회일 환율 원화환산:", "→ KRW Equivalent:", "→ Quy đổi KRW:"],
+    ["Catatan / No. Faktur Pajak", "전표 통합 메모", "Voucher Memo / Tax Invoice No.", "Ghi chú / Số hóa đơn"],
+    ["Nomor Faktur Pajak atau catatan tambahan", "세금계산서 번호(Faktur Pajak) 또는 지출 배경", "Faktur Pajak or background note", "Số hóa đơn thuế hoặc ghi chú"],
+    ["✓ Simpan Pengeluaran & Faktur", "✓ 지출 전표 및 첨부 인보이스 저장", "✓ Save Expense & Attachments", "✓ Lưu Chứng từ Chi phí"],
+    ["📉 Buku Besar Pengeluaran & Faktur", "📉 지출 원장 및 첨부 증빙", "📉 Expense & Invoice Ledger", "📉 Sổ cái Chi phí & Hóa đơn"],
+    ["Status / Rekening", "상태 / 출금계좌", "Status / Account", "Trạng thái / TK"],
+    ["Vendor / Memo", "지급처 / 메모", "Vendor / Memo", "Nhà cung cấp"],
+    ["Rincian Kategori & Nominal", "항목별 내역·금액", "Category Breakdown", "Chi tiết hạng mục"],
+    ["Total Pengeluaran", "총 지출액", "Total Amount", "Tổng chi"],
+    ["Faktur / Bukti", "인보이스·사진", "Invoices", "Hóa đơn"],
+    ["📅 Pilih Tanggal Tutup Buku:", "📅 일일 마감 기준일 선택:", "📅 Select Closing Date:", "📅 Chọn Ngày Chốt sổ:"],
+    ["⏰ Sebelum akhir hari kerja, periksa 4 bagian [Penjualan · Setoran · Pengeluaran · Stok] serta saldo bank aktual, lalu kirim Tutup Buku Harian.", "⏰ 당일 영업 종료 전 [매출 · 입금 · 지출 · 재고] 4대 마감 항목과 은행 실제 잔액을 검증하고 반드시 일 마감을 제출하세요.", "⏰ Verify all 4 sections [Sales · Deposits · Expenses · Inventory] and actual bank balance before submitting daily closing.", "⏰ Kiểm tra đủ 4 mục [Doanh thu · Tiền vào · Chi phí · Tồn kho] và số dư ngân hàng trước khi chốt sổ ngày."],
+    ["1. Penjualan Hari Ini", "1. 당일 매출 마감", "1. Daily Sales", "1. Doanh thu ngày"],
+    ["Penjualan & refund sudah diverifikasi", "매출·환불·라이브 이상 없음 확인", "Sales & refunds verified", "Đã kiểm tra doanh thu"],
+    ["2. Setoran Bank Hari Ini", "2. 당일 통장 입금 마감", "2. Daily Deposits", "2. Tiền vào ngày"],
+    ["Mutasi masuk bank sudah cocok", "실제 통장 입금내역 대사 완료", "Bank inflows reconciled", "Đã đối chiếu tiền vào"],
+    ["3. Pengeluaran & Faktur", "3. 당일 지출 및 증빙 마감", "3. Daily Expenses", "3. Chi phí & Hóa đơn"],
+    ["✓ Semua Faktur Lengkap", "✓ 모든 지출 증빙 첨부됨", "✓ All Invoices Attached", "✓ Đủ hóa đơn"],
+    ["Pengeluaran & faktur lengkap", "지출 항목 및 인보이스 첨부 확인", "Expenses & invoices verified", "Đã kiểm tra chi phí & HĐ"],
+    ["4. Stok Akhir Gudang & Toko", "4. 기말 총 재고 수량 마감", "4. Ending Stock Qty", "4. Tồn kho cuối ngày"],
+    ["Stok fisik & sistem sesuai", "입고·이동·매출차감 후 재고 이상 없음", "Ending stock verified", "Tồn kho khớp đúng"],
+    ["🏦 Saldo Bank Menurut Sistem (IDR)", "🏦 시스템 계산 기말 통장 합계잔액 (IDR)", "🏦 System Bank Balance (IDR)", "🏦 Số dư NH trên hệ thống (IDR)"],
+    ["📱 Saldo Aktual Aplikasi Bank (BCA/Mandiri) (IDR)", "📱 실제 현지 은행앱(BCA/Mandiri 등) 조회 마감잔액 입력 (IDR)", "📱 Actual Bank App Balance (IDR)", "📱 Số dư thực tế trên App NH (IDR)"],
+    ["📝 Catatan Penutupan Harian untuk HQ Korea", "📝 현지 마감 담당자 특이사항 / 전달 메모", "📝 Closing Memo for Korea HQ", "📝 Ghi chú gửi HQ Hàn Quốc"],
+    ["Tulis catatan rekonsiliasi atau alasan selisih.", "특이사항, 무실적 사유, 보완 완료 내역 등을 기재하세요.", "Enter reconciliation notes for HQ.", "Nhập ghi chú đối chiếu."],
+    ["※ Centang keempat kotak verifikasi di atas lalu klik Simpan untuk mengirim ke HQ Korea.", "※ 4개 마감 체크박스를 모두 체크하고 제출하면 [한국본사 컨펌 대기] 상태로 전환됩니다.", "※ Check all 4 boxes and submit to notify Korea HQ for e-signature.", "※ Tích đủ 4 mục và nộp để chuyển sang trạng thái chờ HQ ký duyệt."],
+    ["✓ Simpan & Kirim Tutup Buku ke HQ Korea", "✓ 일 마감 자료 저장 및 한국 본사 제출", "✓ Submit Daily Closing to Korea HQ", "✓ Lưu & Gửi Chốt sổ về HQ"],
+    ["⚠️ [Peringatan Kas] Proyeksi saldo bank 30 hari ke depan berada di bawah batas kas aman. Periksa jadwal pencairan piutang & pengeluaran.", "⚠️ [자금 경보] 고정비 및 예정 지출 반영 시 30일 후 예상 통장잔액이 안전 시재 기준선 미만으로 예측됩니다. 미수 정산금 회수 일정을 점검하세요.", "⚠️ [Cash Alert] Projected 30-day bank balance falls below the safety cash threshold. Review upcoming settlements and scheduled payables.", "⚠️ [Cảnh báo Dòng tiền] Số dư dự kiến sau 30 ngày thấp hơn ngưỡng an toàn."],
+    ["Seluruh transaksi disimpan dalam mata uang asli (IDR), dengan rekonsiliasi Laba Rugi & Saldo Bank secara real-time.", "모든 거래는 현지통화(IDR) 원본으로 저장되며 손익과 통장 잔액이 실시간으로 대사됩니다.", "All ledgers are preserved in original local currency (IDR) with real-time P&L and 30-day cashflow forecasting.", "Sổ cái lưu trữ nguyên tệ địa phương, tự động phân tích Lãi lỗ và dự báo dòng tiền 30 ngày."],
+    ["1. Ringkasan Laba Rugi Operasional", "1. 발생주의 손익 요약", "1. Accrual Profit & Loss Summary", "1. Tóm tắt Kết quả Kinh doanh"],
+    ["Total Penjualan Bersih", "순매출 합계", "Total Net Revenue", "Tổng Doanh thu thuần"],
+    ["Produk: {0} · Ongkir: {1} · Live: {2}", "상품: {0} · 택배비: {1} · 라이브: {2}", "Product: {0} · Shipping: {1} · Live: {2}", "Sản phẩm: {0} · Phí ship: {1} · Live: {2}"],
+    ["Laba Kotor (Gross Profit)", "매출총이익", "Gross Profit", "Lợi nhuận gộp"],
+    ["HPP: {0}", "매출원가: {0}", "COGS: {0}", "Giá vốn: {0}"],
+    ["Total Biaya Operasional", "운영비 합계", "Operating Expenses", "Tổng Chi phí vận hành"],
+    ["Biaya Tetap Bulanan: {0}", "월 고정비: {0}", "Monthly Fixed Burn: {0}", "Chi phí cố định: {0}"],
+    ["Laba / Rugi Usaha", "영업손익", "Operating Profit", "Lợi nhuận Hoạt động"],
+    ["Margin Usaha:", "영업이익률:", "Operating Margin:", "Biên lợi nhuận:"],
+    ["2. Saldo Kas Bank, Proyeksi 30 Hari & Nilai Stok", "2. 통장 잔액 · 30일 자금예측 · 재고자산", "2. Bank Cash Position, 30-Day Forecast & Stock Value", "2. Số dư Ngân hàng, Dự báo 30 ngày & Tồn kho"],
+    ["Total Saldo Rekening Saat Ini", "현재 통장 총잔액", "Current Total Bank Balance", "Tổng Số dư Ngân hàng"],
+    ["Estimasi Piutang Belum Cair", "미수 정산금", "Unsettled Receivables", "Công nợ phải thu"],
+    ["Menunggu pencairan platform/mitra", "플랫폼·거래처 정산 대기", "Pending channel/B2B settlements", "Chờ thanh toán từ kênh bán"],
+    ["Proyeksi Saldo Bank (30 Hari)", "30일 후 예상 통장잔액", "30-Day Projected Cash", "Số dư dự kiến sau 30 ngày"],
+    ["Total Unit & Nilai Persediaan", "총 재고수량 및 평가액", "Total Stock Units & Cost Value", "Tổng Tồn kho & Giá trị"],
+    ["Stok Menipis: {0} · Menunggu Admin: {1}", "재고 부족: {0} · 승인 대기: {1}", "Low Stock: {0} · Pending Adj.: {1}", "Sắp hết hàng: {0} · Chờ duyệt: {1}"],
+    ["3. Visualisasi Laba Rugi, Arus Kas, Kanal & Biaya", "3. 손익 · 자금흐름 · 채널 · 비용 시각화", "3. Visual Analytics: P&L, Cash Runway, Channel & Expense Mix", "3. Biểu đồ Phân tích Lãi lỗ, Dòng tiền & Cơ cấu Chi phí"],
+    ["Struktur Laba Rugi (Penjualan → HPP → Biaya → Laba)", "손익 구조 (매출 → 원가 → 비용 → 이익)", "P&L Structure Breakdown", "Cấu trúc Lãi lỗ"],
+    ["① Penjualan Bersih", "① 순매출", "① Net Revenue", "① Doanh thu thuần"],
+    ["② HPP / Harga Pokok (-)", "② 매출원가 (-)", "② COGS (-)", "② Giá vốn (-)"],
+    ["③ Laba Kotor", "③ 매출총이익", "③ Gross Profit", "③ Lợi nhuận gộp"],
+    ["④ Biaya Operasional (-)", "④ 운영비 (-)", "④ Operating Expenses (-)", "④ Chi phí vận hành (-)"],
+    ["⑤ Laba / Rugi Usaha", "⑤ 영업손익", "⑤ Operating Profit", "⑤ Lợi nhuận HĐKD"],
+    ["Proyeksi Kas 30 Hari & Batas Kas Aman", "30일 자금예측 및 안전 시재 기준선", "30-Day Cash Forecast & Min. Safety Reserve", "Dự báo Dòng tiền 30 ngày & Quỹ an toàn"],
+    ["Batas Kas Aman: {0}", "안전 시재 기준선: {0}", "Min. Safety Cash: {0}", "Quỹ an toàn tối thiểu: {0}"],
+    ["— Saldo minimum yang wajib dipertahankan di rekening operasional", "— 운영 계좌에 유지해야 하는 최소 잔액", "— Minimum reserve cash required in corporate bank accounts", "— Số dư tối thiểu cần duy trì để đảm bảo vận hành"],
+    ["Di Bawah Batas", "기준선 미달", "Below Threshold", "Dưới mức an toàn"],
+    ["Komposisi Penjualan per Kanal (Online/Offline)", "채널별 매출 비중 (온·오프라인)", "Sales Mix by Channel", "Tỷ trọng Doanh thu theo Kênh"],
+    ["Belum ada data penjualan per kanal.", "채널별 매출 데이터가 없습니다.", "No channel sales data yet.", "Chưa có dữ liệu doanh thu theo kênh."],
+    ["Komposisi Pengeluaran per Kategori", "항목별 지출 비중", "Expense Share by Category", "Cơ cấu Chi phí theo Hạng mục"],
+    ["Belum ada data pengeluaran per kategori.", "항목별 지출 데이터가 없습니다.", "No expense breakdown data yet.", "Chưa có dữ liệu chi phí theo hạng mục."],
+    ["4. Rincian Rekening Bank & Peringatan Stok", "4. 계좌별 잔액 및 재고 알림", "4. Bank Account Ledgers & Low-Stock Alerts", "4. Chi tiết Tài khoản & Cảnh báo Tồn kho"],
+    ["Saldo Rekening Bank Perusahaan", "법인 계좌별 실시간 통장 잔액", "Bank Account Balances", "Số dư Tài khoản Ngân hàng"],
+    ["Nama Rekening / Bank", "계좌명 / 은행", "Account / Bank", "Tài khoản / Ngân hàng"],
+    ["Saldo Awal", "기초잔액", "Opening", "Số dư đầu"],
+    ["Total Masuk", "누적 입금액", "Inflows", "Tổng thu"],
+    ["Total Keluar", "출금완료 지출", "Paid Out", "Tổng chi"],
+    ["Saldo Akhir", "현재 실잔액", "Current Balance", "Số dư hiện tại"],
+    ["Peringatan Stok di Bawah Batas Aman", "창고·오프라인 매장 안전재고 미달 품목", "Warehouse & Store Low-Stock Alerts", "Cảnh báo Tồn kho dưới mức an toàn"],
+    ["Batas Aman", "안전재고 기준", "Safety Stock", "Mức an toàn"],
+    ["Manajemen Stok & Gudang", "재고 및 창고관리", "Inventory & Warehouse", "Quản lý Kho"],
+    ["Catatan Impor & Ekspor", "수입·수출 기록", "Import & Export", "Xuất Nhập Khẩu"],
+    ["Tutup Buku Harian", "일일 마감", "Daily Closing", "Chốt sổ ngày"],
+    ["Keluar (Ganti Akun)", "로그아웃 (계정 변경)", "Sign Out (Switch Account)", "Đăng xuất (Đổi tài khoản)"],
+    ["📅 Tanggal Kurs", "📅 환율 기준일", "📅 FX Date", "📅 Ngày tỷ giá"],
+    ["🔄 Sinkron Kurs", "🔄 환율 조회", "🔄 Sync Rate", "🔄 Cập nhật tỷ giá"],
+    ["💱 Mata Uang Lokal (Rp)", "💱 현지통화 (Rp)", "💱 Local Currency (Rp)", "💱 Nội tệ (Rp)"],
+    ["💱 Won Korea (₩)", "💱 원화 (₩)", "💱 Korean Won (₩)", "💱 Won Hàn Quốc (₩)"],
+    ["🌐 Sinkron AI", "🌐 AI 번역 동기화", "🌐 AI Sync", "🌐 Đồng bộ AI"],
+    ["↻ Muat Ulang", "↻ 새로고침", "↻ Reload", "↻ Tải lại"],
+    ["◫ Layar Terpisah (Geser Batas Lebar)", "◫ 좌우 분할 보기 (넓이 조절)", "◫ Split View (Drag Width)", "◫ Chia đôi (Kéo độ rộng)"],
+    ["✏️ Fokus Form Input (Layar Penuh)", "✏️ 작성 화면만 넓게 보기", "✏️ Entry Form Tab (Full Width)", "✏️ Chế độ Nhập liệu (Toàn màn hình)"],
+    ["Komisi Affiliate Live", "어필리에이트 라이브 수수료", "Affiliate Live Fee", "Hoa hồng Affiliate Live"],
+    ["Penjualan Produk", "상품 매출", "Product Sale", "Bán sản phẩm"],
+    ["Potong stok gudang saat ini juga (Tidak dicentang = hanya impor buku besar penjualan masa lalu tanpa mengurangi stok saat ini)", "현재 창고 재고도 함께 차감 (미선택 시 현재고 차감 없이 과거 매출 원장만 등록)", "Also deduct current warehouse stock (Unchecked = import past sales only)", "Trừ luôn tồn kho hiện tại (Không chọn = chỉ nhập doanh thu cũ)"],
+    ["📄 Seret file Excel (.xlsx) atau .csv ke sini, atau klik untuk memilih file", "📄 엑셀(.xlsx) 또는 .csv 파일을 끌어다 놓거나 클릭하여 선택", "📄 Drop an Excel (.xlsx) or .csv file here, or click to choose", "📄 Kéo thả file Excel (.xlsx) hoặc .csv, hoặc nhấp để chọn"],
+    ["Baris [CONTOH-HAPUS] akan dilewati secara otomatis.", "[CONTOH-HAPUS] 예시 행은 자동으로 제외됩니다.", "Rows marked [CONTOH-HAPUS] are skipped.", "Dòng [CONTOH-HAPUS] được bỏ qua."],
+    ["📂 Upload Massal Penjualan Historis", "📂 이전 매출 자료 대량·일괄 등록", "📂 Bulk Historical Sales Import", "📂 Nhập hàng loạt Doanh thu cũ"],
+    ["📂 Upload Massal Income & MP Fee", "📂 정산·수수료 일괄 등록", "📂 Bulk Income & Fee Import", "📂 Nhập hàng loạt Thu nhập & Phí sàn"],
+    ["① Tempel tangkapan layar (Ctrl+V) | ② Seret & lepas 1 atau banyak file sekaligus | ③ Klik kotak ini untuk memilih file (Gambar, PDF)", "① 캡처 후 Ctrl+V 즉시 붙여넣기 | ② 파일 끌어다 놓기 | ③ 클릭하여 선택 (이미지, PDF)", "① Paste screenshot via Ctrl+V | ② Drag & drop files | ③ Click box to browse files (Image, PDF)", "① Dán ảnh chụp (Ctrl+V) | ② Kéo thả tệp | ③ Nhấp để chọn tệp (Ảnh, PDF)"],
+    ["Gudang Utama", "물류창고", "Main Warehouse", "Kho chính"],
+    ["Gudang", "물류창고", "Warehouse", "Kho"],
+    ["Toko Offline", "오프라인 매장", "Offline Store", "Cửa hàng"],
+    ["Gudang Retur/Rusak", "반품·불량 보류창고", "Defective Hold", "Kho hàng lỗi"],
+    ["SKU Ready: {0}", "보유품목: {0}", "Stocked SKUs: {0}", "SKU có tồn: {0}"],
+    ["Stok: {0}", "재고: {0}", "Stock: {0}", "Tồn: {0}"],
+    ["Saldo Saat Ini", "현재 잔액", "Current Balance", "Số dư hiện tại"],
+    ["+Est. Masuk 30H", "+30일 입금예상", "+30D Inflow", "+Thu 30 ngày"],
+    ["-Est. Keluar 30H", "-30일 지출예정", "-30D Outflow", "-Chi 30 ngày"],
+    ["Proyeksi 30H", "30일 후 예상", "30D Forecast", "Dự báo 30 ngày"],
+    ["Batas Kas Aman", "안전 시재 기준선", "Safety Cash", "Quỹ an toàn"],
+    ["Aman", "안전", "Safe", "An toàn"],
+    ["Normal", "정상", "Normal", "Bình thường"],
+    ["Stok Menipis", "재고 부족", "Low Stock", "Sắp hết"],
+    ["Habis", "품절", "Out of Stock", "Hết hàng"],
+    ["Barang Masuk", "입고", "Inbound", "Nhập kho"],
+    ["Penjualan", "판매 출고", "Sale", "Bán hàng"],
+    ["Mutasi keluar", "이동 출고", "Transfer Out", "Chuyển đi"],
+    ["Mutasi masuk", "이동 입고", "Transfer In", "Chuyển đến"],
+    ["Koreksi", "재고 조정", "Adjustment", "Điều chỉnh"],
+    ["Belum ada catatan setoran masuk pada periode ini.", "조회기간 내 입금 내역이 없습니다.", "No deposits in this period.", "Không có khoản thu trong kỳ."],
+    ["Belum ada catatan penjualan pada periode ini.", "조회기간 내 매출 내역이 없습니다.", "No sales in this period.", "Không có doanh thu trong kỳ."],
+    ["Belum ada catatan pengeluaran pada periode ini.", "조회기간 내 지출 내역이 없습니다.", "No expenses in this period.", "Không có chi phí trong kỳ."],
+    ["Belum ada data impor/ekspor pada periode ini.", "조회기간 내 수출입 내역이 없습니다.", "No trade records in this period.", "Không có dữ liệu XNK trong kỳ."],
+    ["Belum ada catatan income pada periode ini.", "조회기간 내 정산 내역이 없습니다.", "No income in this period.", "Không có thu nhập trong kỳ."],
+    ["Belum ada mutasi stok pada periode ini.", "조회기간 내 재고 이력이 없습니다.", "No stock movements in this period.", "Không có biến động kho trong kỳ."],
+    ["Belum ada permintaan koreksi stok.", "재고 수정 요청이 없습니다.", "No adjustment requests.", "Chưa có yêu cầu điều chỉnh."],
+    ["Belum ada rekening bank terdaftar.", "등록된 계좌가 없습니다.", "No bank accounts yet.", "Chưa có tài khoản."],
+    ["Subtotal Harian", "일일 소계", "Daily Subtotal", "Cộng ngày"],
+    ["Subtotal Mutasi Harian", "일일 수불 소계", "Daily Movement Subtotal", "Cộng biến động ngày"],
+    ["Total Periode", "기간 합계", "Period Total", "Tổng kỳ"],
+    ["Total Mutasi Periode", "기간 수불 합계", "Period Movement Total", "Tổng biến động kỳ"],
+    ["💰 Income & MP Fee", "💰 정산 및 수수료", "💰 Income & Fees", "💰 Thu nhập & Phí sàn"],
+    ["Rincian Fee Marketplace (GMV − MP Fee = Revenue Settle)", "마켓플레이스 수수료 내역 (GMV − 수수료 = 정산 매출)", "Marketplace Fee Details (GMV − Fee = Settled Revenue)", "Chi tiết phí sàn (GMV − Phí = Doanh thu quyết toán)"],
+    ["GMV yang Sudah Cair", "정산 완료 GMV", "Settled GMV", "GMV đã quyết toán"],
+    ["MP Fee", "수수료", "MP Fee", "Phí sàn"],
+    ["MP Fee Total", "수수료 합계", "Total MP Fee", "Tổng phí sàn"],
+    ["MP Fee (IDR)", "수수료 (IDR)", "MP Fee (IDR)", "Phí sàn (IDR)"],
+    ["Revenue Settle", "정산 매출", "Revenue Settle", "Doanh thu quyết toán"],
+    ["MP Fee per Kanal", "채널별 수수료", "MP Fee by Channel", "Phí sàn theo kênh"],
+    ["Fee %", "수수료율", "Fee %", "Phí %"],
+    ["Kanal", "채널", "Channel", "Kênh"],
+    ["Penyesuaian", "조정", "Adjustments", "Điều chỉnh"],
+    ["Penyesuaian (iklan, dll.)", "조정 (광고비 등)", "Adjustments (ads etc.)", "Điều chỉnh (quảng cáo...)"],
+    ["terpisah dari MP fee", "수수료와 별도", "separate from the fee", "tách khỏi phí sàn"],
+    ["Tanggal cair · setelah diskon dan refund", "정산일 기준 · 할인 및 환불 차감 후", "Settlement date · after discounts and refunds", "Theo ngày quyết toán · sau giảm giá và hoàn tiền"],
+    ["dari GMV", "GMV 대비", "of GMV", "của GMV"],
+    ["Carry Over (order sebelum periode)", "이월 (이전 기간 주문)", "Carry Over (earlier orders)", "Chuyển kỳ (đơn cũ)"],
+    ["sudah termasuk di Revenue Settle", "정산 매출에 포함", "included in settled revenue", "đã gồm trong doanh thu"],
+    ["Uang Bersih", "순현금", "Net Cash", "Tiền thuần"],
+    ["Revenue Settle + Penyesuaian", "정산 매출 + 조정", "Settled revenue + adjustments", "Doanh thu + điều chỉnh"],
+    ["Carry Out (belum cair)", "차기 이월 (미정산)", "Carry Out (not settled)", "Chưa quyết toán"],
+    ["pesanan, sebelum MP fee", "건, 수수료 차감 전", "orders, before fees", "đơn, trước phí"],
+    ["belum dikurangi MP fee", "수수료 차감 전", "before marketplace fees", "chưa trừ phí sàn"],
+    ["setelah estimasi fee", "예상 수수료 차감 후", "after estimated fees", "sau phí ước tính"],
+    ["HPP belum lengkap", "원가 미완료", "Cost incomplete", "Thiếu giá vốn"],
+    ["pcs tanpa HPP", "개 원가 미입력", "pcs without cost", "đôi chưa có giá vốn"],
+    ["Belum diisi", "미입력", "Not filled", "Chưa nhập"],
+    ["Belum Cair", "미정산", "Not Settled", "Chưa quyết toán"],
+    ["Lunas", "지급 완료", "Paid", "Đã trả"],
+    ["Belum Dibayar", "미지급", "Unpaid", "Chưa trả"],
+    ["Pilih SKU", "SKU 선택", "Choose SKU", "Chọn SKU"],
+    ["Edit", "수정", "Edit", "Sửa"],
+    ["Hapus", "삭제", "Delete", "Xóa"],
+    ["No. Pesanan", "주문번호", "Order No.", "Mã đơn"],
+    ["MP Fee Total (IDR), kosongkan kalau belum cair", "수수료 합계 (IDR), 미정산이면 비워두세요", "Total MP fee (IDR), leave empty if not settled", "Tổng phí sàn (IDR), để trống nếu chưa quyết toán"],
+    ["Nomor pesanan Shopee / TikTok", "Shopee / TikTok 주문번호", "Shopee / TikTok order no.", "Mã đơn Shopee / TikTok"],
+    ["Tanggal Cair", "정산일", "Settlement Date", "Ngày quyết toán"],
+    ["Tanggal Order", "주문일", "Order Date", "Ngày đặt"],
+    ["Tanggal Cair / No.", "정산일 / 번호", "Settled / No.", "Ngày / Số"],
+    ["💰 Buku Besar Income & MP Fee", "💰 정산·수수료 원장", "💰 Income & Fee Ledger", "💰 Sổ cái Thu nhập & Phí sàn"],
+    ["Ambil Order & Income Otomatis", "주문·정산 자동 가져오기", "Import Orders & Income", "Tự động lấy đơn & thu nhập"],
+    ["Ada pratinjau sebelum disimpan. Data yang sudah ada tidak dobel.", "저장 전 미리보기가 표시되며 중복되지 않습니다.", "You get a preview first. Existing data is not duplicated.", "Có xem trước, dữ liệu không bị trùng."],
+    ["File Asli Shopee / TikTok", "Shopee / TikTok 원본 파일", "Shopee / TikTok Export", "File gốc Shopee / TikTok"],
+    ["Ambil dari Data Ballop", "발롭 데이터 가져오기", "Import Ballop Data", "Lấy từ dữ liệu Ballop"],
+    ["Income Pesanan", "주문 정산", "Order Income", "Thu nhập đơn hàng"],
+    ["Penyesuaian (Iklan, Kompensasi, dll.)", "조정 (광고비, 보상 등)", "Adjustment (ads, compensation etc.)", "Điều chỉnh (quảng cáo, bồi thường...)"],
+    ["Tabel Income: GMV − MP Fee = Revenue Settle", "정산표: GMV − 수수료 = 정산 매출", "Income Sheet: GMV − MP Fee = Revenue Settle", "Bảng thu nhập: GMV − Phí = Doanh thu"],
+    ["Semua fee marketplace digabung jadi satu angka. GMV = harga setelah diskon, dikurangi refund. Bisa paste dari Excel (Ctrl+V).", "모든 수수료를 하나로 합산합니다. GMV = 할인 후 금액 − 환불. 엑셀 붙여넣기(Ctrl+V) 가능.", "All marketplace fees in one number. GMV = price after discount, less refunds. Paste from Excel works (Ctrl+V).", "Gộp mọi phí sàn thành một số. GMV = giá sau giảm trừ hoàn tiền. Có thể dán từ Excel."],
+    ["✓ Simpan Income & MP Fee", "✓ 정산·수수료 저장", "✓ Save Income & Fees", "✓ Lưu Thu nhập & Phí sàn"],
+    ["Alasan Perubahan", "변경 사유", "Reason for Change", "Lý do thay đổi"],
+    ["Tersimpan", "저장되었습니다", "Saved", "Đã lưu"],
+    ["Pilih Ulang", "다시 선택", "Choose Again", "Chọn lại"],
+    ["✓ Konfirmasi & Simpan Manual ke DB", "✓ 확인 후 DB 저장", "✓ Confirm & Save to DB", "✓ Xác nhận & Lưu"],
+    ["baris terbaca", "행 인식", "rows read", "dòng đã đọc"],
+    ["baris", "행", "rows", "dòng"],
+    ["Menunggu", "승인 대기", "Pending", "Chờ duyệt"],
+    ["Disetujui", "승인", "Approved", "Đã duyệt"],
+    ["Ditolak", "반려", "Rejected", "Từ chối"],
+    ["Setujui", "승인", "Approve", "Duyệt"],
+    ["Tolak", "반려", "Reject", "Từ chối"],
+    ["Sinkron AI belum aktif di versi ini.", "이 버전에서는 AI 동기화가 아직 지원되지 않습니다.", "AI sync is not active in this version.", "Đồng bộ AI chưa hoạt động ở bản này."],
+    ["Tersimpan di ERP ini. Belum terkirim ke HQ Korea.", "이 ERP에 저장되었습니다. 한국 본사로는 전송되지 않았습니다.", "Saved in this ERP. Not sent to Korea HQ.", "Đã lưu trong ERP này. Chưa gửi đến HQ."],
+  ];
   const LANGS = ['id', 'ko', 'en', 'vi'];
-  const map = new Map();
-  TEXT.trim().split('\n').forEach((line) => { const p = line.split('|'); if (!map.has(p[0])) map.set(p[0], p); });
+  const map = new Map(TEXT.map((r) => [r[0], r]));
   let lang = 'id';
   try { if (LANGS.includes(localStorage.getItem('erpLang'))) lang = localStorage.getItem('erpLang'); } catch { /* private mode */ }
   window.erpLang = () => lang;
   window.erpSetLang = (l) => { lang = LANGS.includes(l) ? l : 'id'; try { localStorage.setItem('erpLang', lang); } catch { /* private mode */ } };
-  window.erpT = (s, force) => { const p = map.get(s); return (p && p[LANGS.indexOf(force || lang)]) || s; };
+  window.erpT = (s) => { const r = map.get(s); return (r && r[LANGS.indexOf(lang)]) || s; };
 })();
