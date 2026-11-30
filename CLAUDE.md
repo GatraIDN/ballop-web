@@ -198,3 +198,11 @@ digabung, item "TIDAK UNTUK DI JUAL" dikecualikan, bulan sebelumnya dihitung ula
 Kalau user minta "rapihin data stock": buat salinan `<nama> - Rapi.xlsx` di Downloads dengan sheet Ringkasan Produk
 (stok akhir per gudang + total), Stok per Size (pivot gudang jadi kolom) dan Data Lengkap (nama item dipecah jadi
 Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
+
+# ERP (/erp)
+- Halaman `ballop.web.id/erp`: `public/erp.html`, `erp.js` (tampilan), `erp-calc.js` (semua rumus), `erp-i18n.js` (ID/KO/EN/VI), API + aturan di `lib/erp.js`.
+- Data terpisah dari admin (kv `erp_*`). Login sama dengan admin; akses: admin, ecommerce, finance.
+- Rumus: GMV (setelah diskon − refund) − MP fee (digabung) = revenue settle. Iklan & penyesuaian terpisah.
+- Stok tidak disimpan, tapi dihitung dari `erp_moves` + penjualan yang dicentang "Potong stok". Stok awal 30 Nov 2026 = 2.095 pcs; potong stok baru mulai order 1 Des 2026.
+- HPP kosong = belum diisi (bukan 0), jadi laba tampil "Belum lengkap". Jangan mengarang HPP.
+- `tools/erp-seed.js` hanya untuk isi awal dan menolak jalan kalau ERP sudah ada isinya.
