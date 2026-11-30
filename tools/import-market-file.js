@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const zlib = require('zlib');
-const { store, CLEAN } = require('../lib/api');
+const { store, CLEAN, adoptAdjustKeys } = require('../lib/api');
 
 // ---- minimal xlsx reader (zip + shared strings), values as the sheet shows them ----
 function unzip(buf) {
@@ -85,6 +85,7 @@ if (require.main === module) (async () => {
     const net = rows.filter((r) => r.state === 'completed' || r.state === 'pending').reduce((s, r) => s + (r.net || 0), 0);
     console.log(`sheet "${sh.name}": ${KINDS[res.kind].label} -> ${target}, ${rows.length} baris`, JSON.stringify(months), target === 'orders' ? `omzet selesai+diproses ${Math.round(net).toLocaleString('id-ID')}` : '');
     const all = await store.get(target, []);
+    if (target === 'settlements') adoptAdjustKeys(rows, all);
     // LIVE sessions from the Analytics export have no Room ID: adopt the key of a stored session with the same date + start
     if (target === 'live') rows.forEach((r) => { const same = all.find((a) => a.channel === r.channel && a.date === r.date && a.start === r.start); if (same) { r.key = same.key; for (const k of ['roomId', 'impressions', 'title']) if (r[k] == null && same[k] != null) r[k] = same[k]; } });
     const byKey = new Map(all.map((r, i) => [r.key, i]));
