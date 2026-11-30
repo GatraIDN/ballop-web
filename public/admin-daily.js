@@ -20,10 +20,8 @@
     T('balance', 'Cek dan update saldo iklan', 'Check and update the ads balance', 'budget'),
     T('ship', 'Cek pesanan yang belum dikirim dan yang batal', 'Check unshipped and cancelled orders'),
     T('return', 'Cek retur, refund, dan komplain', 'Check returns, refunds and complaints'),
-    T('chat', 'Cek chat dan ulasan yang belum dibalas', 'Check unanswered chats and reviews'),
     T('price', 'Cek harga, voucher, dan promo yang aktif', 'Check prices, vouchers and active promotions'),
     T('health', 'Cek kesehatan toko (poin penalti, produk diblokir)', 'Check store health (penalty points, blocked products)'),
-    T('erp', 'Update data dan tutup buku di ERP global', 'Update data and daily closing in the global ERP'),
   ];
   const STATUS = { todo: ['Belum', 'To do', ''], progress: ['Proses', 'In progress', 'warn'], done: ['Selesai', 'Done', 'ok'], na: ['Tidak ada', 'Not needed', ''] };
   // newest date of the data a task is about, so it is clear whether the recap really went in
