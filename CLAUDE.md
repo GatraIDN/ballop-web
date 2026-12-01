@@ -11,6 +11,10 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
 - **SUPER HEMAT TOKEN (permintaan user, wajib):** jangan screenshot kecuali benar-benar perlu (tidak bisa dibaca lewat
   teks). Gabungkan langkah (`browser_batch`), output tool sependek mungkin, cetak hanya yang berubah/beda, jangan cek
   ulang hal yang sudah pasti. Validasi sebelum menyimpan data/stok tetap wajib.
+- **SKIP (permintaan user 2026-12-01), jangan dibuka atau ditanyakan lagi:** Iklan Eksternal Shopee
+  (`web-shopping-ads`: spending tipe E dan saldo `shopeeExt`), `ads.tiktok.com` / TikTok Business Center, dan saldo
+  `tiktok` (top up otomatis). Spending GMV Max dari `seller-id.tokopedia.com` tetap diambil. Catatan di bawah tentang
+  bagian ini hanya arsip. Angka saldo yang disalin otomatis bukan saldo terbaru, jadi jangan dilaporkan sebagai saldo hari ini.
 - Browser: Brave + Claude in Chrome. Mulai dengan `tabs_context_mcp {createIfEmpty:true}` dan kerjakan di tab group
   sendiri. Shopee Seller Centre dan TikTok/Tokopedia Seller Centre sudah login. Tab group bisa hilang di tengah jalan;
   kalau tool bilang tab tidak ada di group, panggil `tabs_context_mcp {createIfEmpty:true}` lagi.
@@ -39,9 +43,9 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
    Lihat "Sinkron stok Shopee & TikTok dari data gudang". Jangan pakai Stock Count / Push Again BigSeller lagi.
 3. **Order Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
 4. **Income Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
-5. **Spending iklan** Shopee (Produk, Toko, Banner, Live, Eksternal/Meta) + TikTok (Product & LIVE GMV Max), per hari
+5. **Spending iklan** Shopee (Produk, Toko, Banner, Live) + TikTok (Product & LIVE GMV Max), per hari
    1–hari ini → `tools/daily/ads.js` → `import-ads-json.js`.
-6. **Saldo iklan** (Shopee, Iklan Meta Shopee, TikTok, Meta Billing) → `tools/daily/save-adbudget.js`.
+6. **Saldo iklan** (Shopee, Meta Billing) → `tools/daily/save-adbudget.js`.
 7. **Data LIVE TikTok** (export bulan berjalan, sampai kemarin) → `import-market-file.js`.
 8. **Laporan akhir** ke user: tabel per langkah, angka (order baru, omzet, spend, saldo, SKU stok yang berubah),
    dan daftar yang dilewati atau perlu dicek.
