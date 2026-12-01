@@ -38,9 +38,9 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
 1. **Stok gudang → dashboard.** Pakai file stok gudang hari ini (`Stock DD.MM.xlsx` terbaru di Downloads). Kalau file
    hari ini belum ada, minta user mengirim filenya, atau minta link dashboard gudang lalu catat di sini. Import:
    `import-stock-file.js --date=<hari ini>` (lihat "Excel harian").
-2. **Stok Shopee & TikTok = stok gudang, edit manual di Seller Centre** (permintaan user 2026-11-30, BigSeller sering
-   error). Shopee: ikon pensil di kolom Stok → popup "Atur Stok" → Update. TikTok: popover "Total stock" → Save.
-   Lihat "Sinkron stok Shopee & TikTok dari data gudang". Jangan pakai Stock Count / Push Again BigSeller lagi.
+2. **Stok Shopee & TikTok = otomatis lewat BigSeller** (permintaan user 2026-12-01, rule STOK PUSH ON). Jangan edit stok
+   di Seller Centre kecuali BigSeller gagal. User tidak perlu update stok tiap hari. Kalau user kirim file stok gudang
+   baru, jalankan Stock Count BigSeller. Selalu cek rule masih ON dan Push Record Failed. Lihat "Sinkron stok via BigSeller".
 3. **Order Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
 4. **Income Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
 5. **Spending iklan** Shopee (Produk, Toko, Banner, Live) + TikTok (Product & LIVE GMV Max), per hari
@@ -68,9 +68,11 @@ User mengirim Excel harian di `Downloads`. Update data ke kode/DB lalu commit + 
 - Format lain: cek dulu `tools/` (`import-market-file.js`, `import-ads-json.js`, `import-consign.js`, `ops-to-json.py`,
   `stocktaking-to-json.py`, `apply-bundle.js`, `split-tokopedia.js`) sebelum membuat importer baru.
 
-## Sinkron stok via BigSeller (TIDAK DIPAKAI LAGI sejak 2026-11-30, hanya arsip)
-Jangan jalankan langkah di bagian ini kecuali user memintanya lagi. Rule "STOK PUSH" sudah DIMATIKAN 2026-11-30
-(permintaan user). Jangan dinyalakan lagi tanpa izin, karena akan menimpa stok hasil edit manual.
+## Sinkron stok via BigSeller (CARA UTAMA sejak 2026-12-01)
+Rule "STOK PUSH" dinyalakan lagi atas permintaan user. Sebelum rule yang pernah mati dinyalakan, samakan dulu On Hand
+dengan gudang (Stock Count), karena push menimpa stok toko. Sesudah Stock Count, cocokkan On Hand per SKU dengan file,
+cek Push Record, dan kalau belum ter-push klik Push Now di baris rule. Jangan campur dengan edit manual di toko.
+File import ditaruh di `data/bs/` (folder sesi, di-gitignore) supaya bisa di-upload.
 
 BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Ballop Official Store" dan TikTok
 "Ballop Tiktok". Setup yang sudah dibuat:
@@ -84,7 +86,7 @@ BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Bal
   Warehouse, 100% available, status ON (auto push).
 - Harga tidak pernah diubah lewat BigSeller.
 
-**Update harian (cara lama, arsip):**
+**Update kalau ada file stok gudang baru:**
 1. `cd C:/Claude/ballop-web; python -I tools/daily/bigseller-stock.py "<Stock file>" <scratchpad>/bs`
    → `bs-count-skus.xlsx`, `bs-count-results.xlsx` (+ `bs-new-skus.xlsx` kalau ada item gudang baru).
 2. BigSeller › Inventory › Warehouse › **Stock Count** › Add Count Task › By Merchant SKU › Import & Update
@@ -103,7 +105,7 @@ BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Bal
   ke rule STOK PUSH. Kalau ragu cocoknya, jangan di-mapping; laporkan.
 - Download dari bigseller.com di Brave harus diizinkan (multiple downloads); sudah diizinkan user 2026-11-23.
 
-## Sinkron stok Shopee & TikTok dari data gudang (cara utama, langkah 2 daily routine)
+## Sinkron stok Shopee & TikTok dari data gudang (cadangan, hanya kalau BigSeller gagal)
 Permintaan rutin: "update stock di tiktok & shopee pake data gudang terbaru".
 - Sumber angka: file stok gudang terbaru. **Stok = jumlah `Ending` gudang NORMAL** (Bintaro + Gunung Sindur);
   gudang DAMAGED tidak dihitung.
@@ -129,7 +131,7 @@ Permintaan rutin: "update stock di tiktok & shopee pake data gudang terbaru".
   Pakai `/portal/product/list/live/all?page=1&size=48`, pindah halaman lewat tombol next, dan muat ulang sebelum cek.
 - TikTok bisa memunculkan CAPTCHA kalau produk dibuka terlalu cepat. Berhenti, biarkan tab terbuka, minta user menyelesaikannya.
 - Helper siap pakai di `tools/daily/`: `wh-map.py` (stok gudang → wh.json), `match.js` (pencocokan nama/warna/size),
-  `shopee-stock.js` (`__shopeeScan()` lalu `__shopeeApply()` per halaman), `tiktok-stock.js` (cara pakai ada di komentar
+  `shopee-stock.js` (`__shopeeScan()` lalu `__shopeeApply()` per halaman), `tiktok-stock.js` (**JANGAN DIPAKAI**: bisa salah produk karena baris tabel dipakai ulang saat scroll; cara pakai ada di komentar
   file: state disimpan di localStorage karena halaman sering reload; jalankan per 30 detik sampai `complete`, scroll
   ke bawah untuk memuat produk lain). Output tool terpotong ±1.500 karakter, jadi ambil hasilnya sepotong-sepotong.
 
