@@ -222,6 +222,14 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Blur hanya untuk sidebar, topbar, dan pop-up. Jangan beri `backdrop-filter`/`transform` permanen ke `.stage` atau kartu (berat dan merusak pop-up `position: fixed`).
 - Tema lama: git tag `admin-tema-lama-2026-11-30` dan `C:\Claude\backups\ballop-admin-tema-lama-2026-11-30\`.
 
+# Monthly Report (laporan bulanan PPTX)
+- Kalau user minta **monthly report Ballop**, baca dulu `C:\Claude\data\sales\tools\monthly-report\FORMAT-monthly-report.md`
+  (format baku, sumber data, skrip). Revisi = ubah file yang sama.
+- Setelah jadi, upload ke admin › Monthly Report: `node --env-file=.env tools/upload-monthly.js YYYY-MM "<file.pptx>"` → `--write`.
+  Upload baru jadi versi terbaru, versi lama tetap ada.
+- Akses: admin, ecommerce, finance. Filenya di bucket **privat** `reports` (`lib/monthly.js`), daftarnya di kv `monthly_reports`.
+  **Repo ini publik: jangan commit PPTX atau data laporan, dan jangan pakai bucket `uploads`.** Backup admin cuma menyimpan daftar, bukan filenya.
+
 # Ringkasan, Sales & Income = format Excel "Sales v3" (30 Nov 2026)
 - Semua rumus ada di `public/admin-v3.js` (763 baris November sudah dicocokkan per pesanan dengan v3). Jangan bikin hitungan kedua.
 - Income = GMV − Platform Fee − Ongkir − Affiliate + Subsidi. Potongan iklan per pesanan masuk Platform Fee. Penyesuaian (iklan dari saldo, refund setelah cair) tidak masuk Ringkasan/Sales; dijelaskan di Income data per channel.
