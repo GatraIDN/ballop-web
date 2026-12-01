@@ -8,6 +8,9 @@ semua langkah di bawah **berurutan tanpa bertanya lagi**. Detail tiap langkah ad
 Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil langsung hari itu**, bukan file lama.
 
 **Aturan umum**
+- **SUPER HEMAT TOKEN (permintaan user, wajib):** jangan screenshot kecuali benar-benar perlu (tidak bisa dibaca lewat
+  teks). Gabungkan langkah (`browser_batch`), output tool sependek mungkin, cetak hanya yang berubah/beda, jangan cek
+  ulang hal yang sudah pasti. Validasi sebelum menyimpan data/stok tetap wajib.
 - Browser: Brave + Claude in Chrome. Mulai dengan `tabs_context_mcp {createIfEmpty:true}` dan kerjakan di tab group
   sendiri. Shopee Seller Centre dan TikTok/Tokopedia Seller Centre sudah login. Tab group bisa hilang di tengah jalan;
   kalau tool bilang tab tidak ada di group, panggil `tabs_context_mcp {createIfEmpty:true}` lagi.
