@@ -226,7 +226,9 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Kalau user minta **monthly report Ballop**, baca dulu `C:\Claude\data\sales\tools\monthly-report\FORMAT-monthly-report.md`
   (format baku, sumber data, skrip). Revisi = ubah file yang sama.
 - Setelah jadi, upload ke admin › Monthly Report: `node --env-file=.env tools/upload-monthly.js YYYY-MM "<file.pptx>"` → `--write`.
-  Upload baru jadi versi terbaru, versi lama tetap ada.
+  Sertakan PDF hasil ekspor PPTX (argumen ke-3) untuk tombol **Lihat**. Jangan tampilkan nama Claude sebagai pengupload.
+  Upload baru jadi versi terbaru, versi lama tetap ada. Tombol **Hapus** khusus admin dan permanen: jangan menghapus tanpa konfirmasi user.
+  Jangan pakai Office/Google viewer karena file akan dikirim ke pihak luar.
 - Akses: admin, ecommerce, finance. Filenya di bucket **privat** `reports` (`lib/monthly.js`), daftarnya di kv `monthly_reports`.
   **Repo ini publik: jangan commit PPTX atau data laporan, dan jangan pakai bucket `uploads`.** Backup admin cuma menyimpan daftar, bukan filenya.
 
