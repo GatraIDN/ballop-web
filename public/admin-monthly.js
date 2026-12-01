@@ -23,8 +23,8 @@
           <button class="btn sm primary" type="submit">Upload</button>
         </form></section>
       <section class="panel solid"><div class="panel-head"><h2>Semua report</h2><span class="muted small">${rows.length} file</span></div>
-        ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Bulan</th><th>File</th><th>Ukuran</th><th>Diupload</th><th></th></tr></thead><tbody>
-          ${rows.map((r) => { const newest = !seen.has(r.month); seen.add(r.month); return `<tr><td><b>${label(r.month)}</b></td><td>${esc(r.name)} ${newest ? '<span class="badge live">Terbaru</span>' : '<span class="badge">Versi lama</span>'}</td><td>${size(r.size)}</td><td>${fmtDate(localDay(r.at))}${r.by ? ` · ${esc(r.by)}` : ''}</td><td><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end"><button class="btn sm" type="button" data-see="${esc(r.id)}" aria-label="Lihat ${esc(r.name)}"${r.canView ? '' : ' disabled title="Belum ada PDF untuk dilihat"'}>Lihat</button><button class="btn sm" type="button" data-mr="${esc(r.id)}" aria-label="Download ${esc(r.name)}">Download</button>${isAdmin() ? `<button class="btn sm danger" type="button" data-del="${esc(r.id)}" aria-label="Hapus ${esc(r.name)}">Hapus</button>` : ''}</div></td></tr>`; }).join('')}
+        ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Bulan</th><th>Versi</th><th>Ukuran</th><th>Diupload</th><th></th></tr></thead><tbody>
+          ${rows.map((r) => { const newest = !seen.has(r.month); seen.add(r.month); return `<tr><td><b>${label(r.month)}</b></td><td>${newest ? '<span class="badge live">Terbaru</span>' : '<span class="badge">Versi lama</span>'}</td><td>${size(r.size)}</td><td>${fmtDate(localDay(r.at))}${r.by ? ` · ${esc(r.by)}` : ''}</td><td><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end"><button class="btn sm" type="button" data-see="${esc(r.id)}" aria-label="Lihat report ${label(r.month)}"${r.canView ? '' : ' disabled title="Belum ada PDF untuk dilihat"'}>Lihat</button><button class="btn sm" type="button" data-mr="${esc(r.id)}" aria-label="Download report ${label(r.month)}">Download</button>${isAdmin() ? `<button class="btn sm danger" type="button" data-del="${esc(r.id)}" aria-label="Hapus report ${label(r.month)}">Hapus</button>` : ''}</div></td></tr>`; }).join('')}
         </tbody></table></div>` : '<p class="muted">Belum ada report.</p>'}</section>`;
     $$('[data-mr]', v).forEach((b) => b.addEventListener('click', async () => {
       b.disabled = true;
@@ -39,7 +39,7 @@
     }));
     $$('[data-del]', v).forEach((b) => b.addEventListener('click', async () => {
       const r = rows.find((x) => x.id === b.dataset.del);
-      if (busy || !confirm(`Hapus "${r.name}" (${label(r.month)}, upload ${new Date(r.at).toLocaleString('id-ID')})? File hilang permanen dan tidak bisa dikembalikan.`)) return;
+      if (busy || !confirm(`Hapus report ${label(r.month)} (upload ${new Date(r.at).toLocaleString('id-ID')})? File hilang permanen dan tidak bisa dikembalikan.`)) return;
       busy = true; b.disabled = true;
       try { draw(await api('/api/monthly', json('POST', { action: 'delete', id: r.id }))); toast('Report dihapus'); } catch (e) { toast(e.message, true); b.disabled = false; }
       busy = false;
