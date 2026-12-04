@@ -8,7 +8,7 @@
   const num = (n) => Math.round(n || 0).toLocaleString('id-ID');
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   let doc = null, limit = 300;
-  const st = { from: '', to: '', dir: 'out', why: '', ch: '', wh: '', q: '', transfer: false };
+  const st = { from: '', to: '', dir: 'out', why: '', ch: '', wh: '', q: '', transfer: false, open: false };
 
   const monthStart = (d) => `${d.slice(0, 7)}-01`;
   const prevMonth = (d) => { const x = new Date(`${d.slice(0, 7)}-01T00:00:00`); x.setMonth(x.getMonth() - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; };
@@ -70,39 +70,39 @@
     const opts = (vals, cur, all) => `<option value="">${all}</option>${[...new Set(vals)].sort().map((x) => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
     const pulled = doc.pulledAt ? new Date(doc.pulledAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
     const show = [...rows].reverse().slice(0, limit);
+    const net = sum(inn) - sum(out);
     v.innerHTML = `
-      <header class="bar"><div><h1>Riwayat gudang (Pickpack)</h1><p class="muted">Kartu stok dari Pickpack: barang keluar & masuk per tanggal, sebabnya, dan ke mana. Data ditarik ${esc(pulled)} · ${num(doc.rows.length)} mutasi sejak ${fmtDate(doc.rows[0]?.date)}.</p></div></header>
-      <section class="panel solid" style="margin-bottom:16px">
-        <div class="filters-row" style="flex-wrap:wrap;gap:8px">${RANGES.map(([k], i) => `<button class="btn sm" type="button" data-rg="${i}">${k}</button>`).join('')}
-          <label class="small">Dari <input type="date" id="ppFrom" value="${st.from}"></label><label class="small">Sampai <input type="date" id="ppTo" value="${st.to}"></label></div>
-        <div class="filters-row" style="flex-wrap:wrap;gap:8px;margin-top:10px">
-          <select id="ppDir" aria-label="Arah"><option value="out"${st.dir === 'out' ? ' selected' : ''}>Barang keluar</option><option value="in"${st.dir === 'in' ? ' selected' : ''}>Barang masuk</option><option value="all"${st.dir === 'all' ? ' selected' : ''}>Keluar & masuk</option></select>
+      <header class="bar"><div><h1>Riwayat gudang</h1><p class="muted small">Pickpack · update ${esc(pulled)}</p></div></header>
+      <section class="panel solid pp-filter">
+        <div class="pp-ranges">${RANGES.map(([k], i) => `<button class="btn sm" type="button" data-rg="${i}">${k}</button>`).join('')}</div>
+        <div class="pp-fields">
+          <input type="date" id="ppFrom" value="${st.from}" aria-label="Dari"><span class="muted">–</span><input type="date" id="ppTo" value="${st.to}" aria-label="Sampai">
+          <select id="ppDir" aria-label="Arah"><option value="out"${st.dir === 'out' ? ' selected' : ''}>Keluar</option><option value="in"${st.dir === 'in' ? ' selected' : ''}>Masuk</option><option value="all"${st.dir === 'all' ? ' selected' : ''}>Keluar & masuk</option></select>
           <select id="ppWhy" aria-label="Sebab">${opts(base.map((r) => r.why), st.why, 'Semua sebab')}</select>
-          <select id="ppCh" aria-label="Channel">${opts(base.map((r) => r.ch || '–'), st.ch, 'Semua channel')}</select>
           <select id="ppWh" aria-label="Gudang">${opts(base.map((r) => r.wh), st.wh, 'Semua gudang')}</select>
-          <input type="search" id="ppQ" placeholder="Cari produk, SKU, tujuan, no. order" value="${esc(st.q)}" style="min-width:240px">
-          <label class="small"><input type="checkbox" id="ppTr"${st.transfer ? ' checked' : ''}> Tampilkan transfer antar gudang</label>
-          <button class="btn sm" type="button" id="ppCsv">Download CSV</button></div>
+          <input type="search" id="ppQ" placeholder="Cari produk / warna / size" value="${esc(st.q)}">
+          <label class="small pp-tr"><input type="checkbox" id="ppTr"${st.transfer ? ' checked' : ''}> Transfer antar gudang</label>
+        </div>
       </section>
-      <div class="kpis" style="margin-bottom:16px">
-        <div class="kpi solid"><div class="k-label">Barang keluar</div><div class="k-value">${num(sum(out))} pcs</div><div class="k-delta">${num(out.length)} mutasi</div></div>
-        <div class="kpi solid"><div class="k-label">Barang masuk</div><div class="k-value">${num(sum(inn))} pcs</div><div class="k-delta">${num(inn.length)} mutasi</div></div>
-        <div class="kpi solid"><div class="k-label">Selisih (masuk − keluar)</div><div class="k-value">${sum(inn) - sum(out) > 0 ? '+' : ''}${num(sum(inn) - sum(out))} pcs</div><div class="k-delta">${fmtDate(st.from)} – ${fmtDate(st.to)}</div></div>
-        <div class="kpi solid"><div class="k-label">Order marketplace dikirim</div><div class="k-value">${num(orders)}</div><div class="k-delta">pesanan Shopee/TikTok/Blibli</div></div>
+      <div class="kpis pp-kpis">
+        <div class="kpi solid"><div class="k-label">Keluar</div><div class="k-value">${num(sum(out))} <small>pcs</small></div></div>
+        <div class="kpi solid"><div class="k-label">Masuk</div><div class="k-value">${num(sum(inn))} <small>pcs</small></div></div>
+        <div class="kpi solid"><div class="k-label">Selisih</div><div class="k-value">${net > 0 ? '+' : ''}${num(net)} <small>pcs</small></div></div>
+        <div class="kpi solid"><div class="k-label">Order dikirim</div><div class="k-value">${num(orders)}</div></div>
       </div>
-      <section class="panel solid" style="margin-bottom:16px"><div class="panel-head"><h2>Per tanggal</h2></div>${dayChart(rows)}</section>
+      <section class="panel solid pp-sec"><div class="panel-head"><h2>Per tanggal</h2><span class="muted small">${fmtDate(st.from)} – ${fmtDate(st.to)}</span></div>${dayChart(rows)}</section>
       <div class="pp-grid">
-        ${bars({ in: 'Masuk per sebab', out: 'Keluar per sebab' }[st.dir] || 'Per sebab', group(rows, (r) => r.why))}
-        ${bars('Per channel', group(rows, (r) => r.ch || r.why))}
-        ${bars('Ke mana (tujuan barang keluar)', group(rows.filter((r) => r.qty < 0), toOf), 15)}
-        ${bars('Dari mana (asal barang masuk)', group(rows.filter((r) => r.qty > 0), fromOf), 15)}
-        ${bars('Alur barang (dari → ke)', group(rows, (r) => `${fromOf(r)} → ${toOf(r)}`), 20)}
-        ${bars('Produk', group(rows, (r) => [r.product, r.color].filter(Boolean).join(' · ')), 15)}
+        ${st.dir !== 'in' ? bars('Keluar ke mana', group(rows.filter((r) => r.qty < 0), toOf), 8) : ''}
+        ${st.dir !== 'out' ? bars('Masuk dari mana', group(rows.filter((r) => r.qty > 0), fromOf), 8) : ''}
+        ${bars('Produk', group(rows, (r) => [r.product, r.color].filter(Boolean).join(' · ')), 10)}
+        ${bars('Per sebab', group(rows, (r) => r.why), 8)}
       </div>
-      <section class="panel solid" style="margin-top:16px"><div class="panel-head"><h2>Detail mutasi</h2><span class="muted small">${num(rows.length)} baris${rows.length > limit ? `, tampil ${num(limit)} terbaru` : ''}</span></div>
-        ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Produk</th><th>SKU</th><th>Dari</th><th>Ke</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo gudang</th><th>Sebab</th><th>Referensi</th></tr></thead><tbody>
-          ${show.map((r) => `<tr><td>${fmtDate(r.date)} <span class="muted small">${esc(r.time)}</span></td><td>${esc(item(r))}</td><td class="small">${esc(r.sku)}</td><td class="small">${esc(fromOf(r))}</td><td class="small"><b>${esc(toOf(r))}</b></td><td class="num">${r.qty > 0 ? num(r.qty) : ''}</td><td class="num">${r.qty < 0 ? num(-r.qty) : ''}</td><td class="num">${num(r.after)}</td><td>${esc(r.why)}${r.ch ? ` <span class="muted small">${esc(r.ch)}</span>` : ''}</td><td class="small">${esc(r.ref)}</td></tr>`).join('')}
-        </tbody></table></div>${rows.length > limit ? '<p style="text-align:center"><button class="btn sm" type="button" id="ppMore">Tampilkan lebih banyak</button></p>' : ''}` : '<p class="muted">Tidak ada mutasi di periode & filter ini.</p>'}</section>`;
+      <details class="panel solid pp-sec pp-detail"${st.open ? ' open' : ''}><summary><b>Detail mutasi</b> <span class="muted small">${num(rows.length)} baris · ${fmtDate(st.from)} – ${fmtDate(st.to)}</span><button class="btn sm" type="button" id="ppCsv">CSV</button></summary>
+        ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Produk</th><th>Dari → Ke</th><th class="num">Qty</th><th class="num">Saldo</th><th>Sebab</th></tr></thead><tbody>
+          ${show.map((r) => `<tr><td>${fmtDate(r.date)} <span class="muted small">${esc(r.time)}</span></td><td>${esc(item(r))}</td><td class="small">${esc(fromOf(r))} → <b>${esc(toOf(r))}</b></td><td class="num ${r.qty < 0 ? 'pp-neg' : 'pp-pos'}">${r.qty > 0 ? '+' : ''}${num(r.qty)}</td><td class="num">${num(r.after)}</td><td class="small">${esc(r.why)}</td></tr>`).join('')}
+        </tbody></table></div>${rows.length > limit ? '<p style="text-align:center"><button class="btn sm" type="button" id="ppMore">Tampilkan lebih banyak</button></p>' : ''}` : '<p class="muted">Tidak ada mutasi di periode ini.</p>'}</details>`;
+    $('.pp-detail', v).addEventListener('toggle', (e) => { st.open = e.target.open; });
+    $('#ppCsv', v).addEventListener('click', (e) => e.preventDefault(), true);
     bind(v, rows);
   }
 
@@ -111,7 +111,7 @@
     $$('[data-rg]', v).forEach((b) => b.addEventListener('click', () => { [st.from, st.to] = RANGES[+b.dataset.rg][1](); re(); }));
     $('#ppFrom', v).addEventListener('change', (e) => { st.from = e.target.value || st.from; if (st.from > st.to) st.to = st.from; re(); });
     $('#ppTo', v).addEventListener('change', (e) => { st.to = e.target.value || st.to; if (st.to < st.from) st.from = st.to; re(); });
-    [['#ppDir', 'dir'], ['#ppWhy', 'why'], ['#ppCh', 'ch'], ['#ppWh', 'wh']].forEach(([id, k]) => $(id, v).addEventListener('change', (e) => { st[k] = e.target.value; re(); }));
+    [['#ppDir', 'dir'], ['#ppWhy', 'why'], ['#ppWh', 'wh']].forEach(([id, k]) => $(id, v).addEventListener('change', (e) => { st[k] = e.target.value; re(); }));
     $('#ppTr', v).addEventListener('change', (e) => { st.transfer = e.target.checked; re(); });
     let t; $('#ppQ', v).addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; re(); const q = $('#ppQ', v); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 300); });
     $('#ppMore', v)?.addEventListener('click', () => { limit += 500; draw(); });

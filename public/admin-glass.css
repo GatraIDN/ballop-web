@@ -537,6 +537,22 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .pp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .pp-grid .panel { margin: 0; }
 @media (max-width: 900px) { .pp-grid { grid-template-columns: 1fr; } }
+.pp-filter { margin-bottom: 16px; display: grid; gap: 10px; }
+.pp-ranges, .pp-fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pp-fields input[type=search] { flex: 1 1 200px; min-width: 0; }
+.pp-tr { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.pp-kpis { margin-bottom: 16px; }
+.pp-kpis .k-value small { font-size: .55em; opacity: .6; font-weight: 600; }
+.pp-sec { margin-bottom: 16px; }
+.pp-detail { margin-top: 16px; }
+.pp-detail > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; list-style: none; }
+.pp-detail > summary::-webkit-details-marker { display: none; }
+.pp-detail > summary::before { content: "▸"; transition: transform .2s; }
+.pp-detail[open] > summary::before { transform: rotate(90deg); }
+.pp-detail > summary #ppCsv { margin-left: auto; }
+.pp-detail[open] > summary { margin-bottom: 12px; }
+.pp-neg { color: #e0533d; font-weight: 600; }
+.pp-pos { color: #2e9d5b; font-weight: 600; }
 .pp-chart { width: 100%; display: block; overflow: visible; }
 .pp-out { fill: #c8102e; } .pp-in { fill: #0b5394; }
 .pp-chart text { font-size: 11px; fill: var(--muted); } .pp-chart text.pp-v { fill: #10151a; font-weight: 700; font-size: 10px; }
