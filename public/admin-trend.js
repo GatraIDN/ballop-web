@@ -1,7 +1,7 @@
 // GMV, NMV and NMV after ads of the chosen month (three sections with a card per channel, charts per order day).
 // Used by Ringkasan, its PDF and the daily report.
-//   GMV = every order, cancelled and returned ones too, nothing deducted (price after the seller's own discount)
-//   NMV = GMV − cancelled − returns/refunds − all marketplace fees ± order adjustments (no ads)
+//   GMV = orders without cancelled ones and returns/refunds, before fees (price after the seller's own discount)
+//   NMV = GMV − all marketplace fees ± order adjustments (no ads)
 //   NMV after ads = NMV − ad SPENDING
 // Ads: only the spending in the ads data is used. Ad money taken from payouts (one order or the balance) is left out,
 // otherwise ads would be deducted twice. Fees come from admin-v3.js; unpaid orders use an estimated fee, shown apart.
@@ -14,6 +14,8 @@
   const FIELDS = Object.keys(blank());
   const plus = (a, b) => { FIELDS.forEach((k) => { a[k] += b[k]; }); return a; };
   // what is left before ads
+  // GMV shown = orders without the cancelled and returned ones, before fees
+  const net = (x) => x.gmv - x.cancelled - x.returns;
   const left = (x) => x.gmv - x.cancelled - x.returns - x.platform - x.shipping - x.affiliate + x.subsidy - x.est + x.other;
 
   function model({ orders, settlements, ads, ym, today, V3, feeGroup }) {
@@ -72,8 +74,8 @@
       const rows = ads.filter((a) => (a.date || '').startsWith(m)), ad = { shopee: 0, tiktok: 0, tokopedia: 0, other: 0 };
       rows.forEach((a) => { ad[adKey(a)] += Number(a.spend) || 0; });
       ad.total = ad.shopee + ad.tiktok + ad.other;
-      const ch = Object.fromEntries(CH.map((c) => { const x = at(m, c); return [c, { ...x, nmv: left(x), nmva: left(x) - ad[c] }]; })), t = CH.reduce((a, c) => plus(a, ch[c]), blank());
-      return { m, ch, t, ad, gmv: t.gmv, nmv: left(t), nmva: left(t) - ad.total, has: new Set(rows.map(adKey)) };
+      const ch = Object.fromEntries(CH.map((c) => { const x = at(m, c); return [c, { ...x, gross: x.gmv, gmv: net(x), nmv: left(x), nmva: left(x) - ad[c] }]; })), t = CH.reduce((a, c) => plus(a, at(m, c)), blank());
+      return { m, ch, t, ad, gmv: net(t), nmv: left(t), nmva: left(t) - ad.total, has: new Set(rows.map(adKey)) };
     });
     const now = list[list.length - 1], prev = list.length > 1 ? list[list.length - 2] : null;
     const cur = ym === today.slice(0, 7), full = daysIn(ym);
@@ -88,7 +90,7 @@
       if (d > today.slice(0, 10)) { days.push({ d, ch: Object.fromEntries(CH.map((c) => [c, { gmv: null, nmv: null, nmva: null, ad: null }])) }); continue; }
       const ad = { shopee: 0, tiktok: 0, tokopedia: 0, other: 0 };
       ads.filter((a) => (a.date || '').startsWith(d)).forEach((a) => { ad[adKey(a)] += Number(a.spend) || 0; });
-      days.push({ d, ch: Object.fromEntries(CH.map((c) => { const x = dcell[`${d}|${c}`] || blank(); return [c, { gmv: x.gmv, nmv: left(x), nmva: left(x) - ad[c], ad: ad[c] }]; })) });
+      days.push({ d, ch: Object.fromEntries(CH.map((c) => { const x = dcell[`${d}|${c}`] || blank(); return [c, { gmv: net(x), nmv: left(x), nmva: left(x) - ad[c], ad: ad[c] }]; })) });
     }
     const estimate = (v) => {
       if (!guess || v <= 0) return [];
@@ -103,16 +105,16 @@
 
   const TXT = {
     id: { mon: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], orders: 'pesanan', vs: 'dibanding', only: 'Angka', of: 'dari GMV',
-      gmvS: 'Sebelum potongan, termasuk batal & retur', nmvS: 'Setelah batal, retur, dan semua fee (tanpa iklan)', nmvaS: 'NMV dikurangi spending iklan', nmva: 'NMV setelah iklan', adsDay: 'Spending iklan per tanggal', day: 'tgl', all: 'Semua pesanan', cancelled: 'Termasuk batal', returns: 'Termasuk retur & refund',
+      gmvS: 'Sebelum potongan fee, tanpa pesanan batal & retur', nmvS: 'GMV setelah semua fee (tanpa iklan)', nmvaS: 'NMV dikurangi spending iklan', nmva: 'NMV setelah iklan', adsDay: 'Spending iklan per tanggal', day: 'tgl', all: 'Pesanan dihitung', cancelled: 'Batal (tidak dihitung)', returns: 'Retur & refund (tidak dihitung)',
       dCancel: 'Pesanan batal', dReturn: 'Retur & refund', platform: 'Fee platform & transaksi', shipping: 'Ongkir', affiliate: 'Fee affiliate', subsidy: 'Subsidi', est: (n) => `Perkiraan fee (${n} belum cair)`, other: 'Penyesuaian lain', ads: 'Spending iklan', shared: 'Gabung di TikTok', total: 'Total 3 channel', avg: (n) => `Rata-rata per hari · ${n} hari`, share: 'Porsi GMV', otherAds: (v) => `Total NMV setelah iklan juga dipotong ${v} untuk iklan Meta awareness yang tidak terkait satu channel.`,
-      note: 'Grafik dalam juta rupiah (jt) per tanggal pesanan di bulan yang dipilih. GMV = harga setelah diskon seller, termasuk pesanan batal dan retur. NMV = GMV − pesanan batal − retur & refund − semua fee + subsidi ± penyesuaian (tanpa iklan). NMV setelah iklan = NMV − spending iklan. Iklan memakai spending asli, bukan potongan iklan dari dana yang cair, supaya tidak dobel. Meta CPAS masuk Shopee. Iklan TikTok dipakai bersama Tokopedia dan hanya dipotong di TikTok, jadi NMV setelah iklan TikTok lebih rendah dan Tokopedia tidak dipotong iklan.',
+      note: 'Grafik dalam juta rupiah (jt) per tanggal pesanan di bulan yang dipilih. GMV = harga setelah diskon seller, tanpa pesanan batal dan retur & refund, sebelum potongan fee. NMV = GMV − semua fee + subsidi ± penyesuaian (tanpa iklan). NMV setelah iklan = NMV − spending iklan. Iklan memakai spending asli, bukan potongan iklan dari dana yang cair, supaya tidak dobel. Meta CPAS masuk Shopee. Iklan TikTok dipakai bersama Tokopedia dan hanya dipotong di TikTok, jadi NMV setelah iklan TikTok lebih rendah dan Tokopedia tidak dipotong iklan.',
       estNote: (n) => `Fee ${n} pesanan yang belum cair memakai persentase fee pesanan yang sudah cair. Pesanan itu masih bisa batal atau diretur.`, unknown: (n) => `Fee ${n} pesanan belum bisa dihitung, jadi NMV masih terlalu tinggi.`,
       noAds: (c, m) => `Data iklan ${c} tidak ada untuk ${m}, jadi NMV setelah iklan bulan itu bisa terlalu tinggi.`,
       dash: (p, d) => `Garis putus-putus (*) = perkiraan${p ? `: bulan ini dari rata-rata harian sampai tanggal ${d},` : ':'} bulan depan +10%.`, early: (d) => `Data pesanan bulan ini baru sampai tanggal ${d}.` },
     en: { mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], orders: 'orders', vs: 'vs', only: 'Numbers for', of: 'of GMV',
-      gmvS: 'Before deductions, with cancelled & returned orders', nmvS: 'After cancellations, returns and all fees (no ads)', nmvaS: 'NMV minus ads spending', nmva: 'NMV after ads', adsDay: 'Ads spending per day', day: 'day', all: 'All orders', cancelled: 'Cancelled (included)', returns: 'Returns (included)',
+      gmvS: 'Before fees, without cancelled & returned orders', nmvS: 'GMV after all fees (no ads)', nmvaS: 'NMV minus ads spending', nmva: 'NMV after ads', adsDay: 'Ads spending per day', day: 'day', all: 'Orders counted', cancelled: 'Cancelled (not counted)', returns: 'Returns (not counted)',
       dCancel: 'Cancelled orders', dReturn: 'Returns & refunds', platform: 'Platform & transaction fees', shipping: 'Shipping', affiliate: 'Affiliate fees', subsidy: 'Subsidy', est: (n) => `Estimated fees (${n} unpaid)`, other: 'Other adjustments', ads: 'Ads spending', shared: 'Included in TikTok', total: 'Total of 3 channels', avg: (n) => `Average per day · ${n} days`, share: 'Share of GMV', otherAds: (v) => `Total NMV after ads also includes ${v} of Meta awareness ads that are not linked to one channel.`,
-      note: 'Charts are in million rupiah (jt) by order day of the chosen month. GMV = price after seller discount, with cancelled and returned orders. NMV = GMV − cancelled orders − returns & refunds − all fees + subsidy ± adjustments (no ads). NMV after ads = NMV − ads spending. Ads use the real spending, not ad money taken from payouts, so ads are not deducted twice. Meta CPAS is part of Shopee. TikTok ads are shared with Tokopedia but only deducted from TikTok, so TikTok NMV after ads is lower and Tokopedia has no ads deducted.',
+      note: 'Charts are in million rupiah (jt) by order day of the chosen month. GMV = price after seller discount, without cancelled orders and returns & refunds, before fees. NMV = GMV − all fees + subsidy ± adjustments (no ads). NMV after ads = NMV − ads spending. Ads use the real spending, not ad money taken from payouts, so ads are not deducted twice. Meta CPAS is part of Shopee. TikTok ads are shared with Tokopedia but only deducted from TikTok, so TikTok NMV after ads is lower and Tokopedia has no ads deducted.',
       estNote: (n) => `Fees of ${n} unpaid orders use the fee rate of paid orders. These orders can still be cancelled or returned.`, unknown: (n) => `The fees of ${n} orders are not known yet, so NMV is still too high.`,
       noAds: (c, m) => `There is no ${c} ads data for ${m}, so NMV after ads can be too high in those months.`,
       dash: (p, d) => `Dashed line (*) = estimate${p ? `: this month uses the daily average up to day ${d},` : ':'} next month +10%.`, early: (d) => `Order data for this month only runs up to day ${d}.` },
@@ -149,11 +151,11 @@
     const row = ([k, v, cls]) => `<div${cls ? ` class="${cls}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
     const card = (c, k, info, rows) => `<section class="ct-card ${solid}"><h3>${NAME[c]}</h3><b class="ct-total">${rpJt(now.ch[c][k])}</b><p class="ct-sub">${mon(ym)} ${ym.slice(0, 4)} · ${info}${prev ? diff(now.ch[c][k], prev.ch[c][k]) : ''}</p>
       ${chart(`${NAME[c]} ${k === 'nmva' ? t.nmva : k.toUpperCase()}`, M.days.map((p) => ({ d: p.d, v: p.ch[c][k] })), t, en)}${k === 'nmva' && c !== 'tokopedia' ? `<p class="ct-only">${t.adsDay}</p>${chart(`${NAME[c]} ${t.ads}`, M.days.map((p) => ({ d: p.d, v: p.ch[c].ad })), t, en, true)}` : ''}<p class="ct-only">${t.only} ${mon(ym)} ${ym.slice(0, 4)}</p><dl>${rows.map(row).join('')}</dl></section>`;
-    const gmvCard = (c) => { const y = now.ch[c]; return card(c, 'gmv', `${num(y.n)} ${t.orders}`, [[t.all, num(y.n)], [t.cancelled, `${rpJt(y.cancelled)} · ${num(y.cancelledN)}`], [t.returns, rpJt(y.returns)], [t.share, now.gmv ? `${((y.gmv / now.gmv) * 100).toFixed(1)}%` : '–']]); };
+    const gmvCard = (c) => { const y = now.ch[c]; return card(c, 'gmv', `${num(y.n - y.cancelledN)} ${t.orders}`, [[t.all, num(y.n - y.cancelledN)], [t.cancelled, `${rpJt(y.cancelled)} · ${num(y.cancelledN)}`], [t.returns, rpJt(y.returns)], [t.share, now.gmv ? `${((y.gmv / now.gmv) * 100).toFixed(1)}%` : '–']]); };
     // the same rows in all three cards, so they line up
     const nmvCard = (c) => {
       const y = now.ch[c], some = (k) => CH.some((z) => Math.abs(now.ch[z][k]) >= 1);
-      return card(c, 'nmv', y.gmv ? `${((y.nmv / y.gmv) * 100).toFixed(1)}% ${t.of}` : '–', [['GMV', rpJt(y.gmv)], [t.dCancel, rpJt(-y.cancelled)], [t.dReturn, rpJt(-y.returns)], [t.platform, rpJt(-y.platform)], [t.shipping, rpJt(-y.shipping)], [t.affiliate, rpJt(-y.affiliate)],
+      return card(c, 'nmv', y.gmv ? `${((y.nmv / y.gmv) * 100).toFixed(1)}% ${t.of}` : '–', [['GMV', rpJt(y.gmv)], [t.platform, rpJt(-y.platform)], [t.shipping, rpJt(-y.shipping)], [t.affiliate, rpJt(-y.affiliate)],
         ...(some('subsidy') ? [[t.subsidy, `${y.subsidy > 0 ? '+' : ''}${rpJt(y.subsidy)}`]] : []), ...(some('estN') ? [[t.est(num(y.estN)), rpJt(-y.est)]] : []), ...(some('other') ? [[t.other, `${y.other > 0 ? '+' : ''}${rpJt(y.other)}`]] : []),
         ['NMV', rpJt(y.nmv), 'sum']]);
     };
