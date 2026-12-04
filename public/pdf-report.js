@@ -86,7 +86,7 @@
   .ct-part { break-inside: avoid; margin-bottom: 10px; --t: #15171c; } .ct-part.ct-nmv { --t: #c8102e; } .ct-part.ct-nmva { --t: #0b5394; }
   .ct-title { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; padding: 8px 12px; border-radius: 9px; background: var(--t); color: #fff; break-after: avoid; }
   .ct-title i { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: #fff; color: var(--t); font: 900 12px Inter, sans-serif; }
-  .ct-title div { flex: 1; } .ct-title strong { display: block; font-size: 13px; line-height: 1.2; } .ct-title span { display: block; font-size: 8.5px; } .ct-title p { margin: 0; text-align: right; } .ct-title p b { font-size: 14px; line-height: 1.2; }
+  .ct-title div { flex: 1; } .ct-title strong { display: block; font-size: 13px; line-height: 1.2; } .ct-title span { display: block; font-size: 8.5px; } .ct-title p { margin: 0; text-align: right; } .ct-title p b { font-size: 14px; line-height: 1.2; } .ct-title p.ct-avg { padding-left: 10px; border-left: 1px solid rgba(255,255,255,.4); }
   .ct-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .ct-card { padding: 11px 12px; background: #f3f3f4; border-radius: 9px; min-width: 0; display: flex; flex-direction: column; }
   .ct-card h3 { margin: 0; font-size: 12.5px; } .ct-total { font-size: 18px; font-weight: 900; letter-spacing: -.02em; color: #c8102e; }
