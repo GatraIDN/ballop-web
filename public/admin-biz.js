@@ -536,7 +536,7 @@
       body: `<div class="sales-page"><style>.sales-page td { padding-top: 3px; padding-bottom: 3px; } .part-head + .sales-page > h2:first-of-type { display: none; }</style>${R.h2('Sales summary', mo)}${R.tiles(cards.map(([title, rows, fn, fmt, sub, hero]) => R.tile(title, fmt(fn(rows)), sub, hero)), 3)}
         <div class="avoid">${R.h2('By channel', mo)}${R.table([['Summary'], ...V3.CH.map(([k]) => [SALES_CH[k].label, 1]), ['Total', 1]], cards.map(([title, rows, fn, fmt]) => { const per = V3.byCh(rows, fn); return [title, ...V3.CH.map(([k]) => fmt(per[k])), `<b>${fmt(fn(rows))}</b>`]; }))}</div>
         ${part('Income details', `made and paid out in ${mo}`, M.sales)}${part('Carry over details', `earlier orders paid out in ${mo}`, M.carryOver)}
-        ${((m) => `<div class="avoid">${R.h2('Monthly GMV and NMV', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}</div>`,
+        ${((m) => `<div class="avoid">${R.h2('GMV, NMV and NMV after ads per day', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}</div>`,
       note: 'Income = GMV − platform fee − shipping − affiliate + subsidy. On paid orders, GMV is after refunds. Ad costs taken from an order are in the platform fee. Balance adjustments are not included.' };
   }
 
@@ -585,7 +585,7 @@
         <section class="panel solid"><div class="panel-head"><div><h2>Income per hari</h2><p>${money(total)} dari ${num(M.income.length)} pesanan cair · ${fmtDate(M.from)} – ${fmtDate(M.to)} · termasuk carry over</p></div>${window.A.can('online') && !window.A.me?.readOnly ? '<button class="btn sm primary" type="button" data-go="online">+ Import income</button>' : ''}</div><div class="chart" id="chMain"></div></section>
         <section class="panel solid"><div class="panel-head"><div><h2>Income per channel</h2><p>Income + carry over</p></div></div>${donut(V3.CH.map(([k]) => ({ label: SALES_CH[k].label, color: SALES_CH[k].color, v: per[k] })), total, 'income + carry over')}</section>
       </div>
-      <div class="toolbar ct-head"><h2>GMV dan NMV per bulan</h2><span class="muted small">${window.ChannelTrend.period(trend, 'id')}</span></div>
+      <div class="toolbar ct-head"><h2>GMV, NMV & NMV setelah iklan per tanggal</h2><span class="muted small">${window.ChannelTrend.period(trend, 'id')}</span></div>
       ${window.ChannelTrend.html(trend, 'id', 'panel solid')}
       <div class="v3-cards">${cards.map((c) => `<section class="kpi solid v3-card${c.hero ? ' hero' : ''}"><div class="k-label">${c.title}</div><div class="k-value">${c.value}</div><div class="k-src">${c.note}</div>
         <div class="v3-split">${V3.CH.map(([k, l]) => `<span><small><i style="background:${SALES_CH[k].color}"></i>${l === 'Tiktok' ? 'TikTok' : l}</small><b>${c.ch[k]}</b></span>`).join('')}</div></section>`).join('')}</div>

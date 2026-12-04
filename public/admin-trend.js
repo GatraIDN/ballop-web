@@ -1,9 +1,10 @@
-// Monthly GMV and NMV (two sections with a card per channel). Used by Ringkasan, its PDF and the daily report. Months are order months.
+// GMV, NMV and NMV after ads of the chosen month (three sections with a card per channel, charts per order day).
+// Used by Ringkasan, its PDF and the daily report.
 //   GMV = every order, cancelled and returned ones too, nothing deducted (price after the seller's own discount)
-//   NMV = GMV − cancelled − returns/refunds − all marketplace fees ± order adjustments − ad SPENDING
+//   NMV = GMV − cancelled − returns/refunds − all marketplace fees ± order adjustments (no ads)
+//   NMV after ads = NMV − ad SPENDING
 // Ads: only the spending in the ads data is used. Ad money taken from payouts (one order or the balance) is left out,
 // otherwise ads would be deducted twice. Fees come from admin-v3.js; unpaid orders use an estimated fee, shown apart.
-// The dashed line is an estimate and only exists for the running month and the month after it.
 (function (root) {
   const CH = ['shopee', 'tiktok', 'tokopedia'];
   const START = '2026-04', MIN_DAYS = 7, GROWTH = 1.1;
@@ -18,11 +19,15 @@
   function model({ orders, settlements, ads, ym, today, V3, feeGroup }) {
     const months = [];
     for (let m = ym; months.length < 9 && (m >= START || !months.length); m = shift(m, -1)) months.unshift(m);
-    const om = V3.orders(orders), paid = new Map(), cell = {}, wait = [];
+    const om = V3.orders(orders), paid = new Map(), cell = {}, dcell = {}, wait = [];
     const at = (m, ch) => (cell[`${m}|${ch}`] = cell[`${m}|${ch}`] || blank());
+    // the month cell, plus the day cell when the date is in the chosen month (the charts are per day)
+    const both = (d, ch) => [at(d.slice(0, 7), ch), ...(d.startsWith(ym) ? [(dcell[`${d.slice(0, 10)}|${ch}`] = dcell[`${d.slice(0, 10)}|${ch}`] || blank())] : [])];
     settlements.forEach((s) => { if (!V3.isAdj(s)) paid.set(s.orderId, [...(paid.get(s.orderId) || []), V3.income(s, feeGroup)]); });
     om.forEach((o) => {
-      const m = o.date.slice(0, 7), x = at(m, o.ch), pays = paid.get(o.id);
+      const m = o.date.slice(0, 7), pays = paid.get(o.id);
+      if (!o.cancelled && !pays && !o.back) wait.push({ m, d: o.date, ch: o.ch, gmv: o.gmv });
+      both(o.date, o.ch).forEach((x) => {
       x.n++; x.gmv += o.gmv;
       if (o.cancelled) {
         x.cancelledN++; x.cancelled += o.gmv;
@@ -36,15 +41,16 @@
         });
         x.other += price - o.gmv; // the payout file has another price than the order file
       } else if (o.back) x.returns += o.gmv;
-      else wait.push({ m, ch: o.ch, gmv: o.gmv });
+      });
     });
     settlements.filter(V3.isAdj).forEach((s) => {
       const o = om.get(s.orderId), a = V3.adjustments([s])[0];
       if (!a || a.ads) return; // ad payments are replaced by the spending
-      const x = at((o ? o.date : a.date).slice(0, 7), s.channel);
-      if (a.type === 'Refund setelah dana cair') x.returns -= a.v;
-      else if (/\bfee\b|biaya/i.test(a.name)) x.platform -= a.v;
-      else x.other += a.v;
+      both(o ? o.date : a.date, s.channel).forEach((x) => {
+        if (a.type === 'Refund setelah dana cair') x.returns -= a.v;
+        else if (/\bfee\b|biaya/i.test(a.name)) x.platform -= a.v;
+        else x.other += a.v;
+      });
     });
     // fee rate of the paid orders: same month and channel, otherwise all months of that channel up to then
     const rate = (m, ch) => {
@@ -55,8 +61,8 @@
     };
     let unknown = 0;
     wait.forEach((w) => {
-      const r = rate(w.m, w.ch), x = at(w.m, w.ch);
-      if (r !== null) { x.estN++; x.est += w.gmv * r; } else if (w.m === ym) unknown++;
+      const r = rate(w.m, w.ch);
+      if (r !== null) both(w.d, w.ch).forEach((x) => { x.estN++; x.est += w.gmv * r; }); else if (w.m === ym) unknown++;
     });
 
     // ad spending per channel: Meta CPAS sells on Shopee; TikTok ads also bring Tokopedia sales but are one budget, so
@@ -66,14 +72,21 @@
       const rows = ads.filter((a) => (a.date || '').startsWith(m)), ad = { shopee: 0, tiktok: 0, tokopedia: 0, other: 0 };
       rows.forEach((a) => { ad[adKey(a)] += Number(a.spend) || 0; });
       ad.total = ad.shopee + ad.tiktok + ad.other;
-      const ch = Object.fromEntries(CH.map((c) => { const x = at(m, c); return [c, { ...x, nmv: left(x) - ad[c] }]; })), t = CH.reduce((a, c) => plus(a, ch[c]), blank());
-      return { m, ch, t, ad, gmv: t.gmv, nmv: left(t) - ad.total, has: new Set(rows.map(adKey)) };
+      const ch = Object.fromEntries(CH.map((c) => { const x = at(m, c); return [c, { ...x, nmv: left(x), nmva: left(x) - ad[c] }]; })), t = CH.reduce((a, c) => plus(a, ch[c]), blank());
+      return { m, ch, t, ad, gmv: t.gmv, nmv: left(t), nmva: left(t) - ad.total, has: new Set(rows.map(adKey)) };
     });
     const now = list[list.length - 1], prev = list.length > 1 ? list[list.length - 2] : null;
     const cur = ym === today.slice(0, 7), full = daysIn(ym);
     const lastDay = cur ? Number([...om.values()].reduce((a, o) => (o.date.startsWith(ym) && o.date > a ? o.date : a), '').slice(8, 10)) || 0 : full;
     // data usually runs until yesterday, so one missing day still counts as a whole month
     const partial = cur && lastDay < full - 1, guess = cur && lastDay >= MIN_DAYS;
+    // the chosen month per day (order date), for the charts
+    const days = [];
+    for (let i = 1; i <= lastDay; i++) {
+      const d = `${ym}-${String(i).padStart(2, '0')}`, ad = { shopee: 0, tiktok: 0, tokopedia: 0, other: 0 };
+      ads.filter((a) => (a.date || '').startsWith(d)).forEach((a) => { ad[adKey(a)] += Number(a.spend) || 0; });
+      days.push({ d, ch: Object.fromEntries(CH.map((c) => { const x = dcell[`${d}|${c}`] || blank(); return [c, { gmv: x.gmv, nmv: left(x), nmva: left(x) - ad[c], ad: ad[c] }]; })) });
+    }
     const estimate = (v) => {
       if (!guess || v <= 0) return [];
       const end = partial ? (v / lastDay) * full : v;
@@ -81,45 +94,45 @@
     };
     // months with sales but no ad spending recorded: NMV can be too high there
     const missing = (key, chs) => list.filter((x) => chs.some((c) => x.ch[c].n) && !x.has.has(key)).map((x) => x.m);
-    return { ym, months, list, now, prev, partial, guess, lastDay, unknown, short: cur && lastDay < full,
+    return { ym, months, list, days, now, prev, partial, guess, lastDay, unknown, short: cur && lastDay < full,
       noAds: { Shopee: missing('shopee', ['shopee']), TikTok: missing('tiktok', ['tiktok']) }, estimate };
   }
 
   const TXT = {
     id: { mon: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], orders: 'pesanan', vs: 'dibanding', only: 'Angka', of: 'dari GMV',
-      gmvS: 'Sebelum potongan, termasuk batal & retur', nmvS: 'Setelah batal, retur, semua fee, dan iklan', all: 'Semua pesanan', cancelled: 'Termasuk batal', returns: 'Termasuk retur & refund',
-      dCancel: 'Pesanan batal', dReturn: 'Retur & refund', platform: 'Fee platform & transaksi', shipping: 'Ongkir', affiliate: 'Fee affiliate', subsidy: 'Subsidi', est: (n) => `Perkiraan fee (${n} belum cair)`, other: 'Penyesuaian lain', ads: 'Spending iklan', shared: 'Gabung di TikTok', total: 'Total 3 channel', share: 'Porsi GMV', otherAds: (v) => `Total NMV juga dipotong ${v} untuk iklan Meta awareness yang tidak terkait satu channel.`,
-      note: 'Grafik dalam juta rupiah (jt) per bulan pesanan. GMV = harga setelah diskon seller, termasuk pesanan batal dan retur. NMV = GMV − pesanan batal − retur & refund − semua fee + subsidi ± penyesuaian − spending iklan. Iklan memakai spending asli, bukan potongan iklan dari dana yang cair, supaya tidak dobel. Meta CPAS masuk Shopee. Iklan TikTok dipakai bersama Tokopedia dan hanya dipotong di TikTok, jadi NMV TikTok lebih rendah dan NMV Tokopedia lebih tinggi.',
+      gmvS: 'Sebelum potongan, termasuk batal & retur', nmvS: 'Setelah batal, retur, dan semua fee (tanpa iklan)', nmvaS: 'NMV dikurangi spending iklan', nmva: 'NMV setelah iklan', adsDay: 'Spending iklan per tanggal', day: 'tgl', all: 'Semua pesanan', cancelled: 'Termasuk batal', returns: 'Termasuk retur & refund',
+      dCancel: 'Pesanan batal', dReturn: 'Retur & refund', platform: 'Fee platform & transaksi', shipping: 'Ongkir', affiliate: 'Fee affiliate', subsidy: 'Subsidi', est: (n) => `Perkiraan fee (${n} belum cair)`, other: 'Penyesuaian lain', ads: 'Spending iklan', shared: 'Gabung di TikTok', total: 'Total 3 channel', share: 'Porsi GMV', otherAds: (v) => `Total NMV setelah iklan juga dipotong ${v} untuk iklan Meta awareness yang tidak terkait satu channel.`,
+      note: 'Grafik dalam juta rupiah (jt) per tanggal pesanan di bulan yang dipilih. GMV = harga setelah diskon seller, termasuk pesanan batal dan retur. NMV = GMV − pesanan batal − retur & refund − semua fee + subsidi ± penyesuaian (tanpa iklan). NMV setelah iklan = NMV − spending iklan. Iklan memakai spending asli, bukan potongan iklan dari dana yang cair, supaya tidak dobel. Meta CPAS masuk Shopee. Iklan TikTok dipakai bersama Tokopedia dan hanya dipotong di TikTok, jadi NMV setelah iklan TikTok lebih rendah dan Tokopedia tidak dipotong iklan.',
       estNote: (n) => `Fee ${n} pesanan yang belum cair memakai persentase fee pesanan yang sudah cair. Pesanan itu masih bisa batal atau diretur.`, unknown: (n) => `Fee ${n} pesanan belum bisa dihitung, jadi NMV masih terlalu tinggi.`,
-      noAds: (c, m) => `Data iklan ${c} tidak ada untuk ${m}, jadi NMV bulan itu bisa terlalu tinggi.`,
+      noAds: (c, m) => `Data iklan ${c} tidak ada untuk ${m}, jadi NMV setelah iklan bulan itu bisa terlalu tinggi.`,
       dash: (p, d) => `Garis putus-putus (*) = perkiraan${p ? `: bulan ini dari rata-rata harian sampai tanggal ${d},` : ':'} bulan depan +10%.`, early: (d) => `Data pesanan bulan ini baru sampai tanggal ${d}.` },
     en: { mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], orders: 'orders', vs: 'vs', only: 'Numbers for', of: 'of GMV',
-      gmvS: 'Before deductions, with cancelled & returned orders', nmvS: 'After cancellations, returns, all fees and ads', all: 'All orders', cancelled: 'Cancelled (included)', returns: 'Returns (included)',
-      dCancel: 'Cancelled orders', dReturn: 'Returns & refunds', platform: 'Platform & transaction fees', shipping: 'Shipping', affiliate: 'Affiliate fees', subsidy: 'Subsidy', est: (n) => `Estimated fees (${n} unpaid)`, other: 'Other adjustments', ads: 'Ads spending', shared: 'Included in TikTok', total: 'Total of 3 channels', share: 'Share of GMV', otherAds: (v) => `Total NMV also includes ${v} of Meta awareness ads that are not linked to one channel.`,
-      note: 'Charts are in million rupiah (jt) by order month. GMV = price after seller discount, with cancelled and returned orders. NMV = GMV − cancelled orders − returns & refunds − all fees + subsidy ± adjustments − ads spending. Ads use the real spending, not ad money taken from payouts, so ads are not deducted twice. Meta CPAS is part of Shopee. TikTok ads are shared with Tokopedia but only deducted from TikTok, so TikTok NMV is lower and Tokopedia NMV is higher.',
+      gmvS: 'Before deductions, with cancelled & returned orders', nmvS: 'After cancellations, returns and all fees (no ads)', nmvaS: 'NMV minus ads spending', nmva: 'NMV after ads', adsDay: 'Ads spending per day', day: 'day', all: 'All orders', cancelled: 'Cancelled (included)', returns: 'Returns (included)',
+      dCancel: 'Cancelled orders', dReturn: 'Returns & refunds', platform: 'Platform & transaction fees', shipping: 'Shipping', affiliate: 'Affiliate fees', subsidy: 'Subsidy', est: (n) => `Estimated fees (${n} unpaid)`, other: 'Other adjustments', ads: 'Ads spending', shared: 'Included in TikTok', total: 'Total of 3 channels', share: 'Share of GMV', otherAds: (v) => `Total NMV after ads also includes ${v} of Meta awareness ads that are not linked to one channel.`,
+      note: 'Charts are in million rupiah (jt) by order day of the chosen month. GMV = price after seller discount, with cancelled and returned orders. NMV = GMV − cancelled orders − returns & refunds − all fees + subsidy ± adjustments (no ads). NMV after ads = NMV − ads spending. Ads use the real spending, not ad money taken from payouts, so ads are not deducted twice. Meta CPAS is part of Shopee. TikTok ads are shared with Tokopedia but only deducted from TikTok, so TikTok NMV after ads is lower and Tokopedia has no ads deducted.',
       estNote: (n) => `Fees of ${n} unpaid orders use the fee rate of paid orders. These orders can still be cancelled or returned.`, unknown: (n) => `The fees of ${n} orders are not known yet, so NMV is still too high.`,
-      noAds: (c, m) => `There is no ${c} ads data for ${m}, so NMV can be too high in those months.`,
+      noAds: (c, m) => `There is no ${c} ads data for ${m}, so NMV after ads can be too high in those months.`,
       dash: (p, d) => `Dashed line (*) = estimate${p ? `: this month uses the daily average up to day ${d},` : ':'} next month +10%.`, early: (d) => `Order data for this month only runs up to day ${d}.` },
   };
   const NAME = { shopee: 'Shopee', tiktok: 'TikTok Shop', tokopedia: 'Tokopedia' };
   const jt = (v) => { const s = (v / 1e6).toFixed(1); return s === '-0.0' ? '0.0' : s; };
   const rpJt = (v) => (jt(v).startsWith('-') ? `−Rp ${jt(v).slice(1)}jt` : `Rp ${jt(v)}jt`);
 
-  function chart(title, pts, est, t, en) {
-    const W = 380, H = 160, L = 24, R = 24, top = 30, base = 128;
-    // while the month is running its point is the estimate, so the solid line stops one month earlier
-    const real = pts.filter((p) => !est.some((e) => e.m === p.m)), dash = est.length ? [...real.slice(-1), ...est] : [];
-    const labels = [...new Set([...pts.map((p) => p.m), ...est.map((e) => e.m)])], vals = [...real, ...est].map((p) => p.v);
-    const max = Math.max(1, ...vals), min = Math.min(0, ...vals);
-    const px = (m) => (labels.length < 2 ? W / 2 : L + (labels.indexOf(m) * (W - L - R)) / (labels.length - 1)), py = (v) => base - ((v - min) / (max - min)) * (base - top);
-    const mon = (m) => t.mon[Number(m.slice(5)) - 1], line = (a) => a.map((p) => `${px(p.m).toFixed(1)},${py(p.v).toFixed(1)}`).join(' ');
-    const val = (p, e) => `<text x="${px(p.m).toFixed(1)}" y="${(py(p.v) - 11).toFixed(1)}" text-anchor="middle" class="${e ? 'ct-e' : 'ct-v'}">${e ? `±${Math.round(p.v / 1e6)}` : jt(p.v)}</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}, ${en ? 'million rupiah per month' : 'juta rupiah per bulan'}: ${[...real.map((p) => `${mon(p.m)} ${jt(p.v)}`), ...est.map((p) => `${mon(p.m)} ±${jt(p.v)}`)].join(', ')}">
-      <line x1="4" x2="${W - 4}" y1="${py(0).toFixed(1)}" y2="${py(0).toFixed(1)}" class="ct-axis"/>
-      ${dash.length > 1 ? `<polyline points="${line(dash)}" class="ct-dash"/>` : ''}<polyline points="${line(real)}" class="ct-line"/>
-      ${real.map((p) => `<path d="M${px(p.m).toFixed(1)} ${(py(p.v) - 5).toFixed(1)}l5 5-5 5-5-5z" class="ct-dot"/>${val(p)}`).join('')}
-      ${est.map((p) => `<rect x="${(px(p.m) - 4.5).toFixed(1)}" y="${(py(p.v) - 4.5).toFixed(1)}" width="9" height="9" class="ct-sq"/>${val(p, true)}`).join('')}
-      ${labels.map((m) => `<text x="${px(m).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ct-m">${mon(m)}${est.some((e) => e.m === m) ? '*' : ''}</text>`).join('')}</svg>`;
+  // one point per day of the chosen month; values only on the first, last and highest day so they stay readable
+  function chart(title, pts, t, en, bars) {
+    const W = 380, H = 160, L = 18, R = 18, top = 30, base = 128, n = pts.length;
+    if (!n) return '';
+    const vals = pts.map((p) => p.v), max = Math.max(1, ...vals), min = Math.min(0, ...vals);
+    const px = (i) => (n < 2 ? W / 2 : L + (i * (W - L - R)) / (n - 1)), py = (v) => base - ((v - min) / (max - min)) * (base - top);
+    const day = (p) => Number(p.d.slice(8, 10)), bw = Math.max(2, Math.min(14, ((W - L - R) / n) * 0.6));
+    const show = [...new Set([0, n - 1, vals.indexOf(Math.max(...vals))])];
+    const body = bars
+      ? pts.map((p, i) => `<rect x="${(px(i) - bw / 2).toFixed(1)}" y="${Math.min(py(p.v), py(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(py(0) - py(p.v)).toFixed(1)}" class="ct-bar"/>`).join('')
+      : `<polyline points="${pts.map((p, i) => `${px(i).toFixed(1)},${py(p.v).toFixed(1)}`).join(' ')}" class="ct-line"/>${pts.map((p, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="2.6" class="ct-dot"/>`).join('')}`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}, ${en ? 'million rupiah per day' : 'juta rupiah per tanggal'}: ${pts.map((p) => `${day(p)}: ${jt(p.v)}`).join(', ')}">
+      <line x1="4" x2="${W - 4}" y1="${py(0).toFixed(1)}" y2="${py(0).toFixed(1)}" class="ct-axis"/>${body}
+      ${show.map((i) => `<text x="${px(i).toFixed(1)}" y="${(Math.min(py(vals[i]), py(0)) - 9).toFixed(1)}" text-anchor="middle" class="ct-v" data-idr="${vals[i]}">${jt(vals[i])}</text>`).join('')}
+      ${pts.map((p, i) => (i === 0 || i === n - 1 || (day(p) % 5 === 0 && n - 1 - i > 1) ? `<text x="${px(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ct-m">${day(p)}</text>` : '')).join('')}</svg>`;
   }
 
   function html(M, lang, solid = '') {
@@ -129,19 +142,23 @@
     const diff = (a, b) => (b > 0 && a > 0 && !M.partial ? ` · ${a >= b ? '+' : '−'}${Math.abs(Math.round((a / b - 1) * 100))}% ${t.vs} ${mon(prev.m)}` : '');
     const row = ([k, v, cls]) => `<div${cls ? ` class="${cls}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
     const card = (c, k, info, rows) => `<section class="ct-card ${solid}"><h3>${NAME[c]}</h3><b class="ct-total">${rpJt(now.ch[c][k])}</b><p class="ct-sub">${mon(ym)} ${ym.slice(0, 4)} · ${info}${prev ? diff(now.ch[c][k], prev.ch[c][k]) : ''}</p>
-      ${chart(`${NAME[c]} ${k.toUpperCase()}`, M.list.map((p) => ({ m: p.m, v: p.ch[c][k] })), M.estimate(now.ch[c][k]), t, en)}<p class="ct-only">${t.only} ${mon(ym)} ${ym.slice(0, 4)}</p><dl>${rows.map(row).join('')}</dl></section>`;
+      ${chart(`${NAME[c]} ${k === 'nmva' ? t.nmva : k.toUpperCase()}`, M.days.map((p) => ({ d: p.d, v: p.ch[c][k] })), t, en)}${k === 'nmva' && c !== 'tokopedia' ? `<p class="ct-only">${t.adsDay}</p>${chart(`${NAME[c]} ${t.ads}`, M.days.map((p) => ({ d: p.d, v: p.ch[c].ad })), t, en, true)}` : ''}<p class="ct-only">${t.only} ${mon(ym)} ${ym.slice(0, 4)}</p><dl>${rows.map(row).join('')}</dl></section>`;
     const gmvCard = (c) => { const y = now.ch[c]; return card(c, 'gmv', `${num(y.n)} ${t.orders}`, [[t.all, num(y.n)], [t.cancelled, `${rpJt(y.cancelled)} · ${num(y.cancelledN)}`], [t.returns, rpJt(y.returns)], [t.share, now.gmv ? `${((y.gmv / now.gmv) * 100).toFixed(1)}%` : '–']]); };
     // the same rows in all three cards, so they line up
     const nmvCard = (c) => {
       const y = now.ch[c], some = (k) => CH.some((z) => Math.abs(now.ch[z][k]) >= 1);
       return card(c, 'nmv', y.gmv ? `${((y.nmv / y.gmv) * 100).toFixed(1)}% ${t.of}` : '–', [['GMV', rpJt(y.gmv)], [t.dCancel, rpJt(-y.cancelled)], [t.dReturn, rpJt(-y.returns)], [t.platform, rpJt(-y.platform)], [t.shipping, rpJt(-y.shipping)], [t.affiliate, rpJt(-y.affiliate)],
         ...(some('subsidy') ? [[t.subsidy, `${y.subsidy > 0 ? '+' : ''}${rpJt(y.subsidy)}`]] : []), ...(some('estN') ? [[t.est(num(y.estN)), rpJt(-y.est)]] : []), ...(some('other') ? [[t.other, `${y.other > 0 ? '+' : ''}${rpJt(y.other)}`]] : []),
-        [t.ads, c === 'tokopedia' ? t.shared : now.has.has(c) ? rpJt(-now.ad[c]) : '–'], ['NMV', rpJt(y.nmv), 'sum']]);
+        ['NMV', rpJt(y.nmv), 'sum']]);
+    };
+    const nmvaCard = (c) => {
+      const y = now.ch[c];
+      return card(c, 'nmva', y.gmv ? `${((y.nmva / y.gmv) * 100).toFixed(1)}% ${t.of}` : '–', [['NMV', rpJt(y.nmv)], [t.ads, c === 'tokopedia' ? t.shared : now.has.has(c) ? rpJt(-now.ad[c]) : '–'], [t.nmva, rpJt(y.nmva), 'sum']]);
     };
     const part = (no, k, title, sub, cards) => `<div class="ct-part ct-${k}"><div class="ct-title"><i>${no}</i><div><strong>${title}</strong><span>${sub}</span></div><p><span>${t.total} · ${mon(ym)} ${ym.slice(0, 4)}</span><b>${rpJt(now[k])}</b></p></div><div class="ct-grid">${cards.join('')}</div></div>`;
     const notes = [t.note, now.ad.other ? t.otherAds(rpJt(now.ad.other)) : '', x.estN ? t.estNote(num(x.estN)) : '', M.unknown ? t.unknown(num(M.unknown)) : '', ...Object.entries(M.noAds).filter(([, m]) => m.length).map(([c, m]) => t.noAds(c, m.map(mon).join(', '))),
-      CH.some((c) => M.estimate(now.ch[c].gmv).length) ? t.dash(M.partial, M.lastDay) : '', M.short && !(M.guess && M.partial) ? t.early(M.lastDay) : ''];
-    return `${part(1, 'gmv', 'GMV', t.gmvS, CH.map(gmvCard))}${part(2, 'nmv', 'NMV', t.nmvS, CH.map(nmvCard))}<p class="ct-note">${notes.filter(Boolean).join(' ')}</p>`;
+      M.short ? t.early(M.lastDay) : ''];
+    return `${part(1, 'gmv', 'GMV', t.gmvS, CH.map(gmvCard))}${part(2, 'nmv', 'NMV', t.nmvS, CH.map(nmvCard))}${part(3, 'nmva', t.nmva, t.nmvaS, CH.map(nmvaCard))}<p class="ct-note">${notes.filter(Boolean).join(' ')}</p>`;
   }
 
   const period = (M, lang) => { const f = (m) => `${TXT[lang].mon[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`; return M.months[0] === M.ym ? f(M.ym) : `${f(M.months[0])} – ${f(M.ym)}`; };
