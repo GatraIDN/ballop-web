@@ -5,13 +5,13 @@
   const B = window.Biz;
   const { esc, num, fmtDate, today, toCsv } = B;
 
-  const st = { wh: '', tab: 'sum', cat: '', product: '', color: '', status: '', q: '' };
+  const st = { asOf: '', wh: '', tab: 'sum', cat: '', product: '', color: '', status: '', q: '' };
   const pst = { range: 'mtd', from: '', to: '', limit: 150 };
   try { Object.assign(st, JSON.parse(localStorage.getItem('ballopStock') || '{}')); } catch {}
   if (!['sum', 'now', 'size'].includes(st.tab)) st.tab = 'sum';
   const edits = new Map(); // id -> { available, damaged }
   const low = () => window.A.settings.lowStock || 5;
-  const canEdit = () => window.A.can('stock3pl') && !window.A.me?.readOnly;
+  const canEdit = () => !st.asOf && window.A.can('stock3pl') && !window.A.me?.readOnly;
   const val = (r, k) => (edits.get(r.id)?.[k] ?? r[k]);
   const total = (r) => val(r, 'available') + val(r, 'damaged');
   const status = (n) => (n <= 0 ? 'habis' : n <= low() ? 'tipis' : 'aman');
@@ -21,7 +21,21 @@
   // same order as the STOK TERKINI sheet (Padel Pulse first …); new SKUs go after their product
   const isPadel = (r) => /PADEL PULSE/i.test(r.product || '');
   const byItem = (a, b) => isPadel(b) - isPadel(a) || (a.order || 1e6) - (b.order || 1e6) || a.product.localeCompare(b.product) || a.color.localeCompare(b.color) || sizeKey(a.sizeKr || a.size) - sizeKey(b.sizeKr || b.size);
-  const rowsAll = () => B.data.stock3pl.map((r) => ({ ...r, product: r.product || r.name || r.sku, color: r.color || '', category: r.category || 'Lainnya' })).sort(byItem);
+  // stock as of an earlier date: today's stock minus the Pickpack moves after that date (kv `ppmoves`, Riwayat gudang)
+  let pp = null, ppLoading = false;
+  const latest = () => B.data.stock3pl.map((r) => r.date).filter(Boolean).sort().pop() || today();
+  function backDated(list) {
+    if (!st.asOf || !pp) return list;
+    const after = new Map();
+    pp.rows.forEach((m) => { if (m.date > st.asOf && m.item) { const k = `${m.item}|${/damaged/i.test(m.wh) ? 'd' : 'a'}`; after.set(k, (after.get(k) || 0) + m.qty); } });
+    return list.map((r) => ({ ...r, available: Math.max(0, r.available - (after.get(`${r.note}|a`) || 0)), damaged: Math.max(0, (r.damaged || 0) - (after.get(`${r.note}|d`) || 0)) }));
+  }
+  async function loadPp() {
+    if (pp || ppLoading) return; ppLoading = true;
+    try { pp = await api('/api/pickpack'); if (!pp.rows?.some((m) => m.item)) { pp = null; toast('Riwayat Pickpack belum berisi nama item, stok per tanggal belum bisa dihitung', true); st.asOf = ''; } }
+    catch (e) { toast(`Riwayat gudang gagal dimuat: ${e.message}`, true); st.asOf = ''; } finally { ppLoading = false; render(); }
+  }
+  const rowsAll = () => backDated(B.data.stock3pl).map((r) => ({ ...r, product: r.product || r.name || r.sku, color: r.color || '', category: r.category || 'Lainnya' })).sort(byItem);
   const remember = () => { try { localStorage.setItem('ballopStock', JSON.stringify({ tab: st.tab, cat: st.cat, product: st.product, color: st.color, status: st.status })); } catch {} };
 
   function filtered(all) {
@@ -128,7 +142,7 @@
     const cats = countBy(all, 'category');
 
     v.innerHTML = `
-      <header class="bar"><div><h1>Stok gudang</h1><p class="muted">Stok terakhir per SKU di ${esc([...new Set(all.map((r) => r.warehouse))].join(', ') || 'gudang')}${dates.length ? ` · update terakhir ${fmtDate(dates[dates.length - 1].slice(0, 10))}` : ''}. ${canEdit() ? 'Ubah angka langsung di tabel, lalu tekan Simpan.' : 'Hanya bisa dilihat.'}</p></div>
+      <header class="bar"><div><h1>Stok gudang</h1>${st.asOf ? `<p class="pill warn" style="display:inline-block;margin:4px 0">Posisi stok per ${fmtDate(st.asOf)} (dihitung dari riwayat Pickpack) · hanya lihat</p>` : ''}<p class="muted">Stok terakhir per SKU di ${esc([...new Set(all.map((r) => r.warehouse))].join(', ') || 'gudang')}${dates.length ? ` · update terakhir ${fmtDate(dates[dates.length - 1].slice(0, 10))}` : ''}. ${canEdit() ? 'Ubah angka langsung di tabel, lalu tekan Simpan.' : 'Hanya bisa dilihat.'}</p></div>
         <div class="bar-actions"><button class="btn sm" type="button" id="stCopy">⧉ Copy teks report</button><button class="btn sm btn-export" type="button" id="stPdf">⬇ Export PDF</button>${canEdit() ? '<label class="btn sm btn-export" title="File export stock balance 3PL (Item, W/H, Opening … Ending)">⬆ Import stock harian<input type="file" id="stImport" accept=".xlsx,.xls,.csv" hidden></label><button class="btn sm primary" type="button" id="stAdd">+ SKU baru</button>' : ''}<button class="btn sm" type="button" id="stExport">⬇ Export</button></div></header>
       <div class="st-cards">
         <div class="st-card hero"><span>Total stok</span><b>${num(good + dmg)}</b><small>pasang / pcs di filter ini</small></div>
@@ -140,10 +154,12 @@
       </div>
       <div class="st-chips"><button type="button" class="chip${!st.cat ? ' on' : ''}" data-cat="">Semua kategori <i>${num(all.length)}</i></button>${cats.map(([c, n]) => `<button type="button" class="chip${st.cat === c ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)} <i>${num(n)}</i></button>`).join('')}</div>
       <div class="st-filters solid">
+        <label>Stok per tanggal<input type="date" id="stAsOf" max="${latest()}" value="${st.asOf || latest()}"></label>
         <label>Produk / SKU<select data-f="product">${opts(countBy(inCat, 'product'), st.product, 'Semua produk')}</select></label>
         <label>Varian / warna<select data-f="color">${opts(countBy(inProd, 'color'), st.color, 'Semua warna')}</select></label>
         <label>Status<select data-f="status"><option value="">Semua status</option>${Object.entries(STATUS).map(([k, l]) => `<option value="${k}"${st.status === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="grow">Cari<input type="search" data-f="q" placeholder="Nama, kode SKU, size…" value="${esc(st.q)}"></label>
+        ${st.asOf ? `<button class="btn sm" type="button" id="stNow">Kembali ke stok terkini</button>` : ''}
         ${st.cat || st.product || st.color || st.status || st.q ? '<button class="btn sm" type="button" id="stReset">Reset filter</button>' : ''}
       </div>
       <div class="seg glass st-tabs"><button type="button" data-tab="sum" class="${st.tab === 'sum' ? 'on' : ''}">◈ Ringkasan</button><button type="button" data-tab="now" class="${st.tab === 'now' ? 'on' : ''}">Stock balance</button><button type="button" data-tab="size" class="${st.tab === 'size' ? 'on' : ''}">Stok per size</button></div>
@@ -159,6 +175,8 @@
       st[el.dataset.f] = el.value; remember();
       if (el.tagName === 'INPUT') { clearTimeout(st.t); st.t = setTimeout(() => { render(); const q = $('[data-f="q"]', v); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); } else render();
     }));
+    $('#stAsOf').addEventListener('change', (e) => { const d = e.target.value; st.asOf = d && d < latest() ? d : ''; edits.clear(); if (st.asOf && !pp) loadPp(); else render(); });
+    $('#stNow')?.addEventListener('click', () => { st.asOf = ''; render(); });
     $('#stReset')?.addEventListener('click', () => { Object.assign(st, { cat: '', product: '', color: '', status: '', q: '' }); remember(); render(); });
     $$('input[data-id]', v).forEach((el) => el.addEventListener('input', () => setVal(el.dataset.id, el.dataset.k, el.value, el)));
     $$('button[data-step]', v).forEach((b) => b.addEventListener('click', () => {

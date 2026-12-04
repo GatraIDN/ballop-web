@@ -25,7 +25,7 @@ for r in it:
     d = r[I["d"]]
     d = d.strftime("%Y-%m-%d") if isinstance(d, datetime) else str(d)[:10]
     p = [x.strip() for x in str(r[I["item"]] or "").split(" - ")]
-    raw.append(dict(id=int(r[I["id"]] or 0), date=d, time=str(r[I["t"]] or "")[:5], product=re.sub(r"^BALLOP ", "", p[0]),
+    raw.append(dict(item=str(r[I["item"]] or "").strip(), id=int(r[I["id"]] or 0), date=d, time=str(r[I["t"]] or "")[:5], product=re.sub(r"^BALLOP ", "", p[0]),
                     color=p[1] if len(p) > 1 else "", size=" - ".join(p[2:]), wh=wh_name(r[I["wh"]]),
                     qty=int(r[I["q"]] or 0), after=int(r[I["bal"]] or 0), rt=str(r[I["rt"]] or ""), rid=r[I["rid"]]))
 
@@ -45,7 +45,7 @@ for r in raw:
         other = next((x for x in se[r["rid"]] if x["wh"] != r["wh"] and (x["qty"] > 0) != (q > 0)), None)
         if other: why, dest = ("Transfer keluar" if q < 0 else "Transfer masuk"), other["wh"]
         else: why, dest = ("Stock entry keluar (sample/KOL/event)" if q < 0 else "Stock entry masuk (barang balik)"), "Stock entry"
-    rows.append(dict(id=r["id"], date=r["date"], time=r["time"], sku="", product=r["product"], color=r["color"], size=r["size"],
+    rows.append(dict(item=r["item"], id=r["id"], date=r["date"], time=r["time"], sku="", product=r["product"], color=r["color"], size=r["size"],
                      wh=r["wh"], qty=q, after=r["after"], why=why, ch=ch, dest=dest, ref=ref))
 rows.sort(key=lambda x: (x["date"] + x["time"], x["id"]))
 json.dump({"pulledAt": datetime.now().astimezone().isoformat(), "rows": rows}, open(out, "w", encoding="utf8"),
