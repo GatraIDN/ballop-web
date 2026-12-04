@@ -563,8 +563,6 @@
     const late = data.offline.filter((x) => x.status === 'completed' && x.payment !== 'lunas' && x.dueDate && x.dueDate < t).length;
     if (late) todo.push({ mod: 'offline', view: 'offline', text: `${num(late)} piutang lewat jatuh tempo` });
     for (let i = todo.length - 1; i >= 0; i--) if (!window.A.can(todo[i].mod)) todo.splice(i, 1);
-    const hour = new Date().getHours();
-    const hello = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
 
     const q = rk.q.toLowerCase();
     const rows = tab.rows.filter((r) => (!rk.ch || r.ch === rk.ch) && (!q || `${r.id} ${r.product}`.toLowerCase().includes(q)));
@@ -574,7 +572,7 @@
 
     v.innerHTML = `
       <header class="gd-head">
-        <div><h1>${hello}, ${esc((window.A.me?.user.name || 'BALLOP').split(' ')[0])}</h1><p>${DAYS[td.getDay()]}, ${td.getDate()} ${MONTHS_LONG[td.getMonth()]} ${td.getFullYear()} · ${todo.length ? `${num(todo.length)} hal perlu dicek` : 'semua data aman'}</p></div>
+        <div><h1>Ballop Summary Report</h1><p>${DAYS[td.getDay()]}, ${td.getDate()} ${MONTHS_LONG[td.getMonth()]} ${td.getFullYear()} · ${todo.length ? `${num(todo.length)} hal perlu dicek` : 'semua data aman'}</p></div>
         <span class="dh-actions"><button class="btn" id="reportCopy" type="button">⧉ Copy teks report</button><button class="btn icon-only" id="reportEdit" type="button" title="Atur tanggal, saldo & penutup teks report" aria-label="Atur teks report">✎</button><button class="btn" id="v3Pdf" type="button">⬇ PDF</button><button class="btn btn-export" id="v3Xls" type="button">⬇ Excel</button></span>
       </header>
       <div class="toolbar v3-bar">
