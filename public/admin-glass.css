@@ -541,7 +541,7 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .pp-ranges, .pp-fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pp-fields input[type=search] { flex: 1 1 200px; min-width: 0; }
 .pp-tr { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
-.pp-kpis { margin-bottom: 16px; }
+.pp-kpis { margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .pp-kpis .k-value small { font-size: .55em; opacity: .6; font-weight: 600; }
 .pp-sec { margin-bottom: 16px; }
 .pp-detail { margin-top: 16px; }

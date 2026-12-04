@@ -70,7 +70,9 @@
     const opts = (vals, cur, all) => `<option value="">${all}</option>${[...new Set(vals)].sort().map((x) => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
     const pulled = doc.pulledAt ? new Date(doc.pulledAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
     const show = [...rows].reverse().slice(0, limit);
-    const net = sum(inn) - sum(out);
+    // warehouse stock (all moves incl. transfers, warehouse filter only) before and at the end of the period
+    const stk = (pred) => doc.rows.reduce((t, r) => t + ((!st.wh || r.wh === st.wh) && pred(r) ? r.qty : 0), 0);
+    const open0 = stk((r) => r.date < st.from), close0 = stk((r) => r.date <= st.to), now0 = stk(() => true);
     v.innerHTML = `
       <header class="bar"><div><h1>Riwayat gudang</h1><p class="muted small">Pickpack · update ${esc(pulled)}</p></div></header>
       <section class="panel solid pp-filter">
@@ -85,10 +87,11 @@
         </div>
       </section>
       <div class="kpis pp-kpis">
-        <div class="kpi solid"><div class="k-label">Keluar</div><div class="k-value">${num(sum(out))} <small>pcs</small></div></div>
+        <div class="kpi solid"><div class="k-label">Stok awal</div><div class="k-value">${num(open0)} <small>pcs</small></div><div class="k-delta">sebelum ${fmtDate(st.from)}</div></div>
         <div class="kpi solid"><div class="k-label">Masuk</div><div class="k-value">${num(sum(inn))} <small>pcs</small></div></div>
-        <div class="kpi solid"><div class="k-label">Selisih</div><div class="k-value">${net > 0 ? '+' : ''}${num(net)} <small>pcs</small></div></div>
-        <div class="kpi solid"><div class="k-label">Order dikirim</div><div class="k-value">${num(orders)}</div></div>
+        <div class="kpi solid"><div class="k-label">Keluar</div><div class="k-value">${num(sum(out))} <small>pcs</small></div><div class="k-delta">${num(orders)} order dikirim</div></div>
+        <div class="kpi solid"><div class="k-label">Stok akhir</div><div class="k-value">${num(close0)} <small>pcs</small></div><div class="k-delta">per ${fmtDate(st.to)}${close0 - open0 ? ` · ${close0 > open0 ? '+' : ''}${num(close0 - open0)}` : ''}</div></div>
+        <div class="kpi solid"><div class="k-label">Stok gudang terkini</div><div class="k-value">${num(now0)} <small>pcs</small></div><div class="k-delta">sesuai Pickpack ${fmtDate(doc.rows.at(-1)?.date)}</div></div>
       </div>
       <section class="panel solid pp-sec"><div class="panel-head"><h2>Per tanggal</h2><span class="muted small">${fmtDate(st.from)} – ${fmtDate(st.to)}</span></div>${dayChart(rows)}</section>
       <div class="pp-grid">
