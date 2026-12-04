@@ -242,7 +242,7 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
   Upload baru jadi versi terbaru, versi lama tetap ada. Tombol **Hapus** khusus admin dan permanen: jangan menghapus tanpa konfirmasi user.
   Jangan pakai Office/Google viewer karena file akan dikirim ke pihak luar.
 - Akses: admin, ecommerce, finance. Filenya di bucket **privat** `reports` (`lib/monthly.js`), daftarnya di kv `monthly_reports`.
-  **Repo ini publik: jangan commit PPTX atau data laporan, dan jangan pakai bucket `uploads`.** Backup admin cuma menyimpan daftar, bukan filenya.
+  **Repo GitHub private (dikonfirmasi user 4 Des 2026), tapi tetap jangan commit PPTX, data laporan, atau data keuangan/karyawan; jangan pakai bucket `uploads` (publik).** Backup admin cuma menyimpan daftar, bukan filenya.
 
 # Ringkasan, Sales & Income = format Excel "Sales v3" (30 Nov 2026)
 - Semua rumus ada di `public/admin-v3.js` (763 baris November sudah dicocokkan per pesanan dengan v3). Jangan bikin hitungan kedua.
