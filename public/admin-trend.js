@@ -82,8 +82,11 @@
     const partial = cur && lastDay < full - 1, guess = cur && lastDay >= MIN_DAYS;
     // the chosen month per day (order date), for the charts
     const days = [];
-    for (let i = 1; i <= lastDay; i++) {
-      const d = `${ym}-${String(i).padStart(2, '0')}`, ad = { shopee: 0, tiktok: 0, tokopedia: 0, other: 0 };
+    // every day of the month is on the axis; days after today have no value yet (null)
+    for (let i = 1; i <= full; i++) {
+      const d = `${ym}-${String(i).padStart(2, '0')}`;
+      if (d > today.slice(0, 10)) { days.push({ d, ch: Object.fromEntries(CH.map((c) => [c, { gmv: null, nmv: null, nmva: null, ad: null }])) }); continue; }
+      const ad = { shopee: 0, tiktok: 0, tokopedia: 0, other: 0 };
       ads.filter((a) => (a.date || '').startsWith(d)).forEach((a) => { ad[adKey(a)] += Number(a.spend) || 0; });
       days.push({ d, ch: Object.fromEntries(CH.map((c) => { const x = dcell[`${d}|${c}`] || blank(); return [c, { gmv: x.gmv, nmv: left(x), nmva: left(x) - ad[c], ad: ad[c] }]; })) });
     }
@@ -122,14 +125,15 @@
   function chart(title, pts, t, en, bars) {
     const W = 380, H = 160, L = 18, R = 18, top = 30, base = 128, n = pts.length;
     if (!n) return '';
-    const vals = pts.map((p) => p.v), max = Math.max(1, ...vals), min = Math.min(0, ...vals);
+    // days without a value yet (after today) keep their place on the axis but get no line, bar or number
+    const has = pts.map((p, i) => [p, i]).filter(([p]) => p.v !== null && p.v !== undefined), vals = pts.map((p) => p.v || 0), max = Math.max(1, ...vals), min = Math.min(0, ...vals);
     const px = (i) => (n < 2 ? W / 2 : L + (i * (W - L - R)) / (n - 1)), py = (v) => base - ((v - min) / (max - min)) * (base - top);
     const day = (p) => Number(p.d.slice(8, 10)), bw = Math.max(2, Math.min(14, ((W - L - R) / n) * 0.6));
-    const show = [...new Set([0, n - 1, vals.indexOf(Math.max(...vals))])];
+    const last = has.length ? has[has.length - 1][1] : 0, show = has.length ? [...new Set([has[0][1], last, vals.indexOf(Math.max(...has.map(([p]) => p.v)))])] : [];
     const body = bars
-      ? pts.map((p, i) => `<rect x="${(px(i) - bw / 2).toFixed(1)}" y="${Math.min(py(p.v), py(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(py(0) - py(p.v)).toFixed(1)}" class="ct-bar"/>`).join('')
-      : `<polyline points="${pts.map((p, i) => `${px(i).toFixed(1)},${py(p.v).toFixed(1)}`).join(' ')}" class="ct-line"/>${pts.map((p, i) => `<circle cx="${px(i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="2.6" class="ct-dot"/>`).join('')}`;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}, ${en ? 'million rupiah per day' : 'juta rupiah per tanggal'}: ${pts.map((p) => `${day(p)}: ${jt(p.v)}`).join(', ')}">
+      ? has.map(([p, i]) => `<rect x="${(px(i) - bw / 2).toFixed(1)}" y="${Math.min(py(p.v), py(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(py(0) - py(p.v)).toFixed(1)}" class="ct-bar"/>`).join('')
+      : `<polyline points="${has.map(([p, i]) => `${px(i).toFixed(1)},${py(p.v).toFixed(1)}`).join(' ')}" class="ct-line"/>${has.map(([p, i]) => `<circle cx="${px(i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="2.6" class="ct-dot"/>`).join('')}`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}, ${en ? 'million rupiah per day' : 'juta rupiah per tanggal'}: ${has.map(([p]) => `${day(p)}: ${jt(p.v)}`).join(', ')}">
       <line x1="4" x2="${W - 4}" y1="${py(0).toFixed(1)}" y2="${py(0).toFixed(1)}" class="ct-axis"/>${body}
       ${show.map((i) => `<text x="${px(i).toFixed(1)}" y="${(Math.min(py(vals[i]), py(0)) - 9).toFixed(1)}" text-anchor="middle" class="ct-v" data-idr="${vals[i]}">${jt(vals[i])}</text>`).join('')}
       ${pts.map((p, i) => (i === 0 || i === n - 1 || (day(p) % 5 === 0 && n - 1 - i > 1) ? `<text x="${px(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ct-m">${day(p)}</text>` : '')).join('')}</svg>`;
