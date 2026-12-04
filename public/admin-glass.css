@@ -539,7 +539,11 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 @media (max-width: 900px) { .pp-grid { grid-template-columns: 1fr; } }
 .pp-filter { margin-bottom: 16px; display: grid; gap: 10px; }
 .pp-ranges, .pp-fields { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pp-fields input[type=search] { flex: 1 1 200px; min-width: 0; }
+.pp-fields input:not([type=checkbox]), .pp-fields select { height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(10, 35, 50, .14); background: rgba(255, 255, 255, .8); font-size: 13px; font-weight: 600; color: var(--ink); outline: none; transition: background .2s, box-shadow .2s; }
+.pp-fields select { appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer; background: rgba(255, 255, 255, .8) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23334' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center; }
+.pp-fields input[type=date] { cursor: pointer; }
+.pp-fields input:focus, .pp-fields select:focus { background-color: #fff; box-shadow: 0 0 0 4px rgba(18, 168, 220, .2); }
+.pp-fields input[type=search] { flex: 1 1 200px; min-width: 0; font-weight: 500; }
 .pp-tr { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .pp-kpis { margin-bottom: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .pp-kpis .k-value small { font-size: .55em; opacity: .6; font-weight: 600; }
