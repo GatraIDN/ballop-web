@@ -180,12 +180,19 @@
     bar.insertAdjacentHTML('beforeend', '<label class="btn sm" style="cursor:pointer">Ganti Excel<input type="file" id="ppNew" accept=".xlsx,.xls,.csv" hidden></label>');
     $('#ppNew').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) { doc = await readXlsx(f); draw(); addReload(); } });
   }
-  draw = ((d) => () => { d(); addReload(); })(draw);
-  function render() {
+  draw = ((d) => () => { d(); if (doc?.file) addReload(); })(draw);
+  // Server copy (kv `ppmoves`, refreshed by the daily routine) first; the Excel export is only a fallback.
+  let tried = false;
+  async function render() {
     const v = $('#view-pickpack');
-    if (!doc) { try { doc = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { doc = null; } if (doc) [st.from, st.to] = [monthStart(today()), today()]; }
-    if (!doc?.rows?.length) { doc = null; v.innerHTML = picker('Belum ada data. Upload Excel export dari Pickpack.'); return bindPick(); }
-    draw(); addReload();
+    if (!doc && !tried) {
+      tried = true; v.innerHTML = '<p class="muted">Memuat riwayat gudang…</p>';
+      try { const d = await api('/api/pickpack'); if (d.rows?.length) doc = d; } catch { /* fall back below */ }
+      if (!doc) { try { doc = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { doc = null; } }
+      if (doc) [st.from, st.to] = [monthStart(today()), today()];
+    }
+    if (!doc?.rows?.length) { doc = null; v.innerHTML = picker('Data server belum ada. Upload Excel export dari Pickpack.'); return bindPick(); }
+    draw();
   }
   B.registerView('pickpack', render);
 })();
