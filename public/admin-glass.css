@@ -563,3 +563,13 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .pp-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 8px; }
 .pp-key.pp-out { background: #c8102e; } .pp-key.pp-in { background: #0b5394; }
 .pp-grid .hb-track i { background: #10151a; }
+.pp-detail .table-wrap { max-height: 560px; overflow: auto; border: 1px solid rgba(10, 35, 50, .1); background: rgba(255, 255, 255, .55); }
+.pp-detail table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pp-detail th { position: sticky; top: 0; z-index: 1; background: #f3f7f9; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 11px 14px; border-bottom: 1px solid rgba(10, 35, 50, .12); white-space: nowrap; }
+.pp-detail td { padding: 10px 14px; border-bottom: 1px solid rgba(10, 35, 50, .07); vertical-align: middle; }
+.pp-detail tbody tr:last-child td { border-bottom: 0; }
+.pp-detail tbody tr:nth-child(even) td { background: rgba(10, 35, 50, .025); }
+.pp-detail tbody tr:hover td { background: rgba(18, 168, 220, .08); }
+.pp-detail th.num, .pp-detail td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pp-detail td:first-child { white-space: nowrap; }
+.pp-detail td:first-child .small { display: block; margin-top: 2px; }
