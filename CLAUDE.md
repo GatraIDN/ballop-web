@@ -105,6 +105,12 @@ BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Bal
   ke rule STOK PUSH. Kalau ragu cocoknya, jangan di-mapping; laporkan.
 - Download dari bigseller.com di Brave harus diizinkan (multiple downloads); sudah diizinkan user 2026-11-23.
 
+## Riwayat gudang (Pickpack) di admin (4 Des 2026)
+- Menu Gudang › **Riwayat gudang (Pickpack)** (`public/admin-pickpack.js`, API `GET /api/pickpack`, kv `ppmoves`, hanya baca; akses modul stock3pl/mutasi). Pilih tanggal, lihat barang keluar/masuk, sebab, channel, tujuan/asal, per produk, per tanggal, dan download CSV. Transfer antar gudang disembunyikan kecuali dicentang.
+- Update data: tarik Pickpack dengan `C:\Claude\gudang-ballop\extract.js` (lihat `gudang-ballop/CLAUDE.md`), lalu
+  `python -X utf8 -I C:/Claude/gudang-ballop/to-web.py` → `cd C:/Claude/ballop-web; node --env-file=.env tools/import-pickpack.js C:/Claude/gudang-ballop/data/web/ppmoves.json` (dry run) → `--write`. Isi kv diganti seluruhnya. Cek: net semua mutasi = stok gudang sekarang.
+- Tidak menyimpan nama, alamat, atau telepon pembeli. "Tujuan" = channel untuk order marketplace; untuk B2B/event/receipt diambil dari customer dan memo Pickpack. Pickpack tidak menyimpan kota tujuan.
+
 ## Sinkron stok Shopee & TikTok dari data gudang (cadangan, hanya kalau BigSeller gagal)
 Permintaan rutin: "update stock di tiktok & shopee pake data gudang terbaru".
 - Sumber angka: file stok gudang terbaru. **Stok = jumlah `Ending` gudang NORMAL** (Bintaro + Gunung Sindur);

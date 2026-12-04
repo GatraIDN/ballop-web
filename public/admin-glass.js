@@ -14,7 +14,7 @@
     cs: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z', ads: 'M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6',
     adbudget: 'M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.500 8H16z', products: 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10',
     offline: 'M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-5h6v5', consign: 'M4 8h16M4 12h16M4 16h10', stockoff: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-    stock3pl: 'M3 9l9-5 9 5v11H3zM8 20v-7h8v7M8 16h8', stock: 'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', konten: 'M4 5h16v14H4zM10 9l5 3-5 3z',
+    stock3pl: 'M3 9l9-5 9 5v11H3zM8 20v-7h8v7M8 16h8', stock: 'M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', pickpack: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5', konten: 'M4 5h16v14H4zM10 9l5 3-5 3z',
     kol: 'M12 4l2.400 5 5.600.700-4 3.800 1 5.500-5-2.700L7 19l1-5.500-4-3.800L9.600 9z', posts: 'M5 19l1-4L16 5l3 3L9 18z', events: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
     gallery: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.010', content: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', finance: 'M4 8h14l-3-3M20 16H6l3 3',
     expenses: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', users: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 4.500a3.500 3.500 0 0 1 0 6M18 14a6 6 0 0 1 3 6',

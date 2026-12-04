@@ -532,3 +532,14 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .fin-pop td.num { text-align: right; }
 #view-journal table.data td { vertical-align: top; }
 #view-journal .panel { margin-top: 16px; }
+
+/* Gudang > Riwayat gudang (Pickpack) */
+.pp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pp-grid .panel { margin: 0; }
+@media (max-width: 900px) { .pp-grid { grid-template-columns: 1fr; } }
+.pp-chart { width: 100%; display: block; overflow: visible; }
+.pp-out { fill: #c8102e; } .pp-in { fill: #0b5394; }
+.pp-chart text { font-size: 11px; fill: var(--muted); } .pp-chart text.pp-v { fill: #10151a; font-weight: 700; font-size: 10px; }
+.pp-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 8px; }
+.pp-key.pp-out { background: #c8102e; } .pp-key.pp-in { background: #0b5394; }
+.pp-grid .hb-track i { background: #10151a; }
