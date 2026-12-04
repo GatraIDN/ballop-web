@@ -47,10 +47,10 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
    1–hari ini → `tools/daily/ads.js` → `import-ads-json.js`.
 6. **Saldo iklan** (Shopee, Meta Billing) → `tools/daily/save-adbudget.js`.
 7. **Data LIVE TikTok** (export bulan berjalan, sampai kemarin) → `import-market-file.js`.
-7b. **Riwayat gudang (Pickpack) → dashboard.** Langkah 1–3 + 5 di `C:/Claude/gudang-ballop/CLAUDE.md` (receiver,
-   extract.js di Brave yang login Pickpack, `python -X utf8 -I to-web.py`, lalu di sini
-   `node --env-file=.env tools/import-pickpack.js C:/Claude/gudang-ballop/data/web/ppmoves.json` dry run → `--write`).
-   Matikan receiver. Menu Riwayat gudang membaca kv `ppmoves` (tanpa upload).
+7b. **Riwayat gudang (Pickpack) → dashboard.** User kirim Excel `stock_histories_….xlsx` (Pickpack › Stock › Histories ›
+   Export) tiap hari; kalau belum ada, minta. `python -X utf8 -I tools/daily/pickpack-xlsx.py "<xlsx>" <scratchpad>/ppmoves.json`
+   → `node --env-file=.env tools/import-pickpack.js <scratchpad>/ppmoves.json` dry run → `--write`. Menu Riwayat gudang
+   membaca kv `ppmoves` (user tidak perlu upload).
 8. **Laporan akhir** ke user: tabel per langkah, angka (order baru, omzet, spend, saldo, SKU stok yang berubah),
    dan daftar yang dilewati atau perlu dicek.
 
