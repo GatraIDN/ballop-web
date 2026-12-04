@@ -497,7 +497,9 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .ct-card svg { width: 100%; display: block; overflow: visible; }
 .ct-line, .ct-dash { fill: none; stroke: #10151a; stroke-width: 2.6; stroke-linejoin: round; }
 .ct-dash { stroke: #7d8791; stroke-dasharray: 8 6; }
-.ct-dot { fill: #10151a; } .ct-bar { fill: #0b5394; } .ct-sq { fill: #7d8791; } .ct-axis { stroke: rgba(10, 45, 65, .35); }
+.ct-dot { fill: #10151a; } .ct-bar { fill: #0b5394; }
+.ct-hit { fill: transparent; cursor: crosshair; } .ct-hit.on { fill: rgba(11, 83, 148, .10); }
+.ct-tip { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 10px; border-radius: 10px; background: #10151a; color: #fff; font-size: 12.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.25); } .ct-sq { fill: #7d8791; } .ct-axis { stroke: rgba(10, 45, 65, .35); }
 .ct-card text { font-size: 12px; font-weight: 600; fill: #10151a; }
 .ct-card text.ct-e { fill: #c8102e; font-weight: 800; }
 .ct-card text.ct-m { fill: var(--muted); font-weight: 500; }

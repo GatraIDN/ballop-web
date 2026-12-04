@@ -135,6 +135,7 @@
       : `<polyline points="${has.map(([p, i]) => `${px(i).toFixed(1)},${py(p.v).toFixed(1)}`).join(' ')}" class="ct-line"/>${has.map(([p, i]) => `<circle cx="${px(i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="2.6" class="ct-dot"/>`).join('')}`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}, ${en ? 'million rupiah per day' : 'juta rupiah per tanggal'}: ${has.map(([p]) => `${day(p)}: ${jt(p.v)}`).join(', ')}">
       <line x1="4" x2="${W - 4}" y1="${py(0).toFixed(1)}" y2="${py(0).toFixed(1)}" class="ct-axis"/>${body}
+      ${has.map(([p, i]) => { const w = n < 2 ? W : (W - L - R) / (n - 1), tip = `${day(p)} ${t.mon[Number(p.d.slice(5, 7)) - 1]}: ${p.v < 0 ? '−' : ''}Rp ${Math.abs(Math.round(p.v)).toLocaleString(en ? 'en-US' : 'id-ID')}`; return `<rect x="${(px(i) - w / 2).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${H}" class="ct-hit" data-tip="${tip}"><title>${tip}</title></rect>`; }).join('')}
       ${show.map((i) => `<text x="${px(i).toFixed(1)}" y="${(Math.min(py(vals[i]), py(0)) - 9).toFixed(1)}" text-anchor="middle" class="ct-v" data-idr="${vals[i]}">${jt(vals[i])}</text>`).join('')}
       ${pts.map((p, i) => (i === 0 || i === n - 1 || (day(p) % 5 === 0 && n - 1 - i > 1) ? `<text x="${px(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ct-m">${day(p)}</text>` : '')).join('')}</svg>`;
   }
@@ -166,6 +167,23 @@
   }
 
   const period = (M, lang) => { const f = (m) => `${TXT[lang].mon[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`; return M.months[0] === M.ym ? f(M.ym) : `${f(M.months[0])} – ${f(M.ym)}`; };
+  // hover tooltip for the day columns (screen only; the <title> is the fallback)
+  if (typeof document !== 'undefined' && !root.__ctTip) {
+    root.__ctTip = true;
+    let tip;
+    document.addEventListener('mouseover', (e) => {
+      const h = e.target.closest && e.target.closest('.ct-hit');
+      document.querySelectorAll('.ct-hit.on').forEach((x) => x !== h && x.classList.remove('on'));
+      if (!h) { if (tip) tip.hidden = true; return; }
+      h.classList.add('on');
+      if (!tip) { tip = document.createElement('div'); tip.className = 'ct-tip'; document.body.appendChild(tip); }
+      tip.textContent = h.dataset.tip; tip.hidden = false;
+      const r = h.getBoundingClientRect();
+      tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
+      tip.style.top = `${Math.max(8, r.top - tip.offsetHeight - 6)}px`;
+    });
+  }
+
   const api = { model, html, period };
   if (typeof module !== 'undefined') module.exports = api; else root.ChannelTrend = api;
 })(typeof window !== 'undefined' ? window : globalThis);

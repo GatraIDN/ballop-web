@@ -92,7 +92,7 @@
   .ct-card h3 { margin: 0; font-size: 12.5px; } .ct-total { font-size: 18px; font-weight: 900; letter-spacing: -.02em; color: #c8102e; }
   .ct-sub { margin: 1px 0 4px; font-size: 8.5px; color: #5c616b; } .ct-card svg { width: 100%; display: block; }
   .ct-line { fill: none; stroke: #15171c; stroke-width: 2.6; } .ct-dash { fill: none; stroke: #a5a7ac; stroke-width: 2.6; stroke-dasharray: 8 6; }
-  .ct-dot { fill: #15171c; } .ct-bar { fill: #0b5394; } .ct-sq { fill: #a5a7ac; } .ct-axis { stroke: #a5a7ac; }
+  .ct-dot { fill: #15171c; } .ct-bar { fill: #0b5394; } .ct-hit { fill: transparent; } .ct-sq { fill: #a5a7ac; } .ct-axis { stroke: #a5a7ac; }
   .ct-card text { font: 600 12.5px Inter, sans-serif; fill: #15171c; } .ct-card text.ct-e { fill: #c8102e; font-weight: 800; } .ct-card text.ct-m { fill: #5c616b; font-weight: 500; }
   .ct-only { margin: 6px 0 0; font-size: 8.5px; font-weight: 800; color: #c8102e; }
   .ct-card dl { margin: 2px 0 0; } .ct-card dl div { display: flex; justify-content: space-between; gap: 6px; padding: 2px 0; font-size: 8.5px; }
