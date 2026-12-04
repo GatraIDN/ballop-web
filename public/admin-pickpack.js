@@ -1,5 +1,5 @@
 // BALLOP admin: Gudang > Riwayat gudang (Pickpack). Read-only stock card pulled from pickpack.zemnasolusi.com
-// (kv `ppmoves`, written by tools/import-pickpack.js). Pick a date range and see what left or came in, why,
+// (from the Excel export of Stock › Histories, read in the browser). Pick a date range and see what left or came in, why,
 // through which channel and to whom. Transfers between our own warehouses are hidden unless asked for.
 (() => {
   const { $, $$, api } = window.A;
@@ -7,7 +7,7 @@
   const { esc, fmtDate, today, addDays } = B;
   const num = (n) => Math.round(n || 0).toLocaleString('id-ID');
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  let doc = null, loading = false, limit = 300;
+  let doc = null, limit = 300;
   const st = { from: '', to: '', dir: 'out', why: '', ch: '', wh: '', q: '', transfer: false };
 
   const monthStart = (d) => `${d.slice(0, 7)}-01`;
@@ -122,17 +122,70 @@
     });
   }
 
-  async function render() {
+  // Data comes only from the Excel exported at Pickpack › Stock › Histories › Export (read in the browser, kept in
+  // localStorage on this device; nothing goes to the server).
+  const KEY = 'ballop-pp-xlsx';
+  const whName = (w) => String(w || '').replace(/^W\/?H\s*-\s*/i, '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  function fromSheet(aoa) {
+    const h = aoa[0].map((x) => String(x).trim().toLowerCase()), c = (n) => h.indexOf(n);
+    const I = { id: c('id'), d: c('posting date'), t: c('posting time'), item: c('item'), wh: c('warehouse'), q: c('qty'), bal: c('balance'), rt: c('ref type'), rid: c('ref id') };
+    if (I.d < 0 || I.q < 0 || I.rt < 0) throw new Error('Bukan file Export Histories Pickpack (kolom Posting Date/Qty/Ref Type tidak ada)');
+    const raw = aoa.slice(1).filter((r) => r[I.d] !== '' && r[I.q] !== '').map((r) => {
+      const d = r[I.d] instanceof Date ? r[I.d].toISOString().slice(0, 10) : String(r[I.d]).slice(0, 10);
+      const p = String(r[I.item] || '').split(' - ').map((x) => x.trim());
+      return { id: Number(r[I.id]) || 0, date: d, time: String(r[I.t] || '').slice(0, 5), product: (p[0] || '').replace(/^BALLOP /, ''), color: p[1] || '', size: p.slice(2).join(' - '), sku: '', wh: whName(r[I.wh]), qty: Number(r[I.q]) || 0, after: Number(r[I.bal]) || 0, rt: String(r[I.rt] || ''), rid: r[I.rid] };
+    });
+    // a Stock Entry that both adds and removes in different warehouses is a transfer between our warehouses
+    const se = {};
+    raw.filter((r) => r.rt === 'Stock Entry').forEach((r) => { (se[r.rid] = se[r.rid] || []).push(r); });
+    const rows = raw.map((r) => {
+      let why = r.rt, ch = '', dest = '', ref = `#${r.rid}`;
+      if (r.rt === 'Order') { why = 'Order marketplace'; ch = 'Marketplace'; ref = `ORD#${r.rid}`; }
+      else if (r.rt === 'Order Return') { why = 'Retur dari customer'; dest = 'Customer'; ref = `RET#${r.rid}`; }
+      else if (r.rt === 'Stock In') { why = 'Barang datang (stock in)'; dest = 'Supplier'; ref = `IN#${r.rid}`; }
+      else if (r.rt === 'Stock Audit') { why = r.qty > 0 ? 'Opname: lebih' : 'Opname: kurang'; dest = 'Opname'; ref = `AUD#${r.rid}`; }
+      else if (r.rt === 'Stock Entry') {
+        ref = `SE#${r.rid}`;
+        const other = (se[r.rid] || []).find((x) => x.wh !== r.wh && Math.sign(x.qty) === -Math.sign(r.qty));
+        if (other) { why = r.qty < 0 ? 'Transfer keluar' : 'Transfer masuk'; dest = other.wh; }
+        else { why = r.qty < 0 ? 'Stock entry keluar (sample/KOL/event)' : 'Stock entry masuk (barang balik)'; dest = 'Stock entry'; }
+      }
+      return { id: r.id, date: r.date, time: r.time, sku: '', product: r.product, color: r.color, size: r.size, wh: r.wh, qty: r.qty, after: r.after, why, ch, dest, ref };
+    }).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time) || x.id - y.id);
+    return { pulledAt: new Date().toISOString(), rows };
+  }
+  async function readXlsx(file) {
+    const X = await window.MarketImport.loadXlsx();
+    const wb = X.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+    const d = fromSheet(X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }));
+    d.file = file.name;
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* too big for this browser: keep for this visit */ }
+    return d;
+  }
+  const picker = (msg) => `<header class="bar"><div><h1>Riwayat gudang (Pickpack)</h1><p class="muted">${msg}</p></div></header>
+    <section class="panel solid"><p>Di Pickpack buka <b>Stock › Histories</b>, klik <b>Export</b>, lalu pilih file <code>stock_histories_….xlsx</code> di sini.</p>
+    <input type="file" id="ppFile" accept=".xlsx,.xls,.csv"></section>`;
+  function bindPick() {
+    const f = $('#ppFile'); if (!f) return;
+    f.addEventListener('change', async () => {
+      const v = $('#view-pickpack'); if (!f.files[0]) return;
+      v.innerHTML = '<p class="muted">Membaca Excel…</p>';
+      try { doc = await readXlsx(f.files[0]); [st.from, st.to] = [monthStart(today()), today()]; draw(); addReload(); }
+      catch (e) { v.innerHTML = picker(`File gagal dibaca: ${esc(e.message)}`); bindPick(); }
+    });
+  }
+  // after each draw, offer to swap in a newer export
+  function addReload() {
+    const bar = $('#view-pickpack header.bar'); if (!bar || bar.querySelector('#ppNew')) return;
+    bar.insertAdjacentHTML('beforeend', '<label class="btn sm" style="cursor:pointer">Ganti Excel<input type="file" id="ppNew" accept=".xlsx,.xls,.csv" hidden></label>');
+    $('#ppNew').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) { doc = await readXlsx(f); draw(); addReload(); } });
+  }
+  draw = ((d) => () => { d(); addReload(); })(draw);
+  function render() {
     const v = $('#view-pickpack');
-    if (doc) return draw();
-    if (loading) return;
-    loading = true; v.innerHTML = '<p class="muted">Memuat riwayat gudang…</p>';
-    try {
-      doc = await api('/api/pickpack');
-      if (!doc.rows?.length) { v.innerHTML = '<p class="muted">Belum ada data Pickpack.</p>'; doc = null; return; }
-      [st.from, st.to] = [monthStart(today()), today()];
-      draw();
-    } catch (e) { v.innerHTML = `<p class="muted">Riwayat gudang gagal dimuat (${esc(e.message)}). Muat ulang halaman (Ctrl+F5); kalau masih gagal, data Pickpack perlu ditarik ulang.</p>`; } finally { loading = false; }
+    if (!doc) { try { doc = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { doc = null; } if (doc) [st.from, st.to] = [monthStart(today()), today()]; }
+    if (!doc?.rows?.length) { doc = null; v.innerHTML = picker('Belum ada data. Upload Excel export dari Pickpack.'); return bindPick(); }
+    draw(); addReload();
   }
   B.registerView('pickpack', render);
 })();
