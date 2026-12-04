@@ -266,12 +266,15 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 - Kasus customer tidak menyimpan nama atau kontak, cukup nomor pesanan. Kasus lama yang belum selesai ikut terbuka di form bulan berjalan. Jangan mengarang kasus; data kosong = belum dicatat.
 - Kasus dari data order (permintaan user): setelah import order + income, jalankan `python -I tools/daily/cs-reasons.py <out.json> "<file order Shopee>" "<file order TikTok>"`, lalu `node --env-file=.env tools/daily/cs-cases.js YYYY-MM <out.json>` (dry run), lalu `--write`. Nomor pesanan yang sudah ada dilewati, jadi isian CS tidak tertimpa. Alasan retur tidak ada di file export; jangan diisi sendiri.
 
-# Finance (30 Nov 2026)
-- Daily task Finance: satu halaman, tiga daftar (harian / mingguan / bulanan, kv `dailytask_fin|finw|finm`, disimpan di tanggal Senin atau tanggal 1). Report memakai kerangka `Division` (kind `fin`, `public/admin-finance.js`).
-- Rumus ada di `public/admin-fincalc.js`. Jurnal di `lib/journal.js`, satu kv per tahun; satu request mengubah satu jurnal. Jurnal harus seimbang, akunnya harus ada, dan bulan yang "Ditutup" terkunci. `source` mencegah kas dan payroll dijurnal dua kali.
-- Kas & bank dari Keuangan (`cashflow`). Laba rugi dan neraca hanya dari jurnal; kalau belum ada jurnal, tampilkan "belum tersedia", bukan 0.
-- Tarif PPh 21 (TER), PPh 23, nominal PPN, dan tenggat pajak diisi Finance. Jangan mengarang tarif atau tenggat di kode.
-- Semua data finance hanya untuk modul `finance`. Payroll per karyawan masuk PDF hanya kalau kotaknya dicentang.
+# Finance = Dashboard Finance (4 Des 2026, menggantikan menu finance lama)
+- Menu Finance sekarang hanya **Dashboard Finance** (`public/admin-fin.js`, API `lib/fin.js` `GET/PUT /api/fin`, kv `fin2_<part>`:
+  cash, coa, journal, lk, pph, ppn, payroll; cek `rev` per part; modul `finance`). Menu lama (Daily task Finance, Jurnal,
+  Keuangan, Biaya operasional) dilepas dari admin atas permintaan user; datanya tidak dihapus.
+- Patokan = 6 Excel finance: Daily Report (kas Hana/BCA/Cash box), Jurnal Akuntansi, Laporan Keuangan, Rekap PPh Unifikasi,
+  Rekap PPN (NON PKP), Rekap Gaji & PPh 21 (TER). Tab: Ringkasan, Kas harian, Jurnal (+ neraca saldo, daftar akun), Laporan keuangan, PPh, PPN, Gaji.
+- Finance menginput harian di halaman itu. Rumus gaji = rumus Excel (pro-rata /21, BPJS, TER A/B/C, PPh manual).
+- Import ulang dari Excel (menimpa part): `python -X utf8 -I tools/finance-xlsx.py "<folder>" <scratchpad>/fin.json`
+  → `node --env-file=.env tools/import-finance.js <fin.json>` (dry run) → `--write [--only=cash,pph]`. Menimpa input Finance di web.
 
 # Daily task & PDF gabungan (30 Nov 2026)
 - Tiga halaman dari kode yang sama (`BOARDS` di `admin-daily.js` dan `lib/daily.js`): `dailytask` (E-commerce, per akun), `dailytask_cc` (Creative, Sam, modul `content`), `dailytask_bd` (Offline, 46 tugas, modul `offline`). CC dan BD memakai satu checklist bersama untuk semua akun yang punya akses.
