@@ -20,6 +20,10 @@
   ];
   const isTransfer = (r) => /^Transfer/.test(r.why);
   const item = (r) => [r.product, r.color, r.size].filter(Boolean).join(' · ');
+  // where each move came from and went to, in plain words
+  const wh = (w) => (w || '').replace(/ - Normal$/i, '');
+  const fromOf = (r) => (r.qty < 0 ? wh(r.wh) : r.why === 'Retur dari customer' ? 'Retur pembeli' : /^Transfer/.test(r.why) ? wh(r.dest) : r.dest || r.why);
+  const toOf = (r) => (r.qty > 0 ? wh(r.wh) : r.why === 'Order marketplace' ? `Pembeli ${r.ch}` : /^Transfer/.test(r.why) ? wh(r.dest) : r.dest || r.why);
 
   function filtered(anyDir) {
     const q = st.q.trim().toLowerCase();
@@ -27,7 +31,7 @@
       && (st.transfer || !isTransfer(r))
       && (anyDir || st.dir === 'all' || (st.dir === 'out' ? r.qty < 0 : r.qty > 0))
       && (!st.why || r.why === st.why) && (!st.ch || (r.ch || '–') === st.ch) && (!st.wh || r.wh === st.wh)
-      && (!q || `${r.sku} ${item(r)} ${r.dest} ${r.ref} ${r.why}`.toLowerCase().includes(q)));
+      && (!q || `${r.sku} ${item(r)} ${fromOf(r)} ${toOf(r)} ${r.ref} ${r.why}`.toLowerCase().includes(q)));
   }
 
   const group = (rows, key) => { const m = new Map(); rows.forEach((r) => { const k = key(r) || '–'; const x = m.get(k) || { k, q: 0, n: 0 }; x.q += Math.abs(r.qty); x.n++; m.set(k, x); }); return [...m.values()].sort((a, b) => b.q - a.q); };
@@ -90,12 +94,14 @@
       <div class="pp-grid">
         ${bars({ in: 'Masuk per sebab', out: 'Keluar per sebab' }[st.dir] || 'Per sebab', group(rows, (r) => r.why))}
         ${bars('Per channel', group(rows, (r) => r.ch || r.why))}
-        ${bars(st.dir === 'in' ? 'Asal barang' : 'Tujuan / keterangan', group(rows.filter((r) => r.why !== 'Order marketplace'), (r) => r.dest), 15)}
+        ${bars('Ke mana (tujuan barang keluar)', group(rows.filter((r) => r.qty < 0), toOf), 15)}
+        ${bars('Dari mana (asal barang masuk)', group(rows.filter((r) => r.qty > 0), fromOf), 15)}
+        ${bars('Alur barang (dari → ke)', group(rows, (r) => `${fromOf(r)} → ${toOf(r)}`), 20)}
         ${bars('Produk', group(rows, (r) => [r.product, r.color].filter(Boolean).join(' · ')), 15)}
       </div>
       <section class="panel solid" style="margin-top:16px"><div class="panel-head"><h2>Detail mutasi</h2><span class="muted small">${num(rows.length)} baris${rows.length > limit ? `, tampil ${num(limit)} terbaru` : ''}</span></div>
-        ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Produk</th><th>SKU</th><th>Gudang</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo</th><th>Sebab</th><th>Channel</th><th>Tujuan / asal</th><th>Referensi</th></tr></thead><tbody>
-          ${show.map((r) => `<tr><td>${fmtDate(r.date)} <span class="muted small">${esc(r.time)}</span></td><td>${esc(item(r))}</td><td class="small">${esc(r.sku)}</td><td class="small">${esc(r.wh)}</td><td class="num">${r.qty > 0 ? num(r.qty) : ''}</td><td class="num">${r.qty < 0 ? num(-r.qty) : ''}</td><td class="num">${num(r.after)}</td><td>${esc(r.why)}</td><td>${esc(r.ch || '')}</td><td class="small">${esc(r.dest)}</td><td class="small">${esc(r.ref)}</td></tr>`).join('')}
+        ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Tanggal</th><th>Produk</th><th>SKU</th><th>Dari</th><th>Ke</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo gudang</th><th>Sebab</th><th>Referensi</th></tr></thead><tbody>
+          ${show.map((r) => `<tr><td>${fmtDate(r.date)} <span class="muted small">${esc(r.time)}</span></td><td>${esc(item(r))}</td><td class="small">${esc(r.sku)}</td><td class="small">${esc(fromOf(r))}</td><td class="small"><b>${esc(toOf(r))}</b></td><td class="num">${r.qty > 0 ? num(r.qty) : ''}</td><td class="num">${r.qty < 0 ? num(-r.qty) : ''}</td><td class="num">${num(r.after)}</td><td>${esc(r.why)}${r.ch ? ` <span class="muted small">${esc(r.ch)}</span>` : ''}</td><td class="small">${esc(r.ref)}</td></tr>`).join('')}
         </tbody></table></div>${rows.length > limit ? '<p style="text-align:center"><button class="btn sm" type="button" id="ppMore">Tampilkan lebih banyak</button></p>' : ''}` : '<p class="muted">Tidak ada mutasi di periode & filter ini.</p>'}</section>`;
     bind(v, rows);
   }
@@ -110,8 +116,8 @@
     let t; $('#ppQ', v).addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; re(); const q = $('#ppQ', v); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 300); });
     $('#ppMore', v)?.addEventListener('click', () => { limit += 500; draw(); });
     $('#ppCsv', v).addEventListener('click', () => {
-      const csv = B.toCsv([['Tanggal', 'Jam', 'Produk', 'Warna', 'Size', 'SKU', 'Gudang', 'Masuk', 'Keluar', 'Saldo', 'Sebab', 'Channel', 'Tujuan/asal', 'Referensi'],
-        ...rows.map((r) => [r.date, r.time, r.product, r.color, r.size, r.sku, r.wh, r.qty > 0 ? r.qty : '', r.qty < 0 ? -r.qty : '', r.after, r.why, r.ch, r.dest, r.ref])]);
+      const csv = B.toCsv([['Tanggal', 'Jam', 'Produk', 'Warna', 'Size', 'SKU', 'Gudang', 'Dari', 'Ke', 'Masuk', 'Keluar', 'Saldo gudang', 'Sebab', 'Channel', 'Keterangan', 'Referensi'],
+        ...rows.map((r) => [r.date, r.time, r.product, r.color, r.size, r.sku, r.wh, fromOf(r), toOf(r), r.qty > 0 ? r.qty : '', r.qty < 0 ? -r.qty : '', r.after, r.why, r.ch, r.dest, r.ref])]);
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv' })); a.download = `riwayat-gudang-${st.from}_${st.to}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
   }
@@ -126,7 +132,7 @@
       if (!doc.rows?.length) { v.innerHTML = '<p class="muted">Belum ada data Pickpack.</p>'; doc = null; return; }
       [st.from, st.to] = [monthStart(today()), today()];
       draw();
-    } catch (e) { v.innerHTML = `<p class="muted">${esc(e.message)}</p>`; } finally { loading = false; }
+    } catch (e) { v.innerHTML = `<p class="muted">Riwayat gudang gagal dimuat (${esc(e.message)}). Muat ulang halaman (Ctrl+F5); kalau masih gagal, data Pickpack perlu ditarik ulang.</p>`; } finally { loading = false; }
   }
   B.registerView('pickpack', render);
 })();
