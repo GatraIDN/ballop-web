@@ -18,7 +18,11 @@
   const addMonth = (ym, k) => { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
   let P = null, loading = null;
-  const st = { tab: 'sum', ym: today().slice(0, 7), q: '', acc: 'all', jview: 'list', lk: 'is' };
+  const st = { tab: 'sum', ym: today().slice(0, 7), day: '', q: '', acc: 'all', jview: 'list', lk: 'is' };
+  // the selected period: the whole month, or one date when a day is picked
+  const inP = (d) => !!d && d.slice(0, 7) === st.ym && (!st.day || d === st.day);
+  const perLabel = () => (st.day ? dLabel(st.day) : ymLabel(st.ym));
+  const perKey = () => st.day || st.ym;
   const TABS = [['sum', 'Ringkasan'], ['cash', 'Kas harian'], ['journal', 'Jurnal'], ['lk', 'Laporan keuangan'], ['pph', 'PPh Unifikasi'], ['ppn', 'PPN'], ['pay', 'Gaji & PPh 21']];
 
   async function load(force) {
@@ -93,8 +97,8 @@
   const banks = () => P.cash.banks || [{ id: 'hana', name: 'Bank Hana IDR' }, { id: 'bca', name: 'Bank BCA IDR' }, { id: 'cash', name: 'Cash box' }];
   const bankName = (id) => (banks().find((b) => b.id === id) || { name: id }).name;
   const opening = (acc, before) => (P.cash.opening?.[acc] || 0) + sum(P.cash.rows.filter((r) => r.acc === acc && r.date < before), (r) => r.in - r.out);
-  function cashSummary(ym) {
-    const from = `${ym}-01`, to = eom(ym);
+  function cashSummary(ym, day) {
+    const from = day || `${ym}-01`, to = day || eom(ym);
     return banks().map((b) => {
       const rows = P.cash.rows.filter((r) => r.acc === b.id && r.date >= from && r.date <= to);
       const o = opening(b.id, from), i = sum(rows, (r) => r.in), x = sum(rows, (r) => r.out);
@@ -105,7 +109,7 @@
     ['desc', 'Keterangan', 'area'], ['voucher', 'No. voucher / bukti', 'text'], ['note', 'Catatan', 'text']];
   const cashCheck = (r) => (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) ? 'Tanggal wajib diisi' : !r.desc ? 'Keterangan wajib diisi' : (r.in > 0) === (r.out > 0) ? 'Isi Masuk atau Keluar, salah satu saja' : '');
   function tabCash() {
-    const S = cashSummary(st.ym), tot = { open: sum(S, (x) => x.open), in: sum(S, (x) => x.in), out: sum(S, (x) => x.out), close: sum(S, (x) => x.close) };
+    const S = cashSummary(st.ym, st.day), tot = { open: sum(S, (x) => x.open), in: sum(S, (x) => x.in), out: sum(S, (x) => x.out), close: sum(S, (x) => x.close) };
     const q = st.q.toLowerCase();
     const sections = S.filter((b) => st.acc === 'all' || st.acc === b.id).map((b) => {
       let run = b.open;
@@ -114,9 +118,9 @@
         rows.length ? `<div class="table-wrap"><table class="data fin-t"><thead><tr><th>Tanggal</th><th>Keterangan</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo</th><th>Voucher</th></tr></thead><tbody>
         <tr class="muted"><td></td><td><i>Saldo awal</i></td><td></td><td></td><td class="num">${rp(b.open)}</td><td></td></tr>
         ${rows.map((r) => `<tr class="click" data-cash="${r.id}"><td>${dLabel(r.date)}</td><td class="wrap">${esc(r.desc)}${r.note ? `<br><span class="muted small">${esc(r.note)}</span>` : ''}</td><td class="num pos">${r.in ? rp(r.in) : ''}</td><td class="num neg">${r.out ? rp(r.out) : ''}</td><td class="num">${rp(r.bal)}</td><td class="small">${esc(r.voucher)}</td></tr>`).join('')}
-        </tbody><tfoot><tr><td></td><td>Total</td><td class="num">${rp(b.in)}</td><td class="num">${rp(b.out)}</td><td class="num">${rp(b.close)}</td><td></td></tr></tfoot></table></div>` : '<p class="muted">Belum ada transaksi bulan ini.</p>');
+        </tbody><tfoot><tr><td></td><td>Total</td><td class="num">${rp(b.in)}</td><td class="num">${rp(b.out)}</td><td class="num">${rp(b.close)}</td><td></td></tr></tfoot></table></div>` : '<p class="muted">Belum ada transaksi di ${perLabel()}.</p>');
     }).join('');
-    return `${panel('A. Cash Summary', `<span class="muted small">per ${dLabel(eom(st.ym) > today() ? today() : eom(st.ym))}</span>`,
+    return `${panel('A. Cash Summary', `<span class="muted small">${st.day ? dLabel(st.day) : `per ${dLabel(eom(st.ym) > today() ? today() : eom(st.ym))}`}</span>`,
       `<div class="table-wrap"><table class="data fin-t"><thead><tr><th>Rekening</th><th class="num">Saldo awal</th><th class="num">Masuk</th><th class="num">Keluar</th><th class="num">Saldo akhir</th></tr></thead><tbody>
       ${S.map((b) => `<tr><td><b>${esc(b.name)}</b> <span class="muted small">${esc(b.no || '')}</span></td><td class="num">${rp(b.open)}</td><td class="num pos">${rp(b.in)}</td><td class="num neg">${rp(b.out)}</td><td class="num"><b>${rp(b.close)}</b></td></tr>`).join('')}
       </tbody><tfoot><tr><td>Total IDR</td><td class="num">${rp(tot.open)}</td><td class="num">${rp(tot.in)}</td><td class="num">${rp(tot.out)}</td><td class="num">${rp(tot.close)}</td></tr></tfoot></table></div>`)}
@@ -130,9 +134,9 @@
   const coa = () => [...(P.coa.rows || [])].sort((a, b) => a.code.localeCompare(b.code));
   const accName = (c) => (coa().find((a) => a.code === c) || {}).name || '';
   const accType = (c) => ({ 1: 'Aset', 2: 'Kewajiban', 3: 'Ekuitas', 4: 'Pendapatan', 5: 'HPP' }[c[0]] || 'Beban');
-  function entries(ym) {
+  function entries(ym, day) {
     const m = new Map();
-    P.journal.rows.filter((r) => !ym || r.date.slice(0, 7) === ym).forEach((r) => { const k = `${r.date.slice(0, 7)}|${r.no}`; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    P.journal.rows.filter((r) => (!ym || r.date.slice(0, 7) === ym) && (!day || r.date === day)).forEach((r) => { const k = `${r.date.slice(0, 7)}|${r.no}`; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
     return [...m.values()].sort((a, b) => a[0].date.localeCompare(b[0].date) || a[0].no.localeCompare(b[0].no));
   }
   function entryForm(lines) {
@@ -208,12 +212,12 @@
         </tbody><tfoot><tr><td>Total</td><td></td><td class="num">${rp(sum(T, (x) => x.open))}</td><td class="num">${rp(sum(T, (x) => x.dr))}</td><td class="num">${rp(sum(T, (x) => x.cr))}</td><td class="num">${rp(sum(T, end))}</td></tr></tfoot></table></div>`);
     }
     const q = st.q.toLowerCase();
-    const E = entries(st.ym).filter((ls) => !q || ls.some((l) => `${l.desc} ${l.acc} ${l.name} ${l.no}`.toLowerCase().includes(q)));
+    const E = entries(st.ym, st.day).filter((ls) => !q || ls.some((l) => `${l.desc} ${l.acc} ${l.name} ${l.no}`.toLowerCase().includes(q)));
     const all = E.flat(), d = sum(all, (l) => l.dr), c = sum(all, (l) => l.cr);
-    return tools + panel(`Jurnal ${ymLabel(st.ym)}`, `<span class="muted small">${E.length} jurnal · ${Math.round(d) === Math.round(c) ? '<b class="pos">seimbang</b>' : `<b class="neg">selisih ${rp(d - c)}</b>`}</span>`,
+    return tools + panel(`Jurnal ${perLabel()}`, `<span class="muted small">${E.length} jurnal · ${Math.round(d) === Math.round(c) ? '<b class="pos">seimbang</b>' : `<b class="neg">selisih ${rp(d - c)}</b>`}</span>`,
       E.length ? `<div class="table-wrap"><table class="data fin-t"><thead><tr><th>Tanggal</th><th>No</th><th>Keterangan</th><th>Akun</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead><tbody>
       ${E.map((ls) => ls.map((l, i) => `<tr class="click${i === 0 ? ' fin-first' : ''}" data-je="${esc(`${l.date.slice(0, 7)}|${l.no}`)}"><td>${i ? '' : dLabel(l.date)}</td><td class="small">${i ? '' : esc(l.no)}</td><td class="wrap">${i ? '' : esc(l.desc)}</td><td class="${l.cr ? 'fin-cr' : ''}">${esc(l.acc)} · ${esc(l.name || accName(l.acc))}</td><td class="num">${l.dr ? rp(l.dr) : ''}</td><td class="num">${l.cr ? rp(l.cr) : ''}</td></tr>`).join('')).join('')}
-      </tbody><tfoot><tr><td></td><td></td><td>Total</td><td></td><td class="num">${rp(d)}</td><td class="num">${rp(c)}</td></tr></tfoot></table></div>` : '<p class="muted">Belum ada jurnal bulan ini.</p>');
+      </tbody><tfoot><tr><td></td><td></td><td>Total</td><td></td><td class="num">${rp(d)}</td><td class="num">${rp(c)}</td></tr></tfoot></table></div>` : `<p class="muted">Belum ada jurnal di ${perLabel()}.</p>`);
   }
 
   // ---------- Laporan keuangan ----------
@@ -244,11 +248,14 @@
   }
 
   // ---------- PPh Unifikasi ----------
+  // per masa pajak; with a day picked, only the invoices dated or paid that day
+  const pphRows = () => P.pph.rows.filter((r) => r.month === st.ym && (!st.day || r.date === st.day || r.paid === st.day));
+  const ppnRows = () => P.ppn.rows.filter((r) => r.month === st.ym && (!st.day || r.date === st.day || r.paid === st.day));
   const PPH_F = [['month', 'Masa pajak', 'month'], ['kind', 'Jenis', 'select', ['PPh 23', 'Pasal 4 ayat 2']], ['date', 'Tanggal invoice', 'date'], ['vendor', 'Nama penjual / vendor', 'text'],
     ['desc', 'Keterangan', 'text'], ['npwp', 'NPWP penjual', 'text'], ['faktur', 'No. faktur pajak / invoice', 'text'], ['kode', 'Kode objek pajak', 'text', ['24-104-03', '24-104-27', '24-104-33', '24-104-40', '28-403-02']],
     ['dpp', 'DPP / harga jual (Rp)', 'num'], ['pph', 'PPh dipotong (Rp)', 'num'], ['bupot', 'No. bukti potong', 'text'], ['paid', 'Tanggal invoice dibayar', 'date'], ['status', 'Status', 'select', ['Belum', 'Lapor']]];
   function tabPph() {
-    const rows = P.pph.rows.filter((r) => r.month === st.ym);
+    const rows = pphRows();
     const block = (kind) => {
       const list = rows.filter((r) => r.kind === kind);
       return panel(kind === 'PPh 23' ? 'PPh 23' : 'PPh Pasal 4 ayat 2 (final)', `<span class="muted small">${list.length} bukti potong</span>`, list.length ? `<div class="table-wrap"><table class="data fin-t"><thead><tr><th>Tanggal</th><th>Vendor</th><th>Keterangan</th><th>NPWP</th><th>Kode</th><th class="num">DPP</th><th class="num">PPh</th><th>No. bupot</th><th>Dibayar</th><th>Status</th></tr></thead><tbody>
@@ -264,7 +271,7 @@
   const PPN_F = [['month', 'Masa pajak', 'month'], ['kind', 'Jenis faktur', 'select', PPN_KINDS], ['npwp', 'NPWP', 'text'], ['name', 'Nama perusahaan', 'text'], ['invoice', 'No. invoice', 'text'], ['date', 'Tanggal', 'date'],
     ['faktur', 'No. faktur pajak', 'text'], ['dpp', 'DPP (Rp)', 'num'], ['dppLain', 'DPP nilai lain (Rp)', 'num'], ['ppn', 'PPN (Rp)', 'num'], ['bupot', 'No. bupot', 'text'], ['paid', 'Invoice dibayar', 'date']];
   function tabPpn() {
-    const rows = P.ppn.rows.filter((r) => r.month === st.ym), t = (k) => sum(rows.filter((r) => r.kind === k), (r) => r.ppn);
+    const rows = ppnRows(), t = (k) => sum(rows.filter((r) => r.kind === k), (r) => r.ppn);
     const kb = t('Keluaran') - t('Masukan') - t('Impor BKP');
     return `<div class="kpis">${kpi('PPN keluaran', rp(t('Keluaran')))}${kpi('PPN masukan dikreditkan', rp(t('Masukan') + t('Impor BKP')))}${kpi(kb >= 0 ? 'PPN kurang bayar' : 'PPN lebih bayar', rp(Math.abs(kb)), `masa ${ymLabel(st.ym)} · status NON PKP`, 'hero')}${kpi('Faktur', String(rows.length))}</div>
       <div class="fin-tools"><span style="flex:1"></span><button class="btn sm" id="finCsv" type="button">CSV</button><button class="btn sm primary" id="finAdd" type="button">+ Faktur</button></div>
@@ -339,7 +346,7 @@
       <p class="muted small">${series.map((s) => `<span class="fin-key ${s.cls}"></span> ${s.name}`).join(' &nbsp; ')}</p>`;
   }
   function tabSum() {
-    const ym = st.ym, S = cashSummary(ym), y = ym.slice(0, 4), mi = +ym.slice(5) - 1;
+    const ym = st.ym, S = cashSummary(ym, st.day), y = ym.slice(0, 4), mi = +ym.slice(5) - 1;
     const IS = LK().is || [], find = (re) => IS.find((r) => re.test(r.name));
     const rev = find(/^I\. PENDAPATAN/i), net = [...IS].reverse().find((r) => /LABA|RUGI/i.test(r.name) && /BERSIH|SETELAH/i.test(r.name)) || IS.at(-1);
     const pph = sum(P.pph.rows.filter((r) => r.month === ym), (r) => r.pph), pay = P.payroll.rows.filter((r) => r.month === ym).map(calc);
@@ -359,7 +366,7 @@
       [payMonths.has(addMonth(today().slice(0, 7), -1)), 'Rekap gaji & PPh 21 bulan lalu', `masa ${ymLabel(addMonth(today().slice(0, 7), -1))}`, 'pay'],
       [lkMonth >= new Date().getMonth() - 1, 'Laporan keuangan bulanan', `terisi sampai ${lkMonth >= 0 ? MONL[lkMonth] : '–'} ${y}`, 'lk'],
     ];
-    return `<div class="kpis">${S.map((b) => kpi(esc(b.name), rpS(b.close), `masuk ${rpS(b.in)} · keluar ${rpS(b.out)}`)).join('')}${kpi('Total kas & bank', rpS(sum(S, (b) => b.close)), `akhir ${ymLabel(ym)}`, 'hero')}</div>
+    return `<div class="kpis">${S.map((b) => kpi(esc(b.name), rpS(b.close), `masuk ${rpS(b.in)} · keluar ${rpS(b.out)}`)).join('')}${kpi('Total kas & bank', rpS(sum(S, (b) => b.close)), `akhir ${perLabel()}`, 'hero')}</div>
       <div class="kpis fin-k2">${kpi('Pendapatan (LK)', rev?.v[mi] ? rpS(rev.v[mi]) : '<span class="muted">belum ada</span>', ymLabel(ym))}${kpi(esc(net ? 'Laba (rugi) bersih' : 'Laba bersih'), net?.v[mi] ? rpS(net.v[mi]) : '<span class="muted">belum ada</span>', 'dari laporan keuangan')}${kpi('Pajak dipotong', rpS(pph + sum(pay, (c) => c.pph)), `PPh Unifikasi ${rpS(pph)} · PPh 21 ${rpS(sum(pay, (c) => c.pph))}`)}${kpi('Gaji (THP)', rpS(sum(pay, (c) => c.thp)), `PPN masukan ${rpS(ppnIn)}`)}</div>
       <div class="fin-2">${panel('Tugas Finance', `<span class="muted small">${todo.filter((t) => t[0]).length}/${todo.length} beres</span>`, `<ul class="fin-todo">${todo.map(([ok, t, s, tab]) => `<li class="${ok ? 'ok' : ''}" data-go="${tab}"><i>${ok ? '✓' : '!'}</i><div><b>${t}</b><span class="muted small">${esc(s)}</span></div></li>`).join('')}</ul>`)}
         ${panel(`Saldo kas akhir bulan ${y}`, '', bars([{ name: 'Saldo akhir', cls: 'fk-bal', v: per.map((x) => x.close) }], per.map((x) => MON[+x.m.slice(5) - 1]), rpS))}</div>
@@ -367,15 +374,109 @@
       ${rev ? panel(`Pendapatan vs laba ${y} (laporan keuangan)`, '', bars([{ name: 'Pendapatan', cls: 'fk-in', v: rev.v.slice(0, months.length) }, { name: 'Laba (rugi) bersih', cls: 'fk-bal', v: (net?.v || []).slice(0, months.length) }], months.map((m) => MON[+m.slice(5) - 1]), rpS)) : ''}`;
   }
 
+  // ---------- Daily task Finance (kv fin2_tasks: list = tasks, rows = one record per date) ----------
+  const TASKS0 = [
+    ['hana', 'Cek mutasi & saldo Bank Hana, input ke Kas harian'], ['bca', 'Cek mutasi & saldo Bank BCA, input ke Kas harian'],
+    ['cashbox', 'Catat pengeluaran cash box / petty cash'], ['voucher', 'Arsipkan bukti transaksi & nomor voucher'],
+    ['journal', 'Jurnal semua transaksi kas & bank hari ini'], ['recon', 'Rekonsiliasi: saldo web = saldo rekening koran'],
+    ['mp', 'Cek pencairan Shopee / TikTok / Tokopedia masuk ke bank'], ['tax', 'Invoice vendor baru: catat PPh 23 / 4(2) dan faktur PPN masukan'],
+    ['report', 'Kirim Daily Report Finance (PDF) ke atasan'],
+  ];
+  const taskList = () => (P.tasks.list && P.tasks.list.length ? P.tasks.list : TASKS0.map(([id, label]) => ({ id, label })));
+  const taskDay = () => st.day || (st.ym === today().slice(0, 7) ? today() : eom(st.ym));
+  const taskRec = (d) => (P.tasks.rows || []).find((r) => r.date === d) || { date: d, done: [], note: {}, rec: {} };
+  // what the data already says about each task on that date
+  function taskHint(id, d) {
+    const cash = P.cash.rows.filter((r) => r.date === d), n = (a) => cash.filter((r) => r.acc === a).length;
+    if (id === 'hana' || id === 'bca') return `${n(id)} transaksi tercatat`;
+    if (id === 'cashbox') return `${n('cash')} transaksi tercatat`;
+    if (id === 'voucher') { const no = cash.filter((r) => r.out && !r.voucher && !/charge|adm|fee/i.test(r.desc)).length; return no ? `${no} pengeluaran belum ada voucher` : 'semua ada voucher'; }
+    if (id === 'journal') return `${entries(d.slice(0, 7), d).length} jurnal · ${cash.length} transaksi kas`;
+    if (id === 'mp') return `${cash.filter((r) => r.in && /shopee|tokopedia|tiktok|airpay/i.test(r.desc)).length} pencairan tercatat`;
+    if (id === 'tax') return `${P.pph.rows.filter((r) => r.date === d || r.paid === d).length} PPh · ${P.ppn.rows.filter((r) => r.date === d).length} faktur PPN`;
+    return '';
+  }
+  function tabTask() {
+    const d = taskDay(), rec = taskRec(d), L = taskList(), S = cashSummary(d.slice(0, 7), d);
+    const close = Object.fromEntries(banks().map((b) => [b.id, opening(b.id, d) + sum(P.cash.rows.filter((r) => r.acc === b.id && r.date === d), (r) => r.in - r.out)]));
+    const done = L.filter((t) => rec.done.includes(t.id)).length;
+    return `<div class="kpis">${kpi('Tugas selesai', `${done}/${L.length}`, dLabel(d), done === L.length ? 'hero' : '')}${S.map((b) => kpi(esc(b.name), rpS(b.close), `masuk ${rpS(b.in)} · keluar ${rpS(b.out)}`)).join('')}</div>
+      <div class="fin-2">${panel(`Daily task ${dLabel(d)}`, `<span class="muted small">${rec.by ? `diisi ${esc(rec.by)}` : 'centang yang sudah dikerjakan'}</span><button class="btn sm" id="finTaskList" type="button">Atur daftar</button>`,
+        `<ul class="fin-todo fin-task">${L.map((t) => { const ok = rec.done.includes(t.id), h = taskHint(t.id, d);
+          return `<li class="${ok ? 'ok' : ''}"><label><input type="checkbox" data-task="${esc(t.id)}"${ok ? ' checked' : ''}><i>${ok ? '✓' : ''}</i></label><div><b>${esc(t.label)}</b>${h ? `<span class="muted small">${esc(h)}</span>` : ''}
+            <input class="fin-tnote" data-tnote="${esc(t.id)}" placeholder="catatan…" value="${esc(rec.note?.[t.id] || '')}"></div></li>`; }).join('')}</ul>
+        <p style="margin:12px 0 0;text-align:right"><button class="btn primary" id="finTaskSave" type="button">Simpan daily task</button></p>`)}
+      ${panel('Rekonsiliasi saldo', '<span class="muted small">isi saldo dari rekening koran / internet banking</span>', `<div class="table-wrap"><table class="data fin-t"><thead><tr><th>Rekening</th><th class="num">Saldo di web</th><th class="num">Saldo bank</th><th class="num">Selisih</th></tr></thead><tbody>
+        ${banks().map((b) => { const bank = rec.rec?.[b.id]; const diff = bank === undefined || bank === '' ? null : Number(bank) - close[b.id];
+          return `<tr><td><b>${esc(b.name)}</b></td><td class="num">${rp(close[b.id])}</td><td class="num"><input class="fin-rec" type="number" step="any" data-rec="${b.id}" value="${bank ?? ''}" placeholder="–"></td><td class="num ${diff ? 'neg' : 'pos'}">${diff === null ? '–' : diff ? rp(diff) : '✓ cocok'}</td></tr>`; }).join('')}</tbody></table></div>`)}</div>`;
+  }
+  function saveTask() {
+    const v = $('#view-fin'), d = taskDay(), rows = P.tasks.rows || (P.tasks.rows = []);
+    const rec = { id: d, date: d, done: $$('[data-task]', v).filter((x) => x.checked).map((x) => x.dataset.task),
+      note: Object.fromEntries($$('[data-tnote]', v).filter((x) => x.value.trim()).map((x) => [x.dataset.tnote, x.value.trim()])),
+      rec: Object.fromEntries($$('[data-rec]', v).filter((x) => x.value !== '').map((x) => [x.dataset.rec, Number(x.value)])), by: window.A.me?.user?.name || '' };
+    const i = rows.findIndex((r) => r.date === d); if (i >= 0) rows[i] = rec; else rows.push(rec);
+    save('tasks');
+  }
+
+  // ---------- PDF (shared A4 template, public/pdf-report.js) ----------
+  function pdf() {
+    const R = window.PdfReport; if (!R) return toast('Template PDF belum termuat');
+    const E = R.esc, M = (n) => R.rp(n), per = perLabel(), meta = [['Perusahaan', 'PT GTS Ballop Indonesia'], ['Periode', E(per)]];
+    const cashPart = () => {
+      const S = cashSummary(st.ym, st.day);
+      const tot = (k) => sum(S, (x) => x[k]);
+      let out = R.h2('A. Cash Summary', E(per)) + R.table([['Rekening'], ['Saldo awal', 1], ['Masuk', 1], ['Keluar', 1], ['Saldo akhir', 1]],
+        S.map((b) => [`<b>${E(b.name)}</b> ${E(b.no || '')}`, M(b.open), M(b.in), M(b.out), `<b>${M(b.close)}</b>`]), ['Total IDR', M(tot('open')), M(tot('in')), M(tot('out')), M(tot('close'))]);
+      out += R.h2('B. Cash In / Out Details');
+      S.forEach((b) => { let run = b.open; const rows = [...b.rows].sort((x, y) => x.date.localeCompare(y.date)).map((r) => [dLabel(r.date), E(r.desc) + (r.note ? `<br><small>${E(r.note)}</small>` : ''), r.in ? M(r.in) : '', r.out ? M(r.out) : '', M((run += r.in - r.out)), E(r.voucher)]);
+        if (rows.length) out += `<h3 style="margin:10px 0 4px;font-size:11px">${E(b.name)}</h3>` + R.table([['Tanggal'], ['Keterangan'], ['Masuk', 1], ['Keluar', 1], ['Saldo', 1], ['Voucher']], rows, ['', 'Total', M(b.in), M(b.out), M(b.close), '']); });
+      return out;
+    };
+    const taskPart = () => {
+      const d = taskDay(), rec = taskRec(d);
+      return R.h2('Daily task Finance', dLabel(d)) + R.table([['Status'], ['Tugas'], ['Data'], ['Catatan']], taskList().map((t) => [rec.done.includes(t.id) ? '<b style="color:#0f7b3f">✓ Selesai</b>' : '<span style="color:#b45309">Belum</span>', E(t.label), E(taskHint(t.id, d)), E(rec.note?.[t.id] || '')]))
+        + (Object.keys(rec.rec || {}).length ? R.table([['Rekening'], ['Saldo web', 1], ['Saldo bank', 1], ['Selisih', 1]], banks().filter((b) => rec.rec[b.id] !== undefined).map((b) => { const w = opening(b.id, d) + sum(P.cash.rows.filter((r) => r.acc === b.id && r.date === d), (r) => r.in - r.out); return [E(b.name), M(w), M(rec.rec[b.id]), rec.rec[b.id] - w ? M(rec.rec[b.id] - w) : '✓ cocok']; })) : '');
+    };
+    let title = 'Finance Daily Report', body = '';
+    if (st.tab === 'sum' || st.tab === 'cash' || st.tab === 'task') {
+      const S = cashSummary(st.ym, st.day);
+      body = R.tiles([...S.map((b) => R.tile(E(b.name), M(b.close), `in ${R.num(b.in)} · out ${R.num(b.out)}`)), R.tile('Total kas & bank', M(sum(S, (b) => b.close)), E(per), true)], S.length + 1) + cashPart();
+      if (st.tab === 'task' || st.day) body += taskPart();
+      if (st.tab === 'sum') { const J = entries(st.ym, st.day); body += R.h2('Ringkasan lain', E(per)) + R.table([['Item'], ['Nilai', 1]], [['Jurnal dibuat', R.num(J.length)], ['PPh Unifikasi dipotong', M(sum(pphRows(), (r) => r.pph))], ['PPN masukan', M(sum(ppnRows().filter((r) => r.kind === 'Masukan'), (r) => r.ppn))]]); }
+    } else if (st.tab === 'journal') {
+      title = 'Jurnal Umum';
+      const J = entries(st.ym, st.day), all = J.flat();
+      body = R.table([['Tanggal'], ['No'], ['Keterangan'], ['Akun'], ['Debit', 1], ['Kredit', 1]], J.flatMap((ls) => ls.map((l, i) => [i ? '' : dLabel(l.date), i ? '' : E(l.no), i ? '' : E(l.desc), `${E(l.acc)} · ${E(l.name || accName(l.acc))}`, l.dr ? M(l.dr) : '', l.cr ? M(l.cr) : ''])), ['', '', 'Total', '', M(sum(all, (l) => l.dr)), M(sum(all, (l) => l.cr))]);
+    } else if (st.tab === 'lk') {
+      title = 'Laporan Keuangan'; const L = LK(), n = Math.max(1, +st.ym.slice(5)), cols = [['Akun'], ...MON.slice(0, n).map((m) => [m, 1])];
+      const t = (rows) => R.table(cols, rows.map((r) => [isHead(r) ? `<b>${E(r.name)}</b>` : E(r.name), ...r.v.slice(0, n).map((v) => (v ? R.num(v) : '–'))]));
+      body = R.h2('Laba rugi') + t(L.is || []) + R.h2('Neraca') + t(L.bs || []);
+    } else if (st.tab === 'pph') {
+      title = 'Rekap PPh Unifikasi'; const rows = pphRows();
+      body = ['PPh 23', 'Pasal 4 ayat 2'].map((k) => { const l = rows.filter((r) => r.kind === k); return R.h2(k) + R.table([['Tanggal'], ['Vendor'], ['NPWP'], ['Kode'], ['DPP', 1], ['PPh', 1], ['No. bupot']], l.map((r) => [dLabel(r.date), E(r.vendor) + (r.desc ? `<br><small>${E(r.desc)}</small>` : ''), E(r.npwp), E(r.kode), M(r.dpp), M(r.pph), E(r.bupot)]), ['', 'Total', '', '', M(sum(l, (r) => r.dpp)), M(sum(l, (r) => r.pph)), '']); }).join('');
+    } else if (st.tab === 'ppn') {
+      title = 'Rekap PPN'; const rows = ppnRows();
+      body = PPN_KINDS.map((k) => { const l = rows.filter((r) => r.kind === k); return l.length ? R.h2(`Faktur pajak ${k.toLowerCase()}`) + R.table([['Nama'], ['No. invoice'], ['Tanggal'], ['No. faktur'], ['DPP', 1], ['DPP nilai lain', 1], ['PPN', 1]], l.map((r) => [E(r.name), E(r.invoice), dLabel(r.date), E(r.faktur), M(r.dpp), M(r.dppLain), M(r.ppn)]), ['Total', '', '', '', M(sum(l, (r) => r.dpp)), M(sum(l, (r) => r.dppLain)), M(sum(l, (r) => r.ppn))]) : ''; }).join('') || '<p>Tidak ada faktur.</p>';
+    } else if (st.tab === 'pay') {
+      title = 'Rekap Gaji & PPh 21'; meta[1] = ['Periode', E(ymLabel(st.ym))];
+      const rows = P.payroll.rows.filter((r) => r.month === st.ym).map((r) => ({ r, c: calc(r) })), T = (f) => M(sum(rows, f));
+      body = R.table([['Nama'], ['Jabatan'], ['Dibayar', 1], ['Bruto', 1], ['PPh 21', 1], ['BPJS kary.', 1], ['Potongan', 1], ['THP', 1]], rows.map(({ r, c }) => [`<b>${E(r.name)}</b>`, E(r.role), M(c.paid + r.ot + r.thr), M(c.bruto), M(c.pph), M(c.jht + c.jp + c.kesE), M(r.deduct), `<b>${M(c.thp)}</b>`]),
+        ['TOTAL', '', T((x) => x.c.paid + x.r.ot + x.r.thr), T((x) => x.c.bruto), T((x) => x.c.pph), T((x) => x.c.jht + x.c.jp + x.c.kesE), T((x) => x.r.deduct), T((x) => x.c.thp)]);
+    }
+    R.open({ title, period: st.tab === 'pay' ? ymLabel(st.ym) : per, meta, body, sign: ['Dibuat oleh (Finance)', 'Diperiksa', 'Disetujui'], note: 'Sumber: Dashboard Finance BALLOP', fileName: `Finance ${title} ${st.tab === 'pay' ? st.ym : perKey()}` });
+  }
+
   // ---------- page ----------
   const monthsOf = { sum: () => P.cash.rows.map((r) => r.date.slice(0, 7)), cash: () => P.cash.rows.map((r) => r.date.slice(0, 7)), journal: () => P.journal.rows.map((r) => r.date.slice(0, 7)),
-    lk: () => [], pph: () => P.pph.rows.map((r) => r.month), ppn: () => P.ppn.rows.map((r) => r.month), pay: () => P.payroll.rows.map((r) => r.month) };
+    lk: () => [], task: () => P.cash.rows.map((r) => r.date.slice(0, 7)), pph: () => P.pph.rows.map((r) => r.month), ppn: () => P.ppn.rows.map((r) => r.month), pay: () => P.payroll.rows.map((r) => r.month) };
   function draw() {
     const v = $('#view-fin'); if (!v || !P) return;
-    const body = { sum: tabSum, cash: tabCash, journal: tabJournal, lk: tabLk, pph: tabPph, ppn: tabPpn, pay: tabPay }[st.tab]();
+    const body = { sum: tabSum, task: tabTask, cash: tabCash, journal: tabJournal, lk: tabLk, pph: tabPph, ppn: tabPpn, pay: tabPay }[st.tab]();
     const upd = (p) => (P[p]?.at ? `${p}: ${new Date(P[p].at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} (${esc(P[p].by || '')})` : '');
-    const part = { sum: 'cash', cash: 'cash', journal: 'journal', lk: 'lk', pph: 'pph', ppn: 'ppn', pay: 'payroll' }[st.tab];
-    v.innerHTML = `<header class="bar"><div><h1>Finance</h1><p class="muted small">PT GTS Ballop Indonesia · update terakhir ${upd(part) || '–'}</p></div>${st.tab === 'lk' ? '' : monthSel(monthsOf[st.tab]())}</header>
+    const part = { sum: 'cash', task: 'tasks', cash: 'cash', journal: 'journal', lk: 'lk', pph: 'pph', ppn: 'ppn', pay: 'payroll' }[st.tab];
+    v.innerHTML = `<header class="bar"><div><h1>Finance</h1><p class="muted small">PT GTS Ballop Indonesia · update terakhir ${upd(part) || '–'}</p></div><div class="fin-head">${st.tab === 'lk' ? '' : monthSel(monthsOf[st.tab]())}${['lk', 'pay'].includes(st.tab) ? '' : `<input type="date" id="finDay" aria-label="Tanggal" value="${st.day}" min="${st.ym}-01" max="${eom(st.ym)}">${st.day ? '<button class="btn sm" id="finDayX" type="button" title="Semua tanggal">✕ Semua tanggal</button>' : ''}`}
+      <button class="btn sm${st.tab === 'task' ? ' primary' : ''}" id="finTask" type="button">✓ Daily task</button><button class="btn sm btn-export" id="finPdf" type="button">PDF</button></div></header>
       <nav class="fin-tabs">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>${body}`;
     bind(v);
   }
@@ -383,21 +484,33 @@
     const on = (sel, ev, fn) => $(sel, v)?.addEventListener(ev, fn);
     $$('[data-tab]', v).forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.tab; st.q = ''; draw(); }));
     $$('[data-go]', v).forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.go; draw(); }));
-    on('#finYm', 'change', (e) => { st.ym = e.target.value; draw(); });
+    on('#finYm', 'change', (e) => { st.ym = e.target.value; if (st.day && st.day.slice(0, 7) !== st.ym) st.day = ''; draw(); });
+    on('#finDay', 'change', (e) => { st.day = e.target.value; if (st.day) st.ym = st.day.slice(0, 7); draw(); });
+    on('#finDayX', 'click', () => { st.day = ''; draw(); });
+    on('#finTask', 'click', () => { st.tab = 'task'; if (!st.day && st.ym === today().slice(0, 7)) st.day = today(); draw(); });
+    on('#finPdf', 'click', pdf);
+    if (st.tab === 'task') {
+      on('#finTaskSave', 'click', saveTask);
+      $$('[data-task]', v).forEach((x) => x.addEventListener('change', () => { x.closest('li').classList.toggle('ok', x.checked); x.nextElementSibling.textContent = x.checked ? '✓' : ''; }));
+      on('#finTaskList', 'click', () => form('Daftar daily task', [['list', 'Satu tugas per baris', 'area']], { list: taskList().map((t) => t.label).join('\n') }, (o) => {
+        const lines = o.list.split('\n').map((x) => x.trim()).filter(Boolean); if (!lines.length) return 'Minimal 1 tugas';
+        const old = taskList(); P.tasks.list = lines.map((label) => ({ id: (old.find((t) => t.label === label) || {}).id || uid(), label })); save('tasks'); return '';
+      }));
+    }
     on('#finAcc', 'change', (e) => { st.acc = e.target.value; draw(); });
     let t; on('#finQ', 'input', (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; draw(); const q = $('#finQ'); q?.focus(); q?.setSelectionRange(q.value.length, q.value.length); }, 300); });
     $$('[data-jv]', v).forEach((b) => b.addEventListener('click', () => { st.jview = b.dataset.jv; draw(); }));
     $$('[data-lk]', v).forEach((b) => b.addEventListener('click', () => { st.lk = b.dataset.lk; draw(); }));
     $$('[data-ym]', v).forEach((b) => b.addEventListener('click', () => { st.ym = b.dataset.ym; draw(); }));
-    const defDate = () => (today().slice(0, 7) === st.ym ? today() : `${st.ym}-01`);
+    const defDate = () => st.day || (today().slice(0, 7) === st.ym ? today() : `${st.ym}-01`);
     if (st.tab === 'cash') {
       on('#finAdd', 'click', () => editRow('cash', 'Transaksi kas', CASH_F(), { date: defDate(), acc: st.acc === 'all' ? 'hana' : st.acc, in: 0, out: 0 }, cashCheck));
       $$('[data-cash]', v).forEach((tr) => tr.addEventListener('click', () => editRow('cash', 'Transaksi kas', CASH_F(), P.cash.rows.find((r) => r.id === tr.dataset.cash), cashCheck)));
-      on('#finCsv', 'click', () => csv(`kas-${st.ym}`, ['Tanggal', 'Rekening', 'Masuk', 'Keluar', 'Keterangan', 'Voucher', 'Catatan'], P.cash.rows.filter((r) => r.date.slice(0, 7) === st.ym).map((r) => [r.date, bankName(r.acc), r.in, r.out, r.desc, r.voucher, r.note])));
+      on('#finCsv', 'click', () => csv(`kas-${perKey()}`, ['Tanggal', 'Rekening', 'Masuk', 'Keluar', 'Keterangan', 'Voucher', 'Catatan'], P.cash.rows.filter((r) => inP(r.date)).map((r) => [r.date, bankName(r.acc), r.in, r.out, r.desc, r.voucher, r.note])));
     }
     if (st.tab === 'journal') {
       on('#finAddJ', 'click', () => entryForm(null));
-      $$('[data-je]', v).forEach((tr) => tr.addEventListener('click', () => entryForm(entries(st.ym).find((ls) => `${ls[0].date.slice(0, 7)}|${ls[0].no}` === tr.dataset.je))));
+      $$('[data-je]', v).forEach((tr) => tr.addEventListener('click', () => entryForm(entries(st.ym, st.day).find((ls) => `${ls[0].date.slice(0, 7)}|${ls[0].no}` === tr.dataset.je))));
       const accF = [['code', 'Kode akun', 'text'], ['name', 'Nama akun', 'text']];
       const accEdit = (a) => form('Akun', accF, a, (o) => {
         if (!/^\d{3,10}$/.test(o.code) || !o.name) return 'Kode (angka) dan nama wajib diisi';
@@ -410,7 +523,7 @@
       $$('[data-acc]', v).forEach((tr) => tr.addEventListener('click', () => accEdit({ ...P.coa.rows.find((a) => a.code === tr.dataset.acc) })));
       on('#finCsv', 'click', () => (st.jview === 'tb' ? csv(`neraca-saldo-${st.ym}`, ['Akun', 'Nama', 'Saldo awal', 'Debit', 'Kredit', 'Saldo akhir'], trial(st.ym).map((x) => [x.acc, accName(x.acc), x.open, x.dr, x.cr, x.open + x.dr - x.cr]))
         : st.jview === 'coa' ? csv('daftar-akun', ['Kode', 'Nama'], coa().map((a) => [a.code, a.name]))
-          : csv(`jurnal-${st.ym}`, ['Tanggal', 'No', 'Keterangan', 'Akun', 'Nama akun', 'Debit', 'Kredit', 'Kelompok'], entries(st.ym).flat().map((l) => [l.date, l.no, l.desc, l.acc, l.name, l.dr, l.cr, l.sec]))));
+          : csv(`jurnal-${perKey()}`, ['Tanggal', 'No', 'Keterangan', 'Akun', 'Nama akun', 'Debit', 'Kredit', 'Kelompok'], entries(st.ym, st.day).flat().map((l) => [l.date, l.no, l.desc, l.acc, l.name, l.dr, l.cr, l.sec]))));
     }
     if (st.tab === 'lk') {
       $$('[data-cell]', v).forEach((td) => td.addEventListener('click', () => {
@@ -430,13 +543,13 @@
       const chk = (r) => (!r.vendor ? 'Nama vendor wajib diisi' : !/^\d{4}-\d{2}$/.test(r.month) ? 'Masa pajak wajib diisi' : '');
       on('#finAdd', 'click', () => editRow('pph', 'Bukti potong PPh Unifikasi', PPH_F, { month: st.ym, kind: 'PPh 23', status: 'Belum', dpp: 0, pph: 0 }, chk));
       $$('[data-pph]', v).forEach((tr) => tr.addEventListener('click', () => editRow('pph', 'Bukti potong PPh Unifikasi', PPH_F, P.pph.rows.find((r) => r.id === tr.dataset.pph), chk)));
-      on('#finCsv', 'click', () => csv(`pph-unifikasi-${st.ym}`, PPH_F.map((f) => f[1]), P.pph.rows.filter((r) => r.month === st.ym).map((r) => PPH_F.map(([k]) => r[k]))));
+      on('#finCsv', 'click', () => csv(`pph-unifikasi-${st.ym}`, PPH_F.map((f) => f[1]), pphRows().map((r) => PPH_F.map(([k]) => r[k]))));
     }
     if (st.tab === 'ppn') {
       const chk = (r) => (!r.name ? 'Nama perusahaan wajib diisi' : !/^\d{4}-\d{2}$/.test(r.month) ? 'Masa pajak wajib diisi' : '');
       on('#finAdd', 'click', () => editRow('ppn', 'Faktur pajak', PPN_F, { month: st.ym, kind: 'Masukan', dpp: 0, dppLain: 0, ppn: 0 }, chk));
       $$('[data-ppn]', v).forEach((tr) => tr.addEventListener('click', () => editRow('ppn', 'Faktur pajak', PPN_F, P.ppn.rows.find((r) => r.id === tr.dataset.ppn), chk)));
-      on('#finCsv', 'click', () => csv(`ppn-${st.ym}`, PPN_F.map((f) => f[1]), P.ppn.rows.filter((r) => r.month === st.ym).map((r) => PPN_F.map(([k]) => r[k]))));
+      on('#finCsv', 'click', () => csv(`ppn-${st.ym}`, PPN_F.map((f) => f[1]), ppnRows().map((r) => PPN_F.map(([k]) => r[k]))));
     }
     if (st.tab === 'pay') {
       const chk = (r) => { if (!r.name) return 'Nama wajib diisi'; if (r.pphManual !== '' && !Number.isFinite(Number(r.pphManual))) return 'PPh manual harus angka'; r.pphManual = r.pphManual === '' ? '' : Number(r.pphManual); return ''; };
@@ -460,6 +573,6 @@
     render.done = true;
     draw();
   }
-  window.FinDash = { calc, load: () => load(true), show(tab, ym) { st.tab = tab; if (ym) st.ym = ym; draw(); }, get data() { return P; } };
+  window.FinDash = { calc, load: () => load(true), show(tab, ym, day = '') { st.tab = tab; if (ym) st.ym = ym; st.day = day; draw(); }, pdf: () => pdf(), get data() { return P; } };
   B.registerView('fin', render);
 })();

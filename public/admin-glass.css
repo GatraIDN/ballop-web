@@ -616,3 +616,11 @@ label input:focus, label textarea:focus, label select:focus { background: #fff; 
 .fin-jl { margin-top: 12px; } .fin-jl td { white-space: normal; } .fin-jl td:first-child { width: 55%; }
 @media (max-width: 640px) { .fin-grid { grid-template-columns: 1fr; } }
 .fin-chart text { font-size: 11px; fill: var(--muted); } .fin-sec .table-wrap { max-height: 640px; overflow: auto; }
+.fin-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.fin-head input[type=date] { padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.7); font: inherit; font-weight: 700; }
+.fin-task li { cursor: default; align-items: flex-start; }
+.fin-task label { position: relative; cursor: pointer; } .fin-task label input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.fin-task li:not(.ok) i { background: #fff; border: 2px solid #f0a020; }
+.fin-task div { flex: 1; }
+.fin-tnote, .fin-rec { margin-top: 4px; padding: 6px 10px; border-radius: 9px; border: 1px solid rgba(10,45,65,.15); background: rgba(255,255,255,.8); font: inherit; font-size: 12.5px; width: 100%; box-sizing: border-box; }
+.fin-rec { width: 150px; text-align: right; }

@@ -272,6 +272,7 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
   Keuangan, Biaya operasional) dilepas dari admin atas permintaan user; datanya tidak dihapus.
 - Patokan = 6 Excel finance: Daily Report (kas Hana/BCA/Cash box), Jurnal Akuntansi, Laporan Keuangan, Rekap PPh Unifikasi,
   Rekap PPN (NON PKP), Rekap Gaji & PPh 21 (TER). Tab: Ringkasan, Kas harian, Jurnal (+ neraca saldo, daftar akun), Laporan keuangan, PPh, PPN, Gaji.
+- Filter bulan + per tanggal (kosong = sebulan). Tombol **✓ Daily task** (kv `fin2_tasks`: daftar tugas bisa diatur, centang + catatan + rekonsiliasi saldo bank per tanggal) dan **PDF** (template `pdf-report.js`, isi mengikuti tab & periode; Daily Report = cash summary + rincian + daily task + kolom tanda tangan).
 - Finance menginput harian di halaman itu. Rumus gaji = rumus Excel (pro-rata /21, BPJS, TER A/B/C, PPh manual).
 - Import ulang dari Excel (menimpa part): `python -X utf8 -I tools/finance-xlsx.py "<folder>" <scratchpad>/fin.json`
   → `node --env-file=.env tools/import-finance.js <fin.json>` (dry run) → `--write [--only=cash,pph]`. Menimpa input Finance di web.
