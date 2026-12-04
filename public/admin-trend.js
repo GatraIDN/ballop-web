@@ -121,7 +121,7 @@
   const jt = (v) => { const s = (v / 1e6).toFixed(1); return s === '-0.0' ? '0.0' : s; };
   const rpJt = (v) => (jt(v).startsWith('-') ? `−Rp ${jt(v).slice(1)}jt` : `Rp ${jt(v)}jt`);
 
-  // one point per day of the chosen month; values only on the first, last and highest day so they stay readable
+  // one point per day of the chosen month; a value on every day
   function chart(title, pts, t, en, bars) {
     const W = 380, H = 160, L = 18, R = 18, top = 30, base = 128, n = pts.length;
     if (!n) return '';
@@ -129,14 +129,15 @@
     const has = pts.map((p, i) => [p, i]).filter(([p]) => p.v !== null && p.v !== undefined), vals = pts.map((p) => p.v || 0), max = Math.max(1, ...vals), min = Math.min(0, ...vals);
     const px = (i) => (n < 2 ? W / 2 : L + (i * (W - L - R)) / (n - 1)), py = (v) => base - ((v - min) / (max - min)) * (base - top);
     const day = (p) => Number(p.d.slice(8, 10)), bw = Math.max(2, Math.min(14, ((W - L - R) / n) * 0.6));
-    const last = has.length ? has[has.length - 1][1] : 0, show = has.length ? [...new Set([has[0][1], last, vals.indexOf(Math.max(...has.map(([p]) => p.v)))])] : [];
+    // a number on every day; with many days the font is smaller and the numbers alternate in height so they do not touch
+    const show = has.map(([, i]) => i), dense = n > 12, dy = (i) => (dense ? (i % 2 ? 6 : 15) : 9);
     const body = bars
       ? has.map(([p, i]) => `<rect x="${(px(i) - bw / 2).toFixed(1)}" y="${Math.min(py(p.v), py(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.abs(py(0) - py(p.v)).toFixed(1)}" class="ct-bar"/>`).join('')
       : `<polyline points="${has.map(([p, i]) => `${px(i).toFixed(1)},${py(p.v).toFixed(1)}`).join(' ')}" class="ct-line"/>${has.map(([p, i]) => `<circle cx="${px(i).toFixed(1)}" cy="${py(p.v).toFixed(1)}" r="2.6" class="ct-dot"/>`).join('')}`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}, ${en ? 'million rupiah per day' : 'juta rupiah per tanggal'}: ${has.map(([p]) => `${day(p)}: ${jt(p.v)}`).join(', ')}">
       <line x1="4" x2="${W - 4}" y1="${py(0).toFixed(1)}" y2="${py(0).toFixed(1)}" class="ct-axis"/>${body}
       ${has.map(([p, i]) => { const w = n < 2 ? W : (W - L - R) / (n - 1), tip = `${day(p)} ${t.mon[Number(p.d.slice(5, 7)) - 1]}: ${p.v < 0 ? '−' : ''}Rp ${Math.abs(Math.round(p.v)).toLocaleString(en ? 'en-US' : 'id-ID')}`; return `<rect x="${(px(i) - w / 2).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${H}" class="ct-hit" data-tip="${tip}"><title>${tip}</title></rect>`; }).join('')}
-      ${show.map((i) => `<text x="${px(i).toFixed(1)}" y="${(Math.min(py(vals[i]), py(0)) - 9).toFixed(1)}" text-anchor="middle" class="ct-v" data-idr="${vals[i]}">${jt(vals[i])}</text>`).join('')}
+      ${show.map((i) => `<text x="${px(i).toFixed(1)}" y="${(Math.min(py(vals[i]), py(0)) - dy(i)).toFixed(1)}" text-anchor="middle" class="ct-v${dense ? ' ct-s' : ''}" data-idr="${vals[i]}">${jt(vals[i])}</text>`).join('')}
       ${pts.map((p, i) => (i === 0 || i === n - 1 || (day(p) % 5 === 0 && n - 1 - i > 1) ? `<text x="${px(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ct-m">${day(p)}</text>` : '')).join('')}</svg>`;
   }
 
