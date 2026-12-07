@@ -1627,6 +1627,12 @@
         </label>
         <div id="impPreview"></div>
       </section>
+      <section class="panel solid import-panel" style="margin-top:12px">
+        <div class="panel-head"><h2>Input manual order / income</h2>
+          <select id="manKind" class="btn sm"><option value="orders">Order</option><option value="settlements">Income</option></select></div>
+        <form id="manForm" class="filters-row" style="flex-wrap:wrap;gap:8px"></form>
+        <p class="muted" style="font-size:12px;margin:6px 0 0">No. pesanan + SKU yang sama = data lama di-update, tidak dobel.</p>
+      </section>
       <div style="margin-top:16px">${rangeBar(ost)}</div>
       <div class="filters-row">
         <select data-o="channel"><option value="">Semua marketplace</option>${['shopee', 'tiktok', 'tokopedia', 'lazada', 'blibli'].map((k) => `<option value="${k}"${ost.channel === k ? ' selected' : ''}>${SALES_CH[k].label}</option>`).join('')}</select>
@@ -1712,6 +1718,47 @@
     $('#impFiles').addEventListener('change', (e) => { readImport(e.target.files); e.target.value = ''; });
     window.A.dropZone($('#impDrop'), readImport);
     showPreview();
+    manualForm();
+  }
+
+  // manual entry for one order line / one income line, saved through the same /api/import upsert
+  const MAN_FIELDS = {
+    orders: [['channel', 'Channel', 'ch'], ['orderId', 'No. pesanan', 'text', 1], ['date', 'Tanggal order', 'date', 1], ['state', 'Status', 'state'],
+      ['productName', 'Nama produk', 'text', 1], ['variation', 'Variasi (warna, size)', 'text'], ['sku', 'SKU', 'text'], ['qty', 'Qty', 'number', 1],
+      ['unitPrice', 'Harga awal / pcs', 'number'], ['sellerDiscount', 'Diskon penjual', 'number'], ['platformDiscount', 'Diskon platform', 'number'],
+      ['net', 'Total setelah diskon', 'number', 1], ['province', 'Provinsi', 'text'], ['city', 'Kota', 'text'], ['note', 'Catatan', 'text']],
+    settlements: [['channel', 'Channel', 'ch'], ['orderId', 'No. pesanan', 'text', 1], ['date', 'Tanggal order', 'date'], ['releaseDate', 'Tanggal dana cair', 'date', 1],
+      ['productPrice', 'Harga produk', 'number'], ['adminFee', 'Biaya admin', 'number'], ['serviceFee', 'Biaya layanan', 'number'], ['affiliateFee', 'Komisi affiliate', 'number'],
+      ['shipping', 'Ongkir', 'number'], ['refund', 'Refund', 'number'], ['payout', 'Total penghasilan (cair)', 'number', 1], ['note', 'Catatan', 'text']],
+  };
+  function manualForm() {
+    const form = $('#manForm'), sel = $('#manKind');
+    if (!form) return;
+    const draw = () => {
+      const opt = { ch: Object.entries(SALES_CH).map(([k, c]) => [k, c.label]), state: [['completed', 'Selesai'], ['pending', 'Diproses'], ['cancelled', 'Batal'], ['returned', 'Retur']] };
+      form.innerHTML = MAN_FIELDS[sel.value].map(([k, l, t, req]) => `<label style="display:flex;flex-direction:column;font-size:12px;min-width:150px">${l}${req ? ' *' : ''}${opt[t]
+        ? `<select name="${k}">${opt[t].map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select>`
+        : `<input name="${k}" type="${t}"${t === 'number' ? ' step="any"' : ''}${req ? ' required' : ''}${t === 'date' ? ` value="${today()}"` : ''}>`}</label>`).join('')
+        + '<span class="spacer"></span><button class="btn sm primary" type="submit">Simpan</button>';
+    };
+    sel.addEventListener('change', draw);
+    draw();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const kind = sel.value, f = Object.fromEntries(new FormData(form));
+      MAN_FIELDS[kind].forEach(([k, , t]) => { if (t === 'number') f[k] = Number(f[k]) || 0; });
+      if (kind === 'orders') { f.status = f.state; f.gross = f.unitPrice * f.qty; }
+      else { f.type = 'Order'; f.fees = -(Math.abs(f.adminFee) + Math.abs(f.serviceFee) + Math.abs(f.affiliateFee)); }
+      f.key = `manual:${kind}:${f.channel}:${f.orderId.trim()}${kind === 'orders' ? `:${(f.sku || f.productName).trim()}:${f.variation.trim()}` : ''}`;
+      const btn = $('button[type=submit]', form);
+      btn.disabled = true;
+      try {
+        const res = await api('/api/import', json('POST', { kind, rows: [f] }));
+        data[kind] = await api(`/api/${kind}`);
+        toast(res.added ? 'Data tersimpan' : 'Data diperbarui');
+        renderOnline();
+      } catch (err) { toast(err.message, true); btn.disabled = false; }
+    });
   }
 
   async function readImport(files) {
