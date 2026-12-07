@@ -1627,14 +1627,13 @@
         </label>
         <div id="impPreview"></div>
       </section>
-      ${manualBox('orders')}
       <div style="margin-top:16px">${rangeBar(ost)}</div>
       <div class="filters-row">
         <select data-o="channel"><option value="">Semua marketplace</option>${['shopee', 'tiktok', 'tokopedia', 'lazada', 'blibli'].map((k) => `<option value="${k}"${ost.channel === k ? ' selected' : ''}>${SALES_CH[k].label}</option>`).join('')}</select>
         <select data-o="state"><option value="">Semua status</option>${Object.entries(ORDER_STATE).map(([k, l]) => `<option value="${k}"${ost.state === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <input type="search" data-o="q" placeholder="Cari order / produk / kota…" value="${esc(ost.q)}">
         <span class="spacer"></span>
-        <button class="btn sm btn-export" type="button" id="ordPdf">⬇ Export PDF</button><button class="btn sm" type="button" id="ordExport">CSV</button>
+        ${manualBtn('orders')}<button class="btn sm btn-export" type="button" id="ordPdf">⬇ Export PDF</button><button class="btn sm" type="button" id="ordExport">CSV</button>
       </div>
       ${(() => { const miss = ['shopee', 'tiktok', 'tokopedia', 'lazada'].filter((k) => (!ost.channel || ost.channel === k) && !data.orders.some((x) => x.channel === k && inR(x)) && data.settlements.some((s) => s.channel === k && (s.releaseDate || s.date) >= r.from && (s.releaseDate || s.date) <= r.to));
         return miss.length ? `<div class="demo-note glass"><span class="badge warn">Data order belum lengkap</span> Ada income ${miss.map((k) => SALES_CH[k].label).join(', ')} di periode ini tapi file order-nya belum di-import, jadi pesanan & omzet tampil 0. Import file export order (Pesanan Saya › Export) untuk ${esc(R_period(r))} di kotak import di atas.</div>` : ''; })()}
@@ -1726,14 +1725,23 @@
       ['productPrice', 'Harga produk', 'number'], ['adminFee', 'Biaya admin', 'number'], ['serviceFee', 'Biaya layanan', 'number'], ['affiliateFee', 'Komisi affiliate', 'number'],
       ['shipping', 'Ongkir', 'number'], ['refund', 'Refund', 'number'], ['payout', 'Total penghasilan (cair)', 'number', 1], ['note', 'Catatan', 'text']],
   };
-  const manualBox = (kind) => `<section class="panel solid import-panel man-box" style="margin-top:12px">
-        <div class="panel-head"><h2>Input manual ${kind === 'orders' ? 'order' : 'income'}</h2>
-          <select class="btn sm man-kind"><option value="orders"${kind === 'orders' ? ' selected' : ''}>Order</option><option value="settlements"${kind === 'settlements' ? ' selected' : ''}>Income</option></select></div>
-        <form class="filters-row man-form" style="flex-wrap:wrap;gap:8px"></form>
-        <p class="muted" style="font-size:12px;margin:6px 0 0">No. pesanan${kind === 'orders' ? ' + SKU' : ''} yang sama = data lama di-update, tidak dobel.</p>
-      </section>`;
+  // "+ Input manual" button next to Export PDF; opens a pop-up with the form (kind = orders | settlements)
+  const manualBtn = (kind) => `<button class="btn sm" type="button" data-manual="${kind}">+ Input manual</button>`;
   function manualForm(root, after) {
-    const form = $('.man-form', root), sel = $('.man-kind', root);
+    $$('[data-manual]', root).forEach((b) => b.addEventListener('click', () => manualPop(b.dataset.manual, after)));
+  }
+  function manualPop(kind, after) {
+    const box = document.createElement('div'), opener = document.activeElement;
+    box.className = 'raw-pop fin-pop dv-pop';
+    const key = (e) => { if (e.key === 'Escape') shut(); };
+    const shut = () => { box.remove(); document.removeEventListener('keydown', key); opener?.focus?.(); };
+    box.innerHTML = `<div class="raw-card dv-editor" role="dialog" aria-modal="true" aria-label="Input manual"><header><div><span class="muted small">Input manual</span><h2>${kind === 'orders' ? 'Order' : 'Income'}</h2></div><button class="btn sm" type="button" data-close aria-label="Tutup">✕</button></header>
+      <div class="raw-body"><form class="filters-row man-form" style="flex-wrap:wrap;gap:8px"></form>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">No. pesanan${kind === 'orders' ? ' + SKU' : ''} yang sama = data lama di-update, tidak dobel.</p></div></div>`;
+    box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('[data-close]')) shut(); });
+    document.body.append(box);
+    document.addEventListener('keydown', key);
+    const form = $('.man-form', box), sel = { value: kind };
     if (!form) return;
     const draw = () => {
       const opt = { ch: Object.entries(SALES_CH).map(([k, c]) => [k, c.label]), state: [['completed', 'Selesai'], ['pending', 'Diproses'], ['cancelled', 'Batal'], ['returned', 'Retur']] };
@@ -1742,8 +1750,8 @@
         : `<input name="${k}" type="${t}"${t === 'number' ? ' step="any"' : ''}${req ? ' required' : ''}${t === 'date' ? ` value="${today()}"` : ''}>`}</label>`).join('')
         + '<span class="spacer"></span><button class="btn sm primary" type="submit">Simpan</button>';
     };
-    sel.addEventListener('change', draw);
     draw();
+    $('input', form)?.focus();
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const kind = sel.value, f = Object.fromEntries(new FormData(form));
@@ -1757,6 +1765,7 @@
         const res = await api('/api/import', json('POST', { kind, rows: [f] }));
         data[kind] = await api(`/api/${kind}`);
         toast(res.added ? 'Data tersimpan' : 'Data diperbarui');
+        shut();
         after();
       } catch (err) { toast(err.message, true); btn.disabled = false; }
     });
@@ -1965,7 +1974,7 @@
 
   // shared with other admin modules
   window.Biz = {
-    manualBox, manualForm,
+    manualBtn, manualForm,
     data, LEDGERS, openRecord, save, renderLedger, fillSelect, refresh, productOptions, pname, chBadge, SALES_CH, ADS_CH, ADS_CAMPAIGNS,
     fmtDate, fmtDay, money, num, compact, pct, esc, today, addDays, toCsv, prevRange, rangeBar, bindRangeBar, periodOf, summary, computeLive, buckets, mainChart, salesReport,
     deltaVs(a, b, prev) { cmpLabel = rangeLabel(prev); return delta(a, b); },

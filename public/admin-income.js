@@ -88,7 +88,7 @@
 
     v.innerHTML = `
       <header class="bar"><div><h1>Income data · ${chLabel(st.ch)}</h1><p class="muted">Dana pesanan yang sudah cair. Tanggal = tanggal dana dilepaskan.</p></div>
-        <span class="dh-actions"><button class="btn sm" type="button" id="incExport">⬇ CSV</button><button class="btn sm btn-export" type="button" id="incPdf">⬇ PDF</button></span></header>
+        <span class="dh-actions"><button class="btn sm" type="button" id="incExport">⬇ CSV</button>${B.manualBtn('settlements')}<button class="btn sm btn-export" type="button" id="incPdf">⬇ PDF</button></span></header>
       <div class="seg glass v3-chs">${CHANNELS.map((c) => `<button type="button" data-ch="${c}" class="${st.ch === c ? 'on' : ''}" aria-pressed="${st.ch === c}">${chLabel(c)} (${num(every.filter((x) => c === 'all' || x.ch === c).length)})</button>`).join('')}</div>
       ${B.rangeBar(st)}
       <div class="v3-flow">
@@ -115,8 +115,7 @@
         <tbody>${rows.slice(0, st.limit).map((x) => { const open = st.open === x.key; return `<tr><td><button type="button" class="v3-open" data-open-row="${esc(x.key)}" aria-expanded="${open}" aria-label="Rincian ${esc(x.id)}">${open ? '▾' : '▸'}</button></td><td><button type="button" class="v3-id" data-raw="settlements" data-key="${esc(x.key)}" title="Lihat data asli">${esc(x.id)}</button>${over.includes(x) ? ' <span class="badge">carry over</span>' : ''}</td><td>${x.date ? fmtDate(x.date) : '–'}</td><td>${fmtDate(x.paid)}</td>${st.ch === 'all' ? `<td>${esc(SALES_CH[x.ch].label)}</td>` : ''}<td class="v3-prod" title="${esc(x.product)}">${esc(x.product || '–')}</td><td class="num">${num(x.qty)}</td><td class="num">${money(x.gmv)}</td><td class="num">${money(x.platform)}</td><td class="num">${money(x.ongkir)}</td><td class="num">${money(x.affiliate)}</td><td class="num">${money(x.subsidi)}</td><td class="num"><b>${money(x.income)}</b></td><td><span class="badge${x.back ? ' bad' : ''}">${x.back ? 'ya' : 'tidak'}</span></td></tr>
           ${open ? `<tr class="v3-detail"><td colspan="${st.ch === 'all' ? 14 : 13}"><div><p>Harga setelah diskon ${money(x.gmv + x.refund)}${x.refund ? ` − refund ${money(x.refund)}` : ''} = GMV <b>${money(x.gmv)}</b></p>${PARTS.map(([k, title]) => { const l = x.list.filter((y) => y.part === k); return l.length ? `<section><b>${title}</b>${l.map((y) => `<span>${esc(info(y.key)[0])}${y.ads ? ' <em class="badge warn">iklan</em>' : ''}<i>${signed(y.v)}</i></span>`).join('')}</section>` : ''; }).join('')}</div></td></tr>` : ''}`; }).join('') || `<tr><td colspan="14" class="muted" style="text-align:center;padding:28px">Tidak ada income ${chLabel(st.ch)} di periode ini.</td></tr>`}</tbody></table></div>
         ${rows.length > st.limit ? `<p style="text-align:center;margin:14px 0 0"><button class="btn sm" type="button" id="incMore">Tampilkan semua (${num(rows.length)})</button></p>` : ''}
-      </section>
-      ${B.manualBox('settlements')}`;
+      </section>`;
 
     $$('[data-ch]', v).forEach((b) => b.addEventListener('click', () => { Object.assign(st, { ch: b.dataset.ch, limit: 100, open: '' }); render(); $(`[data-ch="${st.ch}"]`, v).focus({ preventScroll: true }); document.dispatchEvent(new CustomEvent('admin:loaded', { detail: 'income' })); }));
     $$('[data-i]', v).forEach((el) => el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => {
