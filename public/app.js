@@ -155,13 +155,14 @@
       b.textContent = c === 'ALL' ? BALLOP.t('catalog.all', 'SEMUA') : c;
       b.classList.toggle('on', c === state.filter);
       b.addEventListener('click', () => setFilter(c));
+      b.dataset.cat = c;
       el.filters.appendChild(b);
     });
   }
 
   function setFilter(c) {
     state.filter = c;
-    $$('button', el.filters).forEach((b, i) => b.classList.toggle('on', (i === 0 ? 'ALL' : b.textContent) === c));
+    $$('button', el.filters).forEach((b) => b.classList.toggle('on', b.dataset.cat === c));
     let k = 0;
     $$('.slot', el.shelves).forEach((s) => {
       const show = c === 'ALL' || s.dataset.cat === c;

@@ -15,7 +15,7 @@
 
   let token = SS.get(), me = null, db = {}, view = 'dash', busy = false;
   let cur = window.erpLang() === 'ko' ? 'KRW' : 'IDR';
-  let fx = { asked: today(), date: '', rate: 0 }; // rate = KRW for 100 IDR
+  let fx = { asked: today(), date: '', rate: 0, usd: 0 }; // rate = KRW for 100 IDR, usd = IDR for 1 USD
   let range = { from: `${today().slice(0, 7)}-01`, to: today() };
   const ui = { sale: 'Produk', stock: 'now', filter: '', whFilter: '', mode: 'split', pct: 58, creator: '', bulk: '', closing: today() };
   const form = {}; // what is typed in each page's form, kept while the page is redrawn
@@ -25,8 +25,9 @@
   const num = (v) => Math.round(C.n(v)).toLocaleString('en-US');
   const idr = (v) => { const y = Math.round(C.n(v)); return `${y < 0 ? '-' : ''}Rp ${Math.abs(y).toLocaleString('en-US')}`; };
   const krw = (v) => { const y = Math.round(C.n(v) * fx.rate / 100); return fx.rate ? `${y < 0 ? '-' : ''}₩${Math.abs(y).toLocaleString('en-US')}` : '₩–'; };
-  const won = () => cur === 'KRW' && fx.rate > 0;
-  const rp = (v) => (won() ? krw(v) : idr(v));
+  const usd = (v) => { const y = C.n(v) / fx.usd; return `${y < 0 ? '-' : ''}$${Math.abs(y).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
+  const won = () => (cur === 'KRW' && fx.rate > 0) || (cur === 'USD' && fx.usd > 0); // another currency is shown
+  const rp = (v) => (!won() ? idr(v) : cur === 'USD' ? usd(v) : krw(v));
   const amt = (v, sign = '') => `<span class="amt-primary">${sign}${rp(v)}</span>${won() ? `<div class="amt-orig">(${sign}${idr(v)})</div>` : ''}`;
   const pct = (a, b) => `${(b ? a / b * 100 : 0).toFixed(1)}%`;
   const isAdmin = () => !!me && me.user.roles.includes('admin');
@@ -63,9 +64,9 @@
   async function loadFx(date) {
     fx.asked = date;
     // the KRW->IDR rate has more digits than IDR->KRW, so it is turned around
-    const r = await fetch(`https://api.frankfurter.dev/v1/${date}?base=KRW&symbols=IDR`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
-    if (r && r.rates && r.rates.IDR) fx = { asked: date, date: r.date, rate: 100 / r.rates.IDR };
-    else { fx = { asked: date, date: conf().krwDate || '', rate: C.n(conf().krw) }; throw new Error(t('Kurs tanggal ini tidak bisa diambil.')); }
+    const r = await fetch(`https://api.frankfurter.dev/v1/${date}?base=KRW&symbols=IDR,USD`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (r && r.rates && r.rates.IDR) fx = { asked: date, date: r.date, rate: 100 / r.rates.IDR, usd: r.rates.USD ? r.rates.IDR / r.rates.USD : 0 };
+    else { fx = { asked: date, date: conf().krwDate || '', rate: C.n(conf().krw), usd: 0 }; throw new Error(t('Kurs tanggal ini tidak bisa diambil.')); }
   }
 
   // ---------- small helpers ----------
@@ -915,7 +916,7 @@
       <nav class="sidebar-nav">${MENU.map(([g, items]) => `<div class="nav-section-label">${t(g)}</div>${items.map(([id, l]) => `<button type="button" class="nav-btn${view === id ? ' active' : ''}" data-act="go" data-v="${id}"${view === id ? ' aria-current="page"' : ''}><span>${t(l)}</span></button>`).join('')}`).join('')}</nav>
       <div class="sidebar-footer"><button type="button" class="btn btn-sm" style="width:100%;" data-act="logout">${t('Keluar (Ganti Akun)')}</button></div></aside>
       <div class="main-area"><header class="topbar"><div class="topbar-left"><h2 class="page-title">${t(title)}</h2><span class="badge badge-info" style="font-size:13px;padding:5px 10px;">🏢 ${ENTITY} (IDR)</span></div>
-      <div class="topbar-right"><div class="fx-control-strip"><span class="fx-strip-label">${t('📅 Tanggal Kurs')}</span><input type="date" class="fx-date-input" id="fxd" value="${fx.asked}" max="${today()}" aria-label="${t('📅 Tanggal Kurs')}"><span class="fx-rate-pill">📡 ${fx.date || '-'} · <strong>100 IDR = ${fx.rate ? fx.rate.toFixed(2) : '-'} ₩</strong></span><button type="button" class="btn btn-xs" data-act="fx">${t('🔄 Sinkron Kurs')}</button><button type="button" class="btn btn-sm" data-act="cur">${won() ? t('💱 Won Korea (₩)') : t('💱 Mata Uang Lokal (Rp)')}</button></div>
+      <div class="topbar-right"><div class="fx-control-strip"><span class="fx-strip-label">${t('📅 Tanggal Kurs')}</span><input type="date" class="fx-date-input" id="fxd" value="${fx.asked}" max="${today()}" aria-label="${t('📅 Tanggal Kurs')}"><span class="fx-rate-pill">📡 ${fx.date || '-'} · <strong>100 IDR = ${fx.rate ? fx.rate.toFixed(2) : '-'} ₩</strong></span><button type="button" class="btn btn-xs" data-act="fx">${t('🔄 Sinkron Kurs')}</button><select id="cur" style="width:auto;font-weight:700;" aria-label="Currency">${[['IDR', t('💱 Mata Uang Lokal (Rp)')], ['USD', '💱 US Dollar ($)'], ['KRW', t('💱 Won Korea (₩)')]].map(([v, l]) => opt(v, l, won() ? cur : 'IDR')).join('')}</select></div>
       <select id="lang" style="width:auto;font-weight:700;" aria-label="Language">${LANGS.map(([v, l]) => opt(v, l, window.erpLang())).join('')}</select><button type="button" class="btn btn-sm" data-act="ai">${t('🌐 Sinkron AI')}</button><button type="button" class="btn btn-sm" data-act="reload">${t('↻ Muat Ulang')}</button></div></header>
       <main class="content-wrap">${VIEWS[view]()}</main></div></div>`;
     draftTotals();
@@ -960,7 +961,6 @@
     },
     sync: () => syncModal(),
     fx: async () => { try { await loadFx(fx.asked); toast(t('Kurs diperbarui')); } finally { render(); } },
-    cur: () => { need(fx.rate, 'Kurs belum ada. Klik Sinkron Kurs dulu.'); cur = cur === 'IDR' ? 'KRW' : 'IDR'; render(); },
     ai: () => toast(t('Sinkron AI belum aktif di versi ini.')),
     reload: async () => { await pull(...NAMES); render(); toast(t('Data terbaru sudah dimuat')); },
   };
@@ -1009,7 +1009,8 @@
     if (el.id === 'bulkcut') ui.cut = el.checked;
     if (el.classList.contains('cl')) form.closing.c = $$('.cl').map((x) => x.checked);
     if (el.id === 'cld' && el.value) { ui.closing = el.value; form.closing = {}; render(); }
-    if (el.id === 'lang') { window.erpSetLang(el.value); cur = el.value === 'ko' && fx.rate ? 'KRW' : 'IDR'; render(); }
+    if (el.id === 'cur') { const ok = el.value === 'IDR' || (el.value === 'USD' ? fx.usd : fx.rate) > 0; if (ok) cur = el.value; else toast(t('Kurs belum ada. Klik Sinkron Kurs dulu.'), true); render(); return; }
+    if (el.id === 'lang') { window.erpSetLang(el.value); if (['id', 'en', 'ko'].includes(el.value)) try { localStorage.setItem('ballopLang', el.value); } catch { /* private mode */ } cur = el.value === 'ko' && fx.rate ? 'KRW' : 'IDR'; render(); }
     if (el.id === 'fxd' && el.value) run(async () => { try { await loadFx(el.value); } finally { render(); } });
   });
   document.addEventListener('paste', (e) => {

@@ -87,7 +87,7 @@
   const Bar = (l, v, share, r) => `<div class="dv-b${r ? ' r' : ''}"><div><span>${l}</span><b>${v}</b></div><i><u style="width:${Math.max(0, Math.min(100, (share || 0) * 100))}%"></u></i></div>`;
   const Tbl = (head, list, cls = '', foot = null) => `<div class="dv-t ${cls}"><table><thead><tr>${head.map(([h, r]) => `<th class="${r ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${list.length ? list.map((r) => `<tr>${r.map((c, i) => `<td class="${head[i][1] ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${head.length}">No data yet.</td></tr>`}${foot ? `<tr class="tot">${foot.map((c, i) => `<td class="${head[i][1] ? 'n' : ''}">${c}</td>`).join('')}</tr>` : ''}</tbody></table></div>`;
   // bars: series = [[name, colour, values]], null = nothing recorded
-  function Bars(labels, series, fmt = (v) => n(v), stack = false, hi = null) {
+  function Bars(labels, series, fmt = (v) => n(v), stack = false, hi = null, idr = 0) {
     const W = 480, H = 170, base = 140, top = 24, slot = W / Math.max(1, labels.length);
     const tot = labels.map((_, i) => (stack ? sum(series, (s) => s[2][i]) : Math.max(0, ...series.map((s) => s[2][i] || 0))));
     const max = Math.max(1e-9, ...tot), h = (v) => (v / max) * (base - top), bw = Math.min(34, (slot * 0.66) / (stack ? 1 : series.length));
@@ -100,7 +100,7 @@
         const x = stack ? cx - bw / 2 : cx - (bw * series.length) / 2 + s * bw;
         if (stack) y -= h(v); else y = base - h(v);
         out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 1.5).toFixed(1)}" height="${h(v).toFixed(1)}" fill="${hi && hi(v) ? '#c8102e' : color}"/>`;
-        if (!stack && v) out += `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle"${series.length > 1 && labels.length > 6 ? ' style="font-size:8px"' : ''}>${fmt(v)}</text>`;
+        if (!stack && v) out += `<text${idr ? ` data-idr="${v * idr}"` : ''} x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle"${series.length > 1 && labels.length > 6 ? ' style="font-size:8px"' : ''}>${fmt(v)}</text>`;
       });
       if (stack && tot[i]) out += `<text x="${cx.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle">${fmt(tot[i])}</text>`;
       return `${out}<text class="m" x="${cx.toFixed(1)}" y="${base + 17}" text-anchor="middle">${l}</text>`;
@@ -188,7 +188,7 @@
 
     add('retail', 'Shop-in-Shop & Offline Sales', 'Monthly sales and results per partner', `
       <div class="dv-k">${K('Total offline sales', jt(O.total), `${n(O.list.length)} transactions · ${n(O.qty)} items`)}${K('Shop-in-shop / retail', jt(O.rv), `${n(O.partners.length)} partners`, 'r')}${K('Share of offline sales', pct(O.rv, O.total), '', 'r')}${K('Sold by partners', `${n(O.rq)} items`, `${pct(O.rq, O.qty)} of offline items`)}</div>
-      <div class="dv-g w"><div class="dv-c"><h3>Monthly offline sales</h3><p class="sub">in million rupiah (jt)</p>${sm.length ? Bars(sm.map(mon), [['Sales', '#15171c', mv.map((v) => v / 1e6)]], (v) => n(v, 1)) : none}${best >= 0 ? `<p><b>Best month: ${mon(sm[best])} · ${jt(mv[best])}</b></p>` : ''}</div>
+      <div class="dv-g w"><div class="dv-c"><h3>Monthly offline sales</h3><p class="sub">in million rupiah (jt)</p>${sm.length ? Bars(sm.map(mon), [['Sales', '#15171c', mv.map((v) => v / 1e6)]], (v) => n(v, 1), false, null, 1e6) : none}${best >= 0 ? `<p><b>Best month: ${mon(sm[best])} · ${jt(mv[best])}</b></p>` : ''}</div>
         <div class="dv-c"><h3>Retail contribution</h3><div class="dv-split"><i style="width:${O.total ? (O.rv / O.total) * 100 : 0}%;background:#c8102e"></i><i style="width:${O.total ? 100 - (O.rv / O.total) * 100 : 0}%;background:#a5a8ae"></i></div>${L('Shop-in-shop / retail', pct(O.rv, O.total))}${L('Other offline (resellers, events)', pct(O.total - O.rv, O.total))}${L('Unpaid sales (receivables)', `${rp(sum(O.unpaid, 'v'))}${O.unpaid.length ? ` · ${O.unpaid.length} transactions` : ''}`)}</div></div>
       ${Tbl([['Partner'], ['Deal'], ['Sales', 1], ['Items', 1], ['Share', 1]], O.partners.map((p) => [`<b>${esc(p.name)}</b>`, esc(p.deal), rp(p.v), n(p.qty), pct(p.v, O.rv)]), '', ['Total', '', rp(O.rv), n(O.rq), O.rv ? '100%' : '–'])}
       ${Notes('retail')}<p class="dv-src">From completed transactions in Offline sales (Penjualan offline). Retail = distributors and stores.</p>`, ['bd_partners', 'bd_text']);
@@ -265,7 +265,7 @@
     return [
       { key: 'summary', title: 'Content Summary', about: 'Main results of the month and the monthly trend', period, color: '#1f3864', tables: [], body: `
         <div class="dv-k">${K('Videos uploaded', val('video'), ach('video', 'videoTarget'), 'r')}${K('Sales from videos', val('gmv', rpj), ach('gmv', 'gmvTarget'))}${K('Boosted videos', val('boost'), 'top 10%, with GMV Max')}${K('Threads / X posts', val('post'), ach('post', 'postTarget'), 'dark')}</div>
-        ${past.length ? `<div class="dv-g c2"><div class="dv-c"><h3>Videos per month</h3>${Bars(lab, [['Target', '#a5a8ae', V('videoTarget')], ['Uploaded', '#c8102e', V('video')]])}</div><div class="dv-c"><h3>Sales from videos (jt)</h3>${Bars(lab, [['Target', '#a5a8ae', V('gmvTarget', 1e6)], ['Actual', '#1f3864', V('gmv', 1e6)]], (v) => n(v, 1))}</div>
+        ${past.length ? `<div class="dv-g c2"><div class="dv-c"><h3>Videos per month</h3>${Bars(lab, [['Target', '#a5a8ae', V('videoTarget')], ['Uploaded', '#c8102e', V('video')]])}</div><div class="dv-c"><h3>Sales from videos (jt)</h3>${Bars(lab, [['Target', '#a5a8ae', V('gmvTarget', 1e6)], ['Actual', '#1f3864', V('gmv', 1e6)]], (v) => n(v, 1), false, null, 1e6)}</div>
         <div class="dv-c"><h3>Boosted videos per month</h3>${Bars(lab, [['Boosted', '#1f3864', V('boost')]])}</div><div class="dv-c"><h3>Threads / X posts per month</h3>${Bars(lab, [['Target', '#a5a8ae', V('postTarget')], ['Posted', '#c8102e', V('post')]])}</div></div>` : ''}<p class="dv-src">A missing bar or – means the data is not filled in yet. 1 jt = 1 million rupiah.</p>` },
       { key: 'kpi', title: 'Monthly KPI', about: 'Targets, results and achievement', period, color: '#c8102e', tables: ['cc_kpi'], planner: true, body: all.length ? planner(all, cur, edit) : '<p class="dv-src">No data yet.</p>' },
     ];

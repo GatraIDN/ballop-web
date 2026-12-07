@@ -82,7 +82,7 @@
   try { folded = JSON.parse(localStorage.getItem('ballopNavFold') || '[]'); } catch {}
   function foldGroups() {
     $$('#sideNav .nav-group').forEach((g) => {
-      const key = g.textContent.trim();
+      const key = window.I18N.source(g).trim();
       const shut = folded.includes(key);
       g.classList.toggle('shut', shut);
       for (let n = g.nextElementSibling; n && !n.classList.contains('nav-group'); n = n.nextElementSibling) n.classList.toggle('folded', shut && !n.classList.contains('on'));
@@ -92,7 +92,7 @@
     g.setAttribute('role', 'button');
     g.tabIndex = 0;
     const flip = () => {
-      const key = g.textContent.trim();
+      const key = window.I18N.source(g).trim();
       folded = folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key];
       try { localStorage.setItem('ballopNavFold', JSON.stringify(folded)); } catch {}
       foldGroups();

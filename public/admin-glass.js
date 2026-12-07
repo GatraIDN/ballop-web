@@ -121,6 +121,7 @@
   const NUM = /\d[\d.]*(?:,\d+)?/g;
   function countUp(el, wait) {
     const end = el.textContent;
+    if (window.I18N?.active()) return; // translated or converted numbers are shown at once
     if (el.children.length || !/\d/.test(end) || end.includes('/')) return;
     const parts = (end.match(NUM) || []).map((s) => {
       const dec = (s.split(',')[1] || '').length, v = Number(s.replace(/\./g, '').replace(',', '.'));
@@ -132,7 +133,9 @@
     const t0 = performance.now() + wait;
     let shown = (el.textContent = draw(0));
     // a hidden tab pauses animation frames, so the real number is also set by a timer
-    const done = setTimeout(() => { if (el.textContent === shown) el.textContent = end; }, wait + 1700);
+    const finish = () => { if (el.textContent === shown) el.textContent = end; };
+    const done = setTimeout(finish, wait + 1700);
+    document.addEventListener('i18n:before', finish, { once: true });
     const step = (now) => {
       if (!el.isConnected || el.textContent !== shown) { clearTimeout(done); return; } // replaced by newer data
       const k = Math.min(1, Math.max(0, (now - t0) / 1300));

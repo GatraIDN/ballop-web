@@ -339,7 +339,7 @@
       svg += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/>`;
     }
     svg += '</g><g class="axis">';
-    for (let i = 0; i <= 4; i++) { const v = (top / 4) * i; svg += `<text x="${padL - 8}" y="${y(v) + 3}" text-anchor="end">${compact(v)}</text>`; }
+    for (let i = 0; i <= 4; i++) { const v = (top / 4) * i; svg += `<text x="${padL - 8}" y="${y(v) + 3}" text-anchor="end"${fmt === money ? ` data-idr="${v}"` : ''}>${compact(v)}</text>`; }
     const every = Math.ceil(bks.length / Math.max(1, Math.floor(iw / 70)));
     bks.forEach((b, i) => { if (i % every === 0) svg += `<text x="${padL + bw * i + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(b.label)}</text>`; });
     svg += '</g>';
@@ -401,7 +401,7 @@
     if (!last) return;
     last.setAttribute('fill', '#0c8fc0');
     const box = last.getBBox(), w = el.querySelector('svg').viewBox.baseVal.width;
-    el.querySelector('svg').insertAdjacentHTML('beforeend', `<text class="gx-val" x="${Math.min(w - 34, box.x + box.width / 2)}" y="${Math.max(10, box.y - 6)}">${compact(value(bks[last.dataset.i]))}</text>`);
+    el.querySelector('svg').insertAdjacentHTML('beforeend', `<text class="gx-val" data-idr="${value(bks[last.dataset.i])}" x="${Math.min(w - 34, box.x + box.width / 2)}" y="${Math.max(10, box.y - 6)}">${compact(value(bks[last.dataset.i]))}</text>`);
   }
   function donut(list, total, label) {
     const rows = list.filter((x) => x.v > 0), sum = rows.reduce((a, x) => a + x.v, 0);
@@ -409,7 +409,7 @@
     const L = 2 * Math.PI * 62, gap = rows.length > 1 ? 3 : 0;
     let at = 0;
     const arcs = rows.map((x) => { const len = (x.v / sum) * L, a = `<circle cx="80" cy="80" r="62" stroke="${x.color}" stroke-dasharray="${Math.max(1, len - gap)} ${L}" stroke-dashoffset="${-at}"/>`; at += len; return a; }).join('');
-    return `<div class="gd-donut"><div class="gd-ring"><svg viewBox="0 0 160 160" role="img" aria-label="Income per channel">${arcs}</svg><div><b>${compact(total)}</b><small>${label}</small></div></div>
+    return `<div class="gd-donut"><div class="gd-ring"><svg viewBox="0 0 160 160" role="img" aria-label="Income per channel">${arcs}</svg><div><b data-idr="${total}">${compact(total)}</b><small>${label}</small></div></div>
       <div class="gd-leg">${rows.map((x) => `<span title="${money(x.v)}"><i style="background:${x.color}"></i>${esc(x.label)}<b>${pct(x.v / sum)}</b></span>`).join('')}</div></div>`;
   }
 
@@ -1646,7 +1646,7 @@
       </div>
       <div class="grid-3" style="margin-top:0">
         <section class="panel solid"><div class="panel-head"><h2>Produk terlaris</h2><span class="muted small">omzet · pasang</span></div>
-          <div class="hbar">${top.map(([n, x]) => `<div class="hbar-row"><span class="hb-name" title="${esc(n)}">${esc(n)}</span><span class="hb-track"><i style="width:${(x.revenue / maxTop) * 100}%;background:#2a78d6"></i></span><span class="hb-val">${compact(x.revenue)} · ${num(x.units)}</span></div>`).join('') || '<p class="muted">Belum ada data. Import file dulu.</p>'}</div>
+          <div class="hbar">${top.map(([n, x]) => `<div class="hbar-row"><span class="hb-name" title="${esc(n)}">${esc(n)}</span><span class="hb-track"><i style="width:${(x.revenue / maxTop) * 100}%;background:#2a78d6"></i></span><span class="hb-val"><span data-idr="${x.revenue}">${compact(x.revenue)}</span> · ${num(x.units)}</span></div>`).join('') || '<p class="muted">Belum ada data. Import file dulu.</p>'}</div>
         </section>
         <section class="panel solid"><div class="panel-head"><h2>Provinsi teratas</h2><span class="muted small">pasang</span></div>
           <div class="alert-list">${cities.map(([c, q]) => `<div><span>${esc(c)}</span><b>${num(q)}</b></div>`).join('') || '<p class="muted">–</p>'}</div>
@@ -1919,7 +1919,7 @@
       <div class="sum-card solid"><div class="k-label">KOL</div><div class="k-value">${num(rows.length)}</div><div class="k-sub">${num(rows.filter((x) => x.shipStatus === 'diterima').length)} sudah terima barang</div></div>
       <div class="sum-card solid"><div class="k-label">Sudah posting</div><div class="k-value">${num(posted.length)} / ${num(rows.length)}</div><div class="k-sub">${pct(rows.length ? posted.length / rows.length : NaN)}${lateN ? ` · <b style="color:var(--danger)">${lateN} telat</b>` : ''}</div></div>
       <div class="sum-card solid"><div class="k-label">Total views</div><div class="k-value">${compact(views)}</div><div class="k-sub">engagement ${compact(posted.reduce((s, x) => s + x.likes + x.comments + x.shares, 0))}</div></div>
-      <div class="sum-card solid"><div class="k-label">Biaya seeding</div><div class="k-value">${money(cost + seedValue)}</div><div class="k-sub">fee ${compact(cost)} + barang ${num(units)} psg (${compact(seedValue)})</div></div>
+      <div class="sum-card solid"><div class="k-label">Biaya seeding</div><div class="k-value">${money(cost + seedValue)}</div><div class="k-sub">fee <span data-idr="${cost}">${compact(cost)}</span> + barang ${num(units)} psg (<span data-idr="${seedValue}">${compact(seedValue)}</span>)</div></div>
       <div class="sum-card solid"><div class="k-label">Biaya per 1.000 views</div><div class="k-value">${views ? money(((cost + seedValue) / views) * 1000) : '–'}</div></div>
     </div>` });
   }
