@@ -1627,12 +1627,7 @@
         </label>
         <div id="impPreview"></div>
       </section>
-      <section class="panel solid import-panel" style="margin-top:12px">
-        <div class="panel-head"><h2>Input manual order / income</h2>
-          <select id="manKind" class="btn sm"><option value="orders">Order</option><option value="settlements">Income</option></select></div>
-        <form id="manForm" class="filters-row" style="flex-wrap:wrap;gap:8px"></form>
-        <p class="muted" style="font-size:12px;margin:6px 0 0">No. pesanan + SKU yang sama = data lama di-update, tidak dobel.</p>
-      </section>
+      ${manualBox('orders')}
       <div style="margin-top:16px">${rangeBar(ost)}</div>
       <div class="filters-row">
         <select data-o="channel"><option value="">Semua marketplace</option>${['shopee', 'tiktok', 'tokopedia', 'lazada', 'blibli'].map((k) => `<option value="${k}"${ost.channel === k ? ' selected' : ''}>${SALES_CH[k].label}</option>`).join('')}</select>
@@ -1718,7 +1713,7 @@
     $('#impFiles').addEventListener('change', (e) => { readImport(e.target.files); e.target.value = ''; });
     window.A.dropZone($('#impDrop'), readImport);
     showPreview();
-    manualForm();
+    manualForm(v, renderOnline);
   }
 
   // manual entry for one order line / one income line, saved through the same /api/import upsert
@@ -1731,8 +1726,14 @@
       ['productPrice', 'Harga produk', 'number'], ['adminFee', 'Biaya admin', 'number'], ['serviceFee', 'Biaya layanan', 'number'], ['affiliateFee', 'Komisi affiliate', 'number'],
       ['shipping', 'Ongkir', 'number'], ['refund', 'Refund', 'number'], ['payout', 'Total penghasilan (cair)', 'number', 1], ['note', 'Catatan', 'text']],
   };
-  function manualForm() {
-    const form = $('#manForm'), sel = $('#manKind');
+  const manualBox = (kind) => `<section class="panel solid import-panel man-box" style="margin-top:12px">
+        <div class="panel-head"><h2>Input manual ${kind === 'orders' ? 'order' : 'income'}</h2>
+          <select class="btn sm man-kind"><option value="orders"${kind === 'orders' ? ' selected' : ''}>Order</option><option value="settlements"${kind === 'settlements' ? ' selected' : ''}>Income</option></select></div>
+        <form class="filters-row man-form" style="flex-wrap:wrap;gap:8px"></form>
+        <p class="muted" style="font-size:12px;margin:6px 0 0">No. pesanan${kind === 'orders' ? ' + SKU' : ''} yang sama = data lama di-update, tidak dobel.</p>
+      </section>`;
+  function manualForm(root, after) {
+    const form = $('.man-form', root), sel = $('.man-kind', root);
     if (!form) return;
     const draw = () => {
       const opt = { ch: Object.entries(SALES_CH).map(([k, c]) => [k, c.label]), state: [['completed', 'Selesai'], ['pending', 'Diproses'], ['cancelled', 'Batal'], ['returned', 'Retur']] };
@@ -1756,7 +1757,7 @@
         const res = await api('/api/import', json('POST', { kind, rows: [f] }));
         data[kind] = await api(`/api/${kind}`);
         toast(res.added ? 'Data tersimpan' : 'Data diperbarui');
-        renderOnline();
+        after();
       } catch (err) { toast(err.message, true); btn.disabled = false; }
     });
   }
@@ -1964,6 +1965,7 @@
 
   // shared with other admin modules
   window.Biz = {
+    manualBox, manualForm,
     data, LEDGERS, openRecord, save, renderLedger, fillSelect, refresh, productOptions, pname, chBadge, SALES_CH, ADS_CH, ADS_CAMPAIGNS,
     fmtDate, fmtDay, money, num, compact, pct, esc, today, addDays, toCsv, prevRange, rangeBar, bindRangeBar, periodOf, summary, computeLive, buckets, mainChart, salesReport,
     deltaVs(a, b, prev) { cmpLabel = rangeLabel(prev); return delta(a, b); },
