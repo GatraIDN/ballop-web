@@ -11,6 +11,9 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
 - **SUPER HEMAT TOKEN (permintaan user, wajib):** jangan screenshot kecuali benar-benar perlu (tidak bisa dibaca lewat
   teks). Gabungkan langkah (`browser_batch`), output tool sependek mungkin, cetak hanya yang berubah/beda, jangan cek
   ulang hal yang sudah pasti. Validasi sebelum menyimpan data/stok tetap wajib.
+- **MODE DIAM (permintaan user 2026-12-10, wajib):** jangan screenshot apa pun, jangan tanya-tanya, jangan ketik
+  penjelasan/update progres di tengah jalan. Kerjakan semua langkah langsung, balas hanya sekali saat selesai
+  (tabel ringkasan singkat). Ini menggantikan aturan "update singkat tiap langkah" di bawah.
 - **SKIP (permintaan user 2026-12-01), jangan dibuka atau ditanyakan lagi:** Iklan Eksternal Shopee
   (`web-shopping-ads`: spending tipe E dan saldo `shopeeExt`), `ads.tiktok.com` / TikTok Business Center, dan saldo
   `tiktok` (top up otomatis). Spending GMV Max dari `seller-id.tokopedia.com` tetap diambil. Catatan di bawah tentang
@@ -38,9 +41,9 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
 1. **Stok gudang → dashboard.** Pakai file stok gudang hari ini (`Stock DD.MM.xlsx` terbaru di Downloads). Kalau file
    hari ini belum ada, minta user mengirim filenya, atau minta link dashboard gudang lalu catat di sini. Import:
    `import-stock-file.js --date=<hari ini>` (lihat "Excel harian").
-2. **Stok Shopee & TikTok = otomatis lewat BigSeller** (permintaan user 2026-12-01, rule STOK PUSH ON). Jangan edit stok
-   di Seller Centre kecuali BigSeller gagal. User tidak perlu update stok tiap hari. Kalau user kirim file stok gudang
-   baru, jalankan Stock Count BigSeller. Selalu cek rule masih ON dan Push Record Failed. Lihat "Sinkron stok via BigSeller".
+2. **Stok Shopee & TikTok = singkron manual pakai pensil** (permintaan user 2026-12-15). User kirim Excel stok gudang
+   (Pickpack `stock_balance_ (N).xlsx`) tiap hari. Ikuti **`singkron-stok-ballop.md`**: bandingkan, buat Excel selisih,
+   edit manual di Shopee & TikTok sampai sama, laporkan yang gagal (promo terkunci / stok dialokasikan).
 3. **Order Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
 4. **Income Shopee + TikTok** (export 1–hari ini) → `import-market-file.js`.
 5. **Spending iklan** Shopee (Produk, Toko, Banner, Live) + TikTok (Product & LIVE GMV Max), per hari
