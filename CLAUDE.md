@@ -75,7 +75,9 @@ User mengirim Excel harian di `Downloads`. Update data ke kode/DB lalu commit + 
 - Format lain: cek dulu `tools/` (`import-market-file.js`, `import-ads-json.js`, `import-consign.js`, `ops-to-json.py`,
   `stocktaking-to-json.py`, `apply-bundle.js`, `split-tokopedia.js`) sebelum membuat importer baru.
 
-## Sinkron stok via BigSeller (CARA UTAMA sejak 2026-12-01)
+## Sinkron stok via BigSeller (TIDAK DIPAKAI sejak 2026-12-15)
+**Rule "STOK PUSH" DIMATIKAN 2026-12-15 atas permintaan user.** Stok sekarang lewat `singkron-stok-ballop.md`
+(edit manual pensil). Jangan nyalakan lagi kecuali user minta. Catatan lama di bawah hanya referensi.
 Rule "STOK PUSH" dinyalakan lagi atas permintaan user. Sebelum rule yang pernah mati dinyalakan, samakan dulu On Hand
 dengan gudang (Stock Count), karena push menimpa stok toko. Sesudah Stock Count, cocokkan On Hand per SKU dengan file,
 cek Push Record, dan kalau belum ter-push klik Push Now di baris rule. Jangan campur dengan edit manual di toko.

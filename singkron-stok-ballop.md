@@ -41,4 +41,4 @@ Helper ada di `tools/daily/sync/` (+ `tools/daily/match.js`, `shopee-stock.js`, 
 
 ## Catatan
 - Lewati listing arsip/delist dan bundle/set (regex BUNDLE di `cmp.js`).
-- Rule BigSeller "STOK PUSH" masih ON: kalau On Hand BigSeller beda dari gudang, push bisa menimpa hasil edit manual.
+- Rule BigSeller "STOK PUSH" sudah OFF (2026-12-15) supaya tidak menimpa edit manual. Jangan dinyalakan lagi.
