@@ -44,25 +44,39 @@ def put(ws, r, vals, al, h):
         x.border = Border(bottom=thin)
 day = lambda s: dt.date.fromisoformat(s)
 S = {s['id']: s for s in d['sessions']}
-ws = wb.active; ws.title = 'Log Submit'
-sheet(ws, 'LOG SUBMIT CAMPAIGN SHOPEE', 'PT Ballop Indonesia  |  Toko Shopee: ballopindonesia',
-  ['No', 'Tanggal', 'Campaign', 'Sesi', 'Periode Tayang', 'Nama Produk', 'ID Produk', 'Varian', 'Stok Dashboard', 'Stok Shopee', 'Batas Harga Campaign', 'Net Price',
-   'Rekomendasi Shopee', 'Harga Submit', 'Stok Submit', 'Status', 'Keterangan', 'Link Takedown'],
-  [8, 14, 25, 36, 24, 48, 17, 12, 16, 14, 17, 15, 19, 15, 14, 20, 36, 17],
-  {'D3': '="Disetujui: "&COUNTIF(P5:P1000,"DISETUJUI")&" varian"', 'F3': '="Dilewati: "&COUNTIF(P5:P1000,"DILEWATI")&"   |   Belum disubmit: "&COUNTIF(P5:P1000,"BELUM DISUBMIT")',
-   'N3': 'Total stok submit', 'P3': '=SUMIF(P5:P1000,"DISETUJUI",O5:O1000)'})
-ws['P3'].number_format = '0" pcs"'; ws['P3'].alignment = Alignment('center', 'center')
-for i, r in enumerate(d['rows'], 1):
-    s = S[r['sesi']]; row = i + 4
-    put(ws, row, [i, day(r['tanggal']), s['campaign'], s['nama'], s['tayang'], r['produk'], (f"https://seller.shopee.co.id/portal/product/{r['id_produk']}", str(r['id_produk'])),
-        r['varian'], r['stok_dashboard'], r['stok_shopee'], r['harga_campaign'], r['net_price'], r['rekomendasi'], r.get('harga_submit') or '-', r.get('stok_submit') or '-',
-        r['status'], r['ket'], (s['link'], 'Buka sesi')], 'ccllllcccCrrrrcclc'.lower(), 32)
-    ws.cell(row, 2).number_format = 'dd/mm/yyyy'; ws.cell(row, 16).font = F(bold=True, size=9); ws.cell(row, 15).font = F(bold=True)
-    for c in range(11, 15): ws.cell(row, c).number_format = '"Rp"#,##0'
-for st, bg, fg in (('DISETUJUI', 'D9F2E3', '0E7A4B'), ('TERSUBMIT', 'DCE8FD', '1D4ED8'), ('DILEWATI', 'FCE1DC', 'B3261E'), ('DITOLAK', 'FCE1DC', 'B3261E'), ('BELUM DISUBMIT', 'FFF1CC', '8A5A00'), ('DITAKEDOWN', 'E3E5E9', '4B5563')):
-    ws.conditional_formatting.add('P5:P1000', FormulaRule(formula=[f'$P5="{st}"'], fill=PatternFill(bgColor=bg, fill_type='solid'), font=Font(color=fg)))
-dv = DataValidation(type='list', formula1='"DISETUJUI,TERSUBMIT,DILEWATI,DITOLAK,BELUM DISUBMIT,DITAKEDOWN"', allow_blank=True); ws.add_data_validation(dv); dv.add('P5:P1000')
-ws.auto_filter.ref = f"A4:R{len(d['rows']) + 4}"
+HEADS = ['No', 'Tanggal', 'Campaign', 'Sesi', 'Periode Tayang', 'Nama Produk', 'ID Produk', 'Varian', 'Stok Dashboard', 'Stok Shopee', 'Batas Harga Campaign', 'Net Price',
+   'Rekomendasi Shopee', 'Harga Submit', 'Stok Submit', 'Status', 'Keterangan', 'Link Takedown']
+WID = [8, 14, 25, 36, 24, 48, 17, 12, 16, 14, 17, 15, 19, 15, 14, 20, 36, 17]
+SUBMIT = ('DISETUJUI', 'TERSUBMIT', 'DITOLAK', 'DITAKEDOWN')   # status lain masuk tab Skip
+COLOR = {'DISETUJUI': ('D9F2E3', '0E7A4B'), 'TERSUBMIT': ('DCE8FD', '1D4ED8'), 'DITOLAK': ('FCE1DC', 'B3261E'), 'DITAKEDOWN': ('E3E5E9', '4B5563'),
+   'DILEWATI': ('FCE1DC', 'B3261E'), 'BELUM DISUBMIT': ('FFF1CC', '8A5A00')}
+def log(ws, title, rows, sub):
+    drop = () if sub else (13, 14)   # tab Skip tanpa Harga Submit & Stok Submit
+    keep = lambda a: [v for i, v in enumerate(a) if i not in drop]
+    heads = keep(HEADS)
+    if not sub: heads[-1] = 'Link Campaign'
+    sc = L(len(heads) - 2); rg = f'{sc}5:{sc}1000'; cnt = lambda t: f'COUNTIF({rg},"{t}")'
+    k = {'D3': f'="Disetujui: "&{cnt("DISETUJUI")}&" varian"', 'F3': f'="Ditolak: "&{cnt("DITOLAK")}&"   |   Ditakedown: "&{cnt("DITAKEDOWN")}', 'N3': 'Total stok submit',
+         'P3': '=SUMIF(P5:P1000,"DISETUJUI",O5:O1000)'} if sub else {'D3': f'="Dilewati: "&{cnt("DILEWATI")}&" varian"', 'F3': f'="Belum disubmit: "&{cnt("BELUM DISUBMIT")}&" varian"'}
+    sheet(ws, title, 'PT Ballop Indonesia  |  Toko Shopee: ballopindonesia', heads, keep(WID), k)
+    if sub: ws['P3'].number_format = '0" pcs"'; ws['P3'].alignment = Alignment('center', 'center')
+    for i, r in enumerate(rows, 1):
+        s = S[r['sesi']]; row = i + 4
+        put(ws, row, keep([i, day(r['tanggal']), s['campaign'], s['nama'], s['tayang'], r['produk'], (f"https://seller.shopee.co.id/portal/product/{r['id_produk']}", str(r['id_produk'])),
+            r['varian'], r['stok_dashboard'], r['stok_shopee'], r['harga_campaign'], r['net_price'], r['rekomendasi'], r.get('harga_submit') or '-', r.get('stok_submit') or '-',
+            r['status'], r['ket'], (s['link'], 'Buka sesi')]), keep('ccllllccccrrrrcclc'), 32)
+        ws.cell(row, 2).number_format = 'dd/mm/yyyy'; ws.cell(row, len(heads) - 2).font = F(bold=True, size=9)
+        for c in range(11, 15 if sub else 14): ws.cell(row, c).number_format = '"Rp"#,##0'
+        if sub: ws.cell(row, 15).font = F(bold=True)
+    st = [x for x in COLOR if (x in SUBMIT) == sub]
+    for t in st:
+        bg, fg = COLOR[t]
+        ws.conditional_formatting.add(rg, FormulaRule(formula=[f'${sc}5="{t}"'], fill=PatternFill(bgColor=bg, fill_type='solid'), font=Font(color=fg)))
+    dv = DataValidation(type='list', formula1='"' + ','.join(st) + '"', allow_blank=True); ws.add_data_validation(dv); dv.add(rg)
+    ws.auto_filter.ref = f'A4:{L(len(heads))}{max(len(rows), 1) + 4}'
+ws = wb.active; ws.title = 'Submit'
+log(ws, 'PRODUK TERSUBMIT CAMPAIGN SHOPEE', [r for r in d['rows'] if r['status'] in SUBMIT], True)
+log(wb.create_sheet('Skip'), 'PRODUK TIDAK DISUBMIT (SKIP)', [r for r in d['rows'] if r['status'] not in SUBMIT], False)
 w2 = wb.create_sheet('Campaign & Syarat')
 sheet(w2, 'CAMPAIGN & SYARAT KETENTUAN', 'PT Ballop Indonesia  |  Toko Shopee: ballopindonesia',
   ['No', 'Campaign', 'Sesi', 'Periode Nominasi', 'Periode Tayang', 'Min. Stok Promo', 'Keputusan', 'Kriteria Toko', 'Kriteria Produk', 'Rincian & Syarat Ketentuan', 'Link Campaign', 'Tanggal Dicek'],

@@ -4,7 +4,8 @@ Permintaan user 2026-12-17. Hemat token: tanpa screenshot, baca lewat `javascrip
 
 Log (Google Sheet, akun ballopofficialshop): "Ballop - Log Campaign Shopee"
 https://docs.google.com/spreadsheets/d/1wCwJ2BYtIAcJI30NzEV628bk1d26gby3KELzPx0GoRA/edit
-Tab `Log Submit` (gid 2094912963) dan `Campaign & Syarat` (gid 488735181). Sumber datanya `data/campaign-log.json`.
+Tab `Submit` (gid 1194392638: DISETUJUI, TERSUBMIT, DITOLAK, DITAKEDOWN), `Skip` (gid 1854804952: DILEWATI, BELUM DISUBMIT)
+dan `Campaign & Syarat` (gid 1215503206). Produk Skip yang akhirnya disubmit: pindahkan barisnya ke tab Submit. Sumber datanya `data/campaign-log.json`.
 
 ## Aturan
 1. **Stok** dari dashboard (kv `stock3pl`, `available`, tanggal hari ini). Hanya varian dengan stok **> 15**.
@@ -24,7 +25,7 @@ Tab `Log Submit` (gid 2094912963) dan `Campaign & Syarat` (gid 488735181). Sumbe
 4. Reload, paste lagi, `__tab('Menunggu Didaftarkan')`, `__stok(5)`, lalu `__submit({kode:[harga,stok]})` (batal sendiri kalau isi draf beda).
 5. Cek `__tab('Dinominasikan')`: stok promo dan Status Nominasi (Disetujui / ditinjau / Ditolak).
 6. Tambah ke `data/campaign-log.json`, lalu `python -X utf8 -I tools/daily/campaign-sheet.py data/campaign-log.json <folder> --baru=YYYY-MM-DD`,
-   sajikan lewat `python -m http.server`, buka, Ctrl+A, Ctrl+C, tempel di baris kosong pertama tiap tab Sheet.
+   sajikan lewat `python -m http.server`, buka, Ctrl+A, Ctrl+C, tempel di baris kosong pertama tab masing-masing (submit.html, skip.html, syarat.html).
 
 ## Catatan
 - Tampilan sheet (logo + warna Ballop, dropdown status) dibuat `tools/daily/campaign-xlsx.py` → File › Impor › "Ganti spreadsheet".

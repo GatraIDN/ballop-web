@@ -1,4 +1,4 @@
-"""Ubah data/campaign-log.json jadi 2 tabel HTML berformat untuk di-paste (Ctrl+A, Ctrl+C) ke Google Sheets.
+"""Ubah data/campaign-log.json jadi 3 tabel HTML (submit, skip, syarat) berformat untuk di-paste (Ctrl+A, Ctrl+C) ke Google Sheets.
    python -X utf8 -I tools/daily/campaign-sheet.py data/campaign-log.json <folder_out> [--baru=YYYY-MM-DD]
    --baru: hanya baris tanggal itu, tanpa judul/header (untuk ditempel di bawah baris terakhir)."""
 import sys, json, html
@@ -22,18 +22,22 @@ def page(name, title, heads, rows):
     open(f'{out}/{name}.html', 'w', encoding='utf8').write(
         f'<!doctype html><meta charset="utf-8"><title>{name}</title><table style="border-collapse:collapse">{top}{"".join(rows)}</table>')
 S = {s['id']: s for s in d['sessions']}
-rows = []
-for i, r in enumerate(d['rows'], 1):
-    if only and r['tanggal'] != only: continue
-    s = S[r['sesi']]
-    rows.append('<tr>' + td(i, 'center') + td(r['tanggal'], 'center') + td(e(s['campaign'])) + td(e(s['nama'])) + td(e(s['tayang']), 'center')
-        + td(e(r['produk'])) + td(a(f"https://seller.shopee.co.id/portal/product/{r['id_produk']}", r['id_produk']), 'center')
-        + td(e(r['varian']), 'center') + td(r['stok_dashboard'], 'center') + td(r['stok_shopee'], 'center')
-        + td(rp(r['harga_campaign']), 'right') + td(rp(r['net_price']), 'right') + td(rp(r['rekomendasi']), 'right')
-        + td(rp(r['harga_submit']) if r.get('harga_submit') else '-', 'right') + td(r.get('stok_submit') or '-', 'center', '', 'font-weight:bold;')
-        + td(e(r['status']), 'center', COL.get(r['status'], ''), 'font-weight:bold;') + td(e(r['ket'])) + td(a(s['link'], 'Buka sesi')) + '</tr>')
-page('log', 'LOG SUBMIT CAMPAIGN SHOPEE', ['No', 'Tanggal', 'Campaign', 'Sesi', 'Periode Tayang', 'Nama Produk', 'ID Produk', 'Varian', 'Stok Dashboard',
-     'Stok Shopee', 'Batas Harga Campaign', 'Net Price', 'Rekomendasi Shopee', 'Harga Submit', 'Stok Submit', 'Status', 'Keterangan', 'Link Takedown'], rows)
+HEADS = ['No', 'Tanggal', 'Campaign', 'Sesi', 'Periode Tayang', 'Nama Produk', 'ID Produk', 'Varian', 'Stok Dashboard',
+     'Stok Shopee', 'Batas Harga Campaign', 'Net Price', 'Rekomendasi Shopee', 'Harga Submit', 'Stok Submit', 'Status', 'Keterangan', 'Link Takedown']
+SUBMIT = ('DISETUJUI', 'TERSUBMIT', 'DITOLAK', 'DITAKEDOWN')
+for name, title, sub in (('submit', 'PRODUK TERSUBMIT CAMPAIGN SHOPEE', True), ('skip', 'PRODUK TIDAK DISUBMIT (SKIP)', False)):
+    keep = lambda a: a if sub else a[:13] + a[15:]   # tab Skip tanpa Harga Submit & Stok Submit
+    rows = []
+    for i, r in enumerate([x for x in d['rows'] if (x['status'] in SUBMIT) == sub], 1):
+        if only and r['tanggal'] != only: continue
+        s = S[r['sesi']]
+        rows.append('<tr>' + ''.join(keep([td(i, 'center'), td(r['tanggal'], 'center'), td(e(s['campaign'])), td(e(s['nama'])), td(e(s['tayang'])),
+            td(e(r['produk'])), td(a(f"https://seller.shopee.co.id/portal/product/{r['id_produk']}", r['id_produk']), 'center'),
+            td(e(r['varian']), 'center'), td(r['stok_dashboard'], 'center'), td(r['stok_shopee'], 'center'),
+            td(rp(r['harga_campaign']), 'right'), td(rp(r['net_price']), 'right'), td(rp(r['rekomendasi']), 'right'),
+            td(rp(r['harga_submit']) if r.get('harga_submit') else '-', 'right'), td(r.get('stok_submit') or '-', 'center', '', 'font-weight:bold;'),
+            td(e(r['status']), 'center', '', 'font-weight:bold;'), td(e(r['ket'])), td(a(s['link'], 'Buka sesi'), 'center')])) + '</tr>')
+    page(name, title, keep(HEADS), rows)
 rows = []
 for i, s in enumerate(d['sessions'], 1):
     if only and s['dicek'] != only: continue
