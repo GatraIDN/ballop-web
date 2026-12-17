@@ -80,8 +80,11 @@ log(wb.create_sheet('Skip'), 'PRODUK TIDAK DISUBMIT (SKIP)', [r for r in d['rows
 w2 = wb.create_sheet('Campaign & Syarat')
 sheet(w2, 'CAMPAIGN & SYARAT KETENTUAN', 'PT Ballop Indonesia  |  Toko Shopee: ballopindonesia',
   ['No', 'Campaign', 'Sesi', 'Periode Nominasi', 'Periode Tayang', 'Min. Stok Promo', 'Keputusan', 'Kriteria Toko', 'Kriteria Produk', 'Rincian & Syarat Ketentuan', 'Link Campaign', 'Tanggal Dicek'],
-  [6, 22, 30, 24, 22, 12, 24, 38, 34, 88, 16, 14], {'D3': '="Sesi tercatat: "&COUNT(A5:A1000)'})
+  [6, 22, 30, 24, 22, 12, 24, 38, 34, 88, 16, 14], {'D3': '="Sesi tercatat: "&COUNT(A5:A1000)', 'G3': '="Diikuti: "&COUNTIF(G5:G1000,"Diikuti*")&" sesi"'})
+w2.auto_filter.ref = f"A4:L{len(d['sessions']) + 4}"
+lines = lambda t, w: sum(-(-max(len(x), 1) // w) for x in str(t).split('\n'))
 for i, s in enumerate(d['sessions'], 1):
-    put(w2, i + 4, [i, s['campaign'], s['nama'], s['nominasi'], s['tayang'], s['min_stok'], s['keputusan'], s['kriteria_toko'], s['kriteria_produk'], s['syarat'], (s['link'], 'Buka sesi'), day(s['dicek'])], 'clllcclLllcc'.lower(), 205)
+    h = min(400, max(60, 13.5 * max(lines(s['syarat'], 84), lines(s['kriteria_produk'], 32), lines(s['kriteria_toko'], 36)) + 12))
+    put(w2, i + 4, [i, s['campaign'], s['nama'], s['nominasi'], s['tayang'], s['min_stok'], s['keputusan'], s['kriteria_toko'], s['kriteria_produk'], s['syarat'], (s['link'], 'Buka sesi'), day(s['dicek'])], 'clllcclLllcc'.lower(), h)
     w2.cell(i + 4, 12).number_format = 'dd/mm/yyyy'
 wb.save(sys.argv[2]); print('ok', sys.argv[2])

@@ -4,8 +4,8 @@ Permintaan user 2026-12-17. Hemat token: tanpa screenshot, baca lewat `javascrip
 
 Log (Google Sheet, akun ballopofficialshop): "Ballop - Log Campaign Shopee"
 https://docs.google.com/spreadsheets/d/1wCwJ2BYtIAcJI30NzEV628bk1d26gby3KELzPx0GoRA/edit
-Tab `Submit` (gid 1194392638: DISETUJUI, TERSUBMIT, DITOLAK, DITAKEDOWN), `Skip` (gid 1854804952: DILEWATI, BELUM DISUBMIT)
-dan `Campaign & Syarat` (gid 1215503206). Produk Skip yang akhirnya disubmit: pindahkan barisnya ke tab Submit. Sumber datanya `data/campaign-log.json`.
+Tab `Submit` (gid 827752692: DISETUJUI, TERSUBMIT, DITOLAK, DITAKEDOWN), `Skip` (gid 554789191: DILEWATI, BELUM DISUBMIT)
+dan `Campaign & Syarat` (gid 130010910). Produk Skip yang akhirnya disubmit: pindahkan barisnya ke tab Submit. Sumber datanya `data/campaign-log.json`.
 
 ## Aturan
 1. **Stok** dari dashboard (kv `stock3pl`, `available`, tanggal hari ini). Hanya varian dengan stok **> 15**.
@@ -49,3 +49,21 @@ dan `Campaign & Syarat` (gid 1215503206). Produk Skip yang akhirnya disubmit: pi
 - Impor desain: input file ada di iframe picker (File > Impor > Upload), jadi upload ke input sementara di halaman lalu
   pindahkan ke input picker lewat `DataTransfer`.
 - Takedown belum pernah dites.
+
+## Submit massal 2026-12-17 ("submit semua campaign yang ready")
+- 71 sesi produk terbuka -> 10 diikuti, 47 nominasi / 260 pcs, semua Disetujui. 27 sesi dilewati karena min. stok > 10.
+- **Batas stok:** sesi diurutkan dari tanggal terdekat; varian berhenti disubmit begitu stok tersedia di Shopee <= 15
+  (stok promo langsung terpotong dari stok jual begitu disetujui). Selisih sisa dipakai sesi berikutnya.
+- **Harga:** rekomendasi; kalau rekomendasi lebih tinggi dari harga jual sekarang, pakai kolom J (Batas Harga Campaign).
+- Min. stok = angka terbesar antara kriteria sesi dan teks S&K kategori non-elektronik (mis. Mall Monday: kriteria 5, S&K 20/100 -> dilewati).
+  Kriteria tidak mencantumkan stok -> submit 5.
+- Cuci Gudang mensyaratkan tidak ada penjualan 30 hari; hanya Chiropractic Black yang memenuhi saat itu.
+- **API halaman** (POST, body JSON, base URL dari `performance` entry `/api/mkt/cmt`): `commonscene/get_session_list`
+  {campaign_id, view_type:0, session_type:0, mechanic_label_ids:[]}; `session/get_session_detail_for_sc` {session_id, campaign_scene:
+  "CAMPAIGN_SCENE_PRODUCT_PROMOTION_CAMPAIGN"} (kriteria); `product/online/selector/verify` {session_id, item_ids} (kelayakan);
+  `preview/add` (draf + fill_recommend_price), `preview/preview_list` (rekomendasi, stok), `preview/delete`;
+  `nominated/nominated_entity_list` {session_id, entity_type:[2], entity_tab:0, page_num, page_size} (nominate_status 30 = Disetujui).
+- Runner per sesi: `tools/daily/shopee-campaign-run.js` (`__auto()`, lalu baca `__pr`). Net price dan ID produk di `__NP` ditulis tetap:
+  **perbarui dari sheet harga sebelum dipakai lagi**; pengecualian indeks [9,11] khusus hari itu. Panggilan JS > 45 detik timeout, jadi jalankan
+  di background lalu poll. Tab bisa macet: simpan progres ke receiver, lanjut di tab baru.
+- Hapus draf sisa (`preview/delete`) setelah selesai membaca harga.
