@@ -59,6 +59,8 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
 
 ## Submit campaign Shopee
 Kalau user minta submit campaign/promo Shopee: ikuti **`campaign-shopee-ballop.md`**.
+Ringkas: stok dashboard > 15, rekomendasi Shopee >= net price (kolom K sheet harga), stok promo = minimal sesi (maks. 10),
+semua hasil (termasuk yang dilewati) dicatat di Google Sheet "Ballop - Log Campaign Shopee". Hemat token: tanpa screenshot.
 
 ## Repo & deploy
 - Repo `C:\Claude\ballop-web` → GitHub `GatraIDN/ballop-web`, branch `main`, auto-deploy Vercel ke **ballop.web.id**.

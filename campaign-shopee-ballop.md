@@ -35,3 +35,16 @@ Tab `Log Submit` (gid 2094912963) dan `Campaign & Syarat` (gid 488735181). Sumbe
 - Jangan klik "Aktifkan" iklan di popup sukses.
 - Sudah dites: langkah dites 2026-12-17 (Serbu Rabu 23 Des, 1 produk 3 varian). Helper `shopee-campaign.js` dirapikan dari
   perintah tes itu dan belum pernah dijalankan utuh; cek hasil tiap fungsi pada pemakaian pertama.
+
+## Pengetahuan dari tes 2026-12-17
+- Arti harga di log: **Batas Harga Campaign** = kolom J (rencana harga campaign), **Harga Submit** = harga yang dipasang
+  (ikut rekomendasi Shopee), **Net Price** = kolom K, batas paling bawah. Rekomendasi boleh di bawah J asal >= K
+  (sudah ditanyakan ke user, belum ada perubahan; patokan skip tetap net price).
+- Minimal stok 6-10: submit angka minimalnya. Stok promo diisi per varian (5 x 3 varian = 15 pcs terkunci).
+- Sesi Serbu Rabu 23 Des: Padel Pulse semua warna dilewati (rekomendasi 862.505-870.595 < net 910.860). Chiropractic Black
+  EU 36/37/38 disetujui di 426.550. Lolos tapi belum disubmit: Chiropractic Pink, Stemina Black, Caloring Black EU 36.
+- Setelah `__add` / hapus draf, penghitung "dipilih" bisa basi: reload dulu. Konfirmasi produk kadang lambat (>10 detik);
+  cek jumlah draf sebelum klik ulang. Nominasi bisa langsung berstatus Disetujui.
+- Impor desain: input file ada di iframe picker (File > Impor > Upload), jadi upload ke input sementara di halaman lalu
+  pindahkan ke input picker lewat `DataTransfer`.
+- Takedown belum pernah dites.
