@@ -1,0 +1,34 @@
+# Submit campaign Shopee Ballop (trigger: "submit campaign shopee" / "submit promo ballop")
+
+Permintaan user 2026-12-17. Hemat token: tanpa screenshot, baca lewat `javascript_tool` / `get_page_text`.
+
+Log (Google Sheet, akun ballopofficialshop): "Ballop - Log Campaign Shopee"
+https://docs.google.com/spreadsheets/d/1wCwJ2BYtIAcJI30NzEV628bk1d26gby3KELzPx0GoRA/edit
+Tab `Log Submit` (gid 0) dan `Campaign & Syarat` (gid 1321406475). Sumber datanya `data/campaign-log.json`.
+
+## Aturan
+1. **Stok** dari dashboard (kv `stock3pl`, `available`, tanggal hari ini). Hanya varian dengan stok **> 15**.
+2. **Harga** dari sheet "Ballop Price and Plan" `1eQqciC1mufOdQVPA3v5xsSCZ3xN1M34Z8PiFZSCa_Q0` gid 1130427173
+   (CSV: `/gviz/tq?tqx=out:csv&headers=0&gid=1130427173`): I = maks. diskon campaign %, J = harga campaign, **K = net price**.
+   Rekomendasi Shopee **< net price → jangan submit**, tetap dicatat: status DILEWATI, "Harga di bawah net price".
+   Lolos → submit di harga rekomendasi.
+3. **Min. stok promo** di "Kriteria Toko & Produk" ("Min Item Level Promo Stock"): submit angka **terkecil** yang
+   diizinkan per varian (min 5 → 5). Min **> 10 → lewati sesi**, catat alasannya. Kriteria tidak tercantum → catat, tanya user.
+4. Catat semua: produk, ID, varian, harga, stok submit, status, link sesi (untuk takedown), syarat & ketentuan.
+
+## Langkah
+1. `seller.shopee.co.id/portal/marketing/cmt/campaign` (2 halaman) → Nominasikan Sekarang → daftar sesi → Nominasi Produk.
+   Hanya sesi tipe Produk. Buka "Lainnya" di Rincian Sesi dan Kriteria, baca dengan `get_page_text`.
+2. Paste `tools/daily/shopee-campaign.js`. `await __add([id produk])` → `__state()` (harga[2] = rekomendasi).
+3. Buang yang tidak lolos: `__keep([id])` (produk), `__dropVar(kode)` (varian). Draf tersimpan di server.
+4. Reload, paste lagi, `__tab('Menunggu Didaftarkan')`, `__stok(5)`, lalu `__submit({kode:[harga,stok]})` (batal sendiri kalau isi draf beda).
+5. Cek `__tab('Dinominasikan')`: stok promo dan Status Nominasi (Disetujui / ditinjau / Ditolak).
+6. Tambah ke `data/campaign-log.json`, lalu `python -X utf8 -I tools/daily/campaign-sheet.py data/campaign-log.json <folder> --baru=YYYY-MM-DD`,
+   sajikan lewat `python -m http.server`, buka, Ctrl+A, Ctrl+C, tempel di baris kosong pertama tiap tab Sheet.
+
+## Catatan
+- Stok Shopee bisa lebih kecil dari dashboard karena terkunci promo lain.
+- Takedown: buka Link Takedown → tab Dinominasikan. Ubah status jadi DITAKEDOWN di log.
+- Jangan klik "Aktifkan" iklan di popup sukses.
+- Sudah dites: langkah dites 2026-12-17 (Serbu Rabu 23 Des, 1 produk 3 varian). Helper `shopee-campaign.js` dirapikan dari
+  perintah tes itu dan belum pernah dijalankan utuh; cek hasil tiap fungsi pada pemakaian pertama.

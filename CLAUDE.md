@@ -57,6 +57,9 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
 8. **Laporan akhir** ke user: tabel per langkah, angka (order baru, omzet, spend, saldo, SKU stok yang berubah),
    dan daftar yang dilewati atau perlu dicek.
 
+## Submit campaign Shopee
+Kalau user minta submit campaign/promo Shopee: ikuti **`campaign-shopee-ballop.md`**.
+
 ## Repo & deploy
 - Repo `C:\Claude\ballop-web` → GitHub `GatraIDN/ballop-web`, branch `main`, auto-deploy Vercel ke **ballop.web.id**.
 - **Setiap perubahan kode langsung commit + push** ke `main` tanpa tanya (git user.name `GatraIDN`). Jangan pernah commit `.env`.
