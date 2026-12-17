@@ -4,7 +4,7 @@ Permintaan user 2026-12-17. Hemat token: tanpa screenshot, baca lewat `javascrip
 
 Log (Google Sheet, akun ballopofficialshop): "Ballop - Log Campaign Shopee"
 https://docs.google.com/spreadsheets/d/1wCwJ2BYtIAcJI30NzEV628bk1d26gby3KELzPx0GoRA/edit
-Tab `Log Submit` (gid 0) dan `Campaign & Syarat` (gid 1321406475). Sumber datanya `data/campaign-log.json`.
+Tab `Log Submit` (gid 2094912963) dan `Campaign & Syarat` (gid 488735181). Sumber datanya `data/campaign-log.json`.
 
 ## Aturan
 1. **Stok** dari dashboard (kv `stock3pl`, `available`, tanggal hari ini). Hanya varian dengan stok **> 15**.
@@ -27,6 +27,9 @@ Tab `Log Submit` (gid 0) dan `Campaign & Syarat` (gid 1321406475). Sumber datany
    sajikan lewat `python -m http.server`, buka, Ctrl+A, Ctrl+C, tempel di baris kosong pertama tiap tab Sheet.
 
 ## Catatan
+- Tampilan sheet (logo + warna Ballop, dropdown status) dibuat `tools/daily/campaign-xlsx.py` → File › Impor › "Ganti spreadsheet".
+  Itu MENIMPA semua isi dan mengubah gid, jadi hanya untuk ganti desain. Update harian: tempel baris baru (langkah 6).
+  Status yang diubah user di Sheet harus disalin dulu ke `data/campaign-log.json` sebelum impor ulang.
 - Stok Shopee bisa lebih kecil dari dashboard karena terkunci promo lain.
 - Takedown: buka Link Takedown → tab Dinominasikan. Ubah status jadi DITAKEDOWN di log.
 - Jangan klik "Aktifkan" iklan di popup sukses.

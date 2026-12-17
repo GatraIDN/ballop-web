@@ -33,7 +33,7 @@ for i, r in enumerate(d['rows'], 1):
         + td(rp(r['harga_submit']) if r.get('harga_submit') else '-', 'right') + td(r.get('stok_submit') or '-', 'center', '', 'font-weight:bold;')
         + td(e(r['status']), 'center', COL.get(r['status'], ''), 'font-weight:bold;') + td(e(r['ket'])) + td(a(s['link'], 'Buka sesi')) + '</tr>')
 page('log', 'LOG SUBMIT CAMPAIGN SHOPEE', ['No', 'Tanggal', 'Campaign', 'Sesi', 'Periode Tayang', 'Nama Produk', 'ID Produk', 'Varian', 'Stok Dashboard',
-     'Stok Shopee', 'Harga Campaign', 'Net Price', 'Rekomendasi Shopee', 'Harga Submit', 'Stok Submit', 'Status', 'Keterangan', 'Link Takedown'], rows)
+     'Stok Shopee', 'Batas Harga Campaign', 'Net Price', 'Rekomendasi Shopee', 'Harga Submit', 'Stok Submit', 'Status', 'Keterangan', 'Link Takedown'], rows)
 rows = []
 for i, s in enumerate(d['sessions'], 1):
     if only and s['dicek'] != only: continue
