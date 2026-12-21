@@ -12,6 +12,15 @@
   const st = { month: today().slice(0, 7) };
   const est = { range: 'mtd', from: '', to: '', limit: 150 };
 
+  // "By date" table (spend, revenue, ROAS, … per day): used by the ads PDF and the summary PDF
+  function adsByDate(rows, title = 'By date') {
+    const P = window.PdfReport, zero = () => ({ spend: 0, revenue: 0, orders: 0, clicks: 0 }), g = {}, tot = zero();
+    rows.forEach((a) => [g[a.date] = g[a.date] || zero(), tot].forEach((x) => Object.keys(x).forEach((k) => { x[k] += a[k] || 0; })));
+    const line = (x) => [P.rp(x.revenue), x.spend && x.revenue > 0 ? `${(x.revenue / x.spend).toLocaleString('en-US', { maximumFractionDigits: 2 })}×` : '–', P.num(x.orders), x.orders ? P.rp(x.spend / x.orders) : '–', P.num(x.clicks)];
+    return `${P.h2(title, 'all campaigns combined')}
+      ${P.table([['Date'], ['Spend', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['Clicks', 1]],
+        Object.keys(g).sort().map((d) => [P.longDate(d), `<b>${P.rp(g[d].spend)}</b>`, ...line(g[d])]), ['Total', P.rp(tot.spend), ...line(tot)])}`;
+  }
   // ---------- PDF: one day (from the popup, may be unsaved) or a period ----------
   function adsReport(from, to, list) {
     const P = window.PdfReport, CH = B.ADS_CH;
@@ -51,10 +60,7 @@
         const bt = Object.entries(agg(typeOf)).sort((a, b) => b[1].spend - a[1].spend);
         return `${P.h2('By ad type')}${P.table([['Ad type'], ['Spend', 1], ['Share', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['CTR', 1], ['CPC', 1]],
           bt.map(([k, x]) => [`${P.dot(chColor(x.ch))}${esc(k)}`, `<b>${P.rp(x.spend)}</b>`, P.pct(tot.spend ? x.spend / tot.spend : NaN), P.rp(x.revenue), roas(x), num(x.orders), cpo(x), ctr(x), cpc(x)]))}`; })()}
-      ${one ? '' : `${P.h2('By date', 'all campaigns combined')}
-      ${P.table([['Date'], ['Spend', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['Clicks', 1]],
-        byDay.map(([d, x]) => [P.longDate(d), `<b>${P.rp(x.spend)}</b>`, P.rp(x.revenue), roas(x), num(x.orders), cpo(x), num(x.clicks)]),
-        ['Total', P.rp(tot.spend), P.rp(tot.revenue), roas(tot), num(tot.orders), cpo(tot), num(tot.clicks)])}`}`;
+      ${one ? '' : adsByDate(rows)}`;
     return { key: { spend: tot.spend, roas: roas(tot) }, title: one ? 'Daily Ads Report' : 'Ads Report', period: P.period(from, to), onePage: one || byDay.length <= 10,
       meta: [[one ? 'Date' : 'Period', P.period(from, to)], ['Channel', esc(byCh.map(([k]) => chLabel(k)).join(', ') || '–')], ...(one ? [] : [['Days with data', `${num(byDay.length)} days`]])],
       body, note: 'Revenue, orders, impressions &amp; clicks = attribution from each platform ad dashboard (may include orders later cancelled). CTR &amp; CPC only from campaigns that report impressions/clicks.' };
@@ -155,5 +161,5 @@
     draw();
   }
 
-  window.AdsCal = { mount, pdf: adsPdf, report: adsReport };
+  window.AdsCal = { mount, pdf: adsPdf, report: adsReport, byDate: adsByDate };
 })();

@@ -510,9 +510,11 @@
     X.writeFile(wb, `Sales Ballop ${monthName(M.ym)} ${M.ym.slice(0, 4)}.xlsx`);
   }
   const trendOf = (ym) => window.ChannelTrend.model({ orders: data.orders, settlements: data.settlements, ads: data.ads, ym, today: today(), V3, feeGroup: window.MarketImport.feeGroup });
-  function salesReport(ym) {
+  // daily = true adds the ads table per day (summary PDF only, not the combined daily report)
+  function salesReport(ym, daily) {
     const R = window.PdfReport, T = V3.total, M = v3Month(ym);
     const label = (k) => { const [y, m] = shiftYm(ym, k).split('-'); return R.longDate(`${y}-${m}-01`).replace(/^1 /, ''); };
+    const ads = daily ? data.ads.filter((a) => a.date >= M.from && a.date <= M.to) : [];
     const mo = label(0), older = M.carryOver.some((r) => r.date < `${shiftYm(ym, -1)}-01`);
     const prev = `${label(-1)}${older ? ' and earlier' : ''}`, n = (rows) => R.num(rows.length);
     const inc = (r) => T(r).income, gm = (r) => T(r).gmv, pcs = (x) => `${R.num(x)} pcs`;
@@ -536,7 +538,8 @@
       body: `<div class="sales-page"><style>.sales-page td { padding-top: 3px; padding-bottom: 3px; } .part-head + .sales-page > h2:first-of-type { display: none; }</style>${R.h2('Sales summary', mo)}${R.tiles(cards.map(([title, rows, fn, fmt, sub, hero]) => R.tile(title, fmt(fn(rows)), sub, hero)), 3)}
         <div class="avoid">${R.h2('By channel', mo)}${R.table([['Summary'], ...V3.CH.map(([k]) => [SALES_CH[k].label, 1]), ['Total', 1]], cards.map(([title, rows, fn, fmt]) => { const per = V3.byCh(rows, fn); return [title, ...V3.CH.map(([k]) => fmt(per[k])), `<b>${fmt(fn(rows))}</b>`]; }))}</div>
         ${part('Income details', `made and paid out in ${mo}`, M.sales)}${part('Carry over details', `earlier orders paid out in ${mo}`, M.carryOver)}
-        ${((m) => `<div class="avoid">${R.h2('GMV, NMV and NMV after ads per day', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}</div>`,
+        ${((m) => `<div class="avoid">${R.h2('GMV, NMV and NMV after ads per day', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}
+        ${ads.length ? window.AdsCal.byDate(ads, 'Ads by date') : ''}</div>`,
       note: 'Income = GMV − platform fee − shipping − affiliate + subsidy. On paid orders, GMV is after refunds. Ad costs taken from an order are in the platform fee. Balance adjustments are not included.' };
   }
 
@@ -608,7 +611,7 @@
     $('#v3Q').addEventListener('input', (e) => { Object.assign(rk, { q: e.target.value, limit: 100 }); clearTimeout(rk.t); rk.t = setTimeout(() => { if ($('#view-dashboard').hidden) return; renderDashboard(); const el = $('#v3Q'); el.focus({ preventScroll: true }); el.setSelectionRange(rk.q.length, rk.q.length); }, 300); });
     $('[data-more]', v)?.addEventListener('click', () => { rk.limit = Infinity; again(); });
     $$('[data-go]', v).forEach((b) => b.addEventListener('click', () => window.A.showView(b.dataset.go)));
-    $('#v3Pdf').addEventListener('click', () => window.PdfReport.open(salesReport(rk.ym)));
+    $('#v3Pdf').addEventListener('click', () => window.PdfReport.open(salesReport(rk.ym, true)));
     $('#v3Xls').addEventListener('click', () => exportV3(M).catch((e) => toast(e.message, true)));
     bindReport();
   }
