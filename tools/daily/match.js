@@ -3,8 +3,8 @@
 window.__matchKey = (name, variant) => {
   const WH = window.__WH;
   const G = [[/padel/i, 'PADEL PULSE'], [/attivo/i, 'TIVAT ATTIVO'], [/protect/i, 'TIVAT PROTECT'], [/laseless|laceless/i, 'TIVAT LASELESS'], [/gradient 2/i, 'TIVAT GRADIENT 2.0'], [/gradient/i, 'GRADIENT 1.0'],
-    [/tivat 2\.0|2\.0\+/i, 'TIVAT 2.0+'], [/tivat 1\.0|tivat ivory/i, 'TIVAT 1.0'], [/flex ?gel/i, 'FLEX'], [/chiropr/i, 'CALORING DIET CHIROPRACTIC SLIPPERS'], [/caloring/i, 'CALORING DIET SLIPPERS'],
-    [/stemina/i, 'BEDKING STEMINA ACUPRESSURE SLIPPERS'], [/bed ?king/i, 'BEDKING DIET SLIPPERS'], [/carbon/i, 'CARBON BOLT RUNNING'], [/one more/i, 'ONE MORE SQUAT SHOES WYDN'],
+    [/tivat 2\.0|2\.0\+/i, 'TIVAT 2.0+'], [/tivat 1\.0|tivat ivory/i, 'TIVAT 1.0'], [/flex ?gel/i, 'FLEX'], [/chiropr/i, 'CALORING DIET CHIROPRACTIC SLIPPERS'], [/caloring/i, 'OLD - CALORING DIET CHIROPRACTIC SLIPPERS'],
+    [/stemina/i, 'BED KING ACUPRESSURE SLIPPERS'], [/bed ?king/i, 'BED KING ACUPRESSURE SLIPPERS'], [/carbon/i, 'CARBON BOLT RUNNING'], [/one more/i, 'ONE MORE SQUAT SHOES WYDN'],
     [/wayden|wydn|squat/i, 'WYDN S200 SQUAT SHOES'], [/ready walk/i, 'READY WALK'], [/thunder/i, 'THUNDER R2'], [/neon|r4/i, 'TURBO SPEEDSTER R4'], [/speedster|r3/i, 'TURBO SPEEDSTER R3'],
     [/wave/i, 'BALOSTER WAVE'], [/veloster|balloster|baloster/i, 'BALLOSTER'], [/rora|mary jane/i, 'RORA']];
   const COL = ['ALL BLACK', 'OFF WHITE', 'AQUA BLUE', 'BLACK', 'WHITE', 'GRAY', 'GREY', 'NAVY', 'PINK', 'BLUE', 'IVORY', 'BEIGE', 'KHAKI', 'CHARCOAL', 'SILVER', 'VIOLET', 'MULTI', 'YELLOW', 'ORANGE', 'RED', 'GREEN', 'NEON'];

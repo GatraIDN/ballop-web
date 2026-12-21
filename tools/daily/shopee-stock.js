@@ -48,6 +48,8 @@
   async function upd(pid, targets) {
     const row = rowOf(pid); if (!row) return 'norow';
     const ic = row.querySelector('.quick-edit-icon'); if (!ic) return 'noedit';
+    // a rejected popup left open would receive the next product's numbers
+    if ([...document.querySelectorAll('.list-stock-edit-modal')].some((x) => x.offsetParent)) return 'SKIP: other popup still open';
     ic.click();
     let m; for (let i = 0; i < 30 && !(m = [...document.querySelectorAll('.list-stock-edit-modal')].find((x) => x.offsetParent)); i++) await sl(200);
     if (!m) return 'nomodal';
@@ -67,7 +69,11 @@
     if (!log.length) { (btn('Batal') || btn('Cancel')).click(); await sl(500); return 'nochange'; }
     btn('Update').click();
     for (let i = 0; i < 40 && m.offsetParent; i++) await sl(250);
-    return (m.offsetParent ? 'STILL OPEN ' : 'ok ') + log.join(', ');
+    if (!m.offsetParent) return 'ok ' + log.join(', ');
+    const err = [...new Set([...m.querySelectorAll('[class*=error]')].map((e) => e.innerText.trim()).filter(Boolean))].join(' / ').slice(0, 200);
+    (btn('Batal') || btn('Cancel')).click();
+    for (let i = 0; i < 20 && m.offsetParent; i++) await sl(250);
+    return `REJECTED ${log.join(', ')} [${err}]`;
   }
   window.__shopeeApply = async () => {
     const out = [];

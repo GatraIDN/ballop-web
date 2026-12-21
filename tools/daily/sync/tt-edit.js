@@ -10,7 +10,15 @@ window.__ttEdit = async (pid, targets) => {
   await sl(3000);
   const log = [];
   for (const [size, want] of Object.entries(targets)) {
-    const trs = [...document.querySelectorAll('tbody tr')].filter((r) => r.offsetParent && r.querySelector('input') && (r.innerText.split('\n').map((s) => s.trim()).filter(Boolean)[0] === size) && /SKU Penjual/.test(r.innerText));
+    const find = () => [...document.querySelectorAll('tbody tr')].filter((r) => r.offsetParent && r.querySelectorAll('input').length >= 2 && (r.innerText.split('\n').map((s) => s.trim()).filter(Boolean)[0] === size));
+    // rows are rendered only while in view: scroll the page and the SKU box until the size shows up
+    let trs = find();
+    for (let i = 0; i < 16 && !trs.length; i++) {
+      const last = [...document.querySelectorAll('tbody tr')].pop();
+      if (last) last.scrollIntoView({ block: i % 2 ? 'start' : 'center' });
+      const box = document.querySelector('[class*=_skuContainer]'); if (box) box.scrollTop += 200;
+      await sl(500); trs = find();
+    }
     if (trs.length !== 1) { log.push(`${size}:rows${trs.length}`); continue; }
     const inp = trs[0].querySelector('input');
     for (const p of vis()) { cancel(p); await sl(200); }
