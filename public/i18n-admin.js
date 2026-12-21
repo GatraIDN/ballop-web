@@ -1139,7 +1139,7 @@ window.BALLOP_DICT = (window.BALLOP_DICT || []).concat([
   ["Stok Ballop yang ada di toko partner","Ballop stock at partner stores","파트너 매장의 Ballop 재고"],
   ["konsinyasi","consignment","위탁판매"],
   ["per model dan size","by model and size","모델 및 사이즈별"],
-  ["Sisa = dikirim − retur − terjual","Left = sent − returned − sold","잔여 = 발송 − 반품 − 판매"],
+  ["Sisa = dikirim − retur − terjual ± penyesuaian stok","Left = sent − returned − sold ± stock adjustment","잔여 = 발송 − 반품 − 판매 ± 재고 조정"],
   ["Total stok di toko","Total stock at stores","매장 총재고"],
   ["# model","# models","모델 #개"],
   ["psg di toko","pairs at stores","켤레 매장 보유"],

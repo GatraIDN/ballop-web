@@ -13,26 +13,27 @@
 
   // totals of a list of movements
   function totals(rows) {
-    const t = { kirim: 0, retur: 0, jual: 0, sample: 0, sponsor: 0, kirimV: 0, jualV: 0, paid: 0, unpaid: 0, last: '' };
+    const t = { kirim: 0, retur: 0, jual: 0, sample: 0, sponsor: 0, opname: 0, opnameV: 0, kirimV: 0, jualV: 0, paid: 0, unpaid: 0, last: '' };
     rows.forEach((r) => {
       t[r.type] += r.qty;
       if (r.type === 'kirim') t.kirimV += r.qty * r.price;
       if (r.type === 'retur') t.kirimV -= r.qty * r.price;
+      if (r.type === 'opname') t.opnameV += r.qty * r.price;
       if (r.type === 'jual') { const v = r.qty * r.price; t.jualV += v; if (r.payment === 'lunas') t.paid += v; else t.unpaid += v; }
       if (r.date > t.last) t.last = r.date;
     });
-    t.sisa = t.kirim - t.retur - t.jual;
-    t.sisaV = t.kirimV - t.jualV;
+    t.sisa = t.kirim - t.retur - t.jual + t.opname;
+    t.sisaV = t.kirimV - t.jualV + t.opnameV;
     t.sellThrough = t.kirim - t.retur ? t.jual / (t.kirim - t.retur) : NaN;
     return t;
   }
   // what is still at the store, per model (product + colour) × size
   function stockAt(rows) {
     const g = {};
-    rows.filter((r) => ['kirim', 'retur', 'jual'].includes(r.type)).forEach((r) => {
+    rows.filter((r) => ['kirim', 'retur', 'jual', 'opname'].includes(r.type)).forEach((r) => {
       const k = `${r.product} · ${r.color}`;
       const m = g[k] = g[k] || { k, product: r.product, color: r.color, sizes: {}, sisa: 0, jual: 0 };
-      const d = r.type === 'kirim' ? r.qty : -r.qty;
+      const d = r.type === 'kirim' || r.type === 'opname' ? r.qty : -r.qty;
       m.sizes[r.size] = (m.sizes[r.size] || 0) + d; m.sisa += d; if (r.type === 'jual') m.jual += r.qty;
     });
     return Object.values(g).sort((a, b) => a.k.localeCompare(b.k));
@@ -86,7 +87,7 @@
     return `
       <div class="sec-head" style="--sec:#0e8a8a;margin-top:6px"><div><h2>${esc(P.name)}</h2><p>Sisa ${num(P.t.sisa)} psg di toko (${money(P.t.sisaV)}) · terjual ${num(P.t.jual)} psg · belum dibayar ${money(P.t.unpaid)}</p></div></div>
       <section class="panel solid">
-        <div class="panel-head"><h2>Sisa stok di toko per size</h2><span class="muted small">dikirim − retur − terjual</span></div>
+        <div class="panel-head"><h2>Sisa stok di toko per size</h2><span class="muted small">dikirim − retur − terjual ± penyesuaian stok</span></div>
         <div class="table-wrap"><table class="data csg-mx">
           <thead><tr><th>Model</th>${sizes.map((s) => `<th class="num">${esc(s)}</th>`).join('')}<th class="num">Sisa</th><th class="num">Terjual</th></tr></thead>
           <tbody>${stock.map((m) => `<tr><td><span class="ch"><i style="background:${COLORS[m.color] || '#888'}"></i>${esc(m.product)} · ${esc(m.color)}</span></td>${sizes.map((s) => { const q = m.sizes[s]; return `<td class="num${q === 0 ? ' z' : ''}">${q === undefined ? '' : num(q)}</td>`; }).join('')}<td class="num"><b>${num(m.sisa)}</b></td><td class="num">${num(m.jual)}</td></tr>`).join('')}</tbody>
@@ -136,7 +137,7 @@
       ${(sel ? [sel] : ps).map(detail).join('')}`;
     R.open({ title: sel ? `Consignment Report · ${sel.name}` : 'Consignment Report', period: `as of ${R.longDate(today())}`,
       meta: [['Stores', esc(sel ? sel.name : ps.map((p) => p.name).join(', '))], ['Data', 'partner consignment workbooks']],
-      body, note: 'At store = sent − returned − sold. Stock value at consignment price. Samples &amp; coach sponsorship are not counted as consignment stock.' });
+      body, note: 'At store = sent − returned − sold ± stock adjustment. Stock value at consignment price. Samples &amp; coach sponsorship are not counted as consignment stock.' });
   }
 
   // ---------- Stock offline: only what is physically at each partner store (no sales / payments) ----------
@@ -156,7 +157,7 @@
     const empty = models.reduce((t, m) => t + Object.values(m.sizes).filter((q) => q <= 0).length, 0);
     const samples = shown.reduce((t, p) => t + p.t.sample, 0);
     v.innerHTML = `
-      <header class="bar"><div><h1>Stock offline</h1><p class="muted">Stok Ballop yang ada di toko partner (konsinyasi) per model dan size. Sisa = dikirim − retur − terjual.</p></div><div class="bar-actions"><button class="btn sm btn-export" type="button" id="stoPdf">⬇ Export PDF</button></div></header>
+      <header class="bar"><div><h1>Stock offline</h1><p class="muted">Stok Ballop yang ada di toko partner (konsinyasi) per model dan size. Sisa = dikirim − retur − terjual ± penyesuaian stok.</p></div><div class="bar-actions"><button class="btn sm btn-export" type="button" id="stoPdf">⬇ Export PDF</button></div></header>
       <div class="st-cards">
         <div class="st-card hero"><span>Total stok di toko</span><b>${num(tot)} psg</b><small>${num(shown.length)} toko · ${num(models.length)} model</small></div>
         ${ps.slice(0, 5).map((p) => `<div class="st-card"><span>${esc(p.name)}</span><b>${num(p.t.sisa)}</b><small>psg di toko</small></div>`).join('')}
@@ -195,14 +196,14 @@
     };
     const all = matrix(shown);
     const body = `
-      ${R.h2('Stock at partner stores', 'sent − returned − sold · samples not included')}
+      ${R.h2('Stock at partner stores', 'sent − returned − sold ± stock adjustment · samples not included')}
       ${R.tiles([R.tile('Total stock', `${R.num(all.tot)} pairs`, `${R.num(shown.length)} stores`, true), ...shown.slice(0, 7).map((p) => R.tile(esc(p.name), `${R.num(p.t.sisa)} pairs`))], 4)}
       ${R.h2(sst.store === 'all' ? 'All stores · by size' : `${esc(sst.store)} · by size`, 'red 0 = size sold out at the store')}
       ${all.html}
       ${shown.length > 1 ? shown.map((p) => `<div class="avoid">${R.h2(`${esc(p.name)}`, `${R.num(p.t.sisa)} pairs`)}${matrix([p]).html}</div>`).join('') : ''}`;
     R.open({ title: 'Offline Stock Report', period: `as of ${R.longDate(today())}`,
       meta: [['Stores', esc(shown.map((p) => p.name).join(', ') || '–')], ['Data', 'partner consignment workbooks']],
-      body, note: 'Stock at store = sent − returned − sold, from the consignment workbooks of each partner store. Display samples are not counted.' });
+      body, note: 'Stock at store = sent − returned − sold ± stock adjustment, from the consignment workbooks of each partner store. Display samples are not counted.' });
   }
   B.registerView('stockoff', renderStock);
   B.registerView('consign', render);
