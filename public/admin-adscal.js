@@ -21,6 +21,9 @@
       ${P.table([['Date'], ['Spend', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['Clicks', 1]],
         Object.keys(g).sort().map((d) => [P.longDate(d), `<b>${P.rp(g[d].spend)}</b>`, ...line(g[d])]), ['Total', P.rp(tot.spend), ...line(tot)])}`;
   }
+  // ad type of one row, shared by the PDF and the Excel export
+  const typeOf = (a) => (/dari Seller Centre/.test(a.note || '') ? (a.note || '').split(' · ')[0].replace('Iklan Produk', 'Product Ads').replace('Iklan Toko+', 'Shop Ads').replace('Iklan Live', 'Live Ads').replace('Iklan Banner', 'Banner Ads') : /cpas/i.test(a.campaign) ? 'CPAS (Meta × Shopee)' : /gmv max/i.test(a.campaign) ? 'GMV Max' : a.channel === 'meta' ? 'Meta Ads' : a.channel === 'tiktok' ? 'TikTok Ads Manager' : 'Other');
+
   // ---------- PDF: one day (from the popup, may be unsaved) or a period ----------
   function adsReport(from, to, list) {
     const P = window.PdfReport, CH = B.ADS_CH;
@@ -56,7 +59,7 @@
       ${P.table([['Channel'], ['Spend', 1], ['Share', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['Impressions', 1], ['Clicks', 1], ['CTR', 1], ['CPC', 1]],
         byCh.map(([k, x]) => [`${P.dot(chColor(k))}${esc(chLabel(k))}`, `<b>${P.rp(x.spend)}</b>`, P.pct(tot.spend ? x.spend / tot.spend : NaN), P.rp(x.revenue), roas(x), num(x.orders), cpo(x), num(x.impressions), num(x.clicks), ctr(x), cpc(x)]),
         ['Total', P.rp(tot.spend), '100%', P.rp(tot.revenue), roas(tot), num(tot.orders), cpo(tot), num(tot.impressions), num(tot.clicks), ctr(tot), cpc(tot)], 'No ad spend yet.')}
-      ${(() => { const typeOf = (a) => (/dari Seller Centre/.test(a.note || '') ? (a.note || '').split(' · ')[0].replace('Iklan Produk', 'Product Ads').replace('Iklan Toko+', 'Shop Ads').replace('Iklan Live', 'Live Ads').replace('Iklan Banner', 'Banner Ads') : /cpas/i.test(a.campaign) ? 'CPAS (Meta × Shopee)' : /gmv max/i.test(a.campaign) ? 'GMV Max' : a.channel === 'meta' ? 'Meta Ads' : a.channel === 'tiktok' ? 'TikTok Ads Manager' : 'Other');
+      ${(() => {
         const bt = Object.entries(agg(typeOf)).sort((a, b) => b[1].spend - a[1].spend);
         return `${P.h2('By ad type')}${P.table([['Ad type'], ['Spend', 1], ['Share', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['CTR', 1], ['CPC', 1]],
           bt.map(([k, x]) => [`${P.dot(chColor(x.ch))}${esc(k)}`, `<b>${P.rp(x.spend)}</b>`, P.pct(tot.spend ? x.spend / tot.spend : NaN), P.rp(x.revenue), roas(x), num(x.orders), cpo(x), ctr(x), cpc(x)]))}`; })()}
@@ -66,6 +69,46 @@
       body, note: 'Revenue, orders, impressions &amp; clicks = attribution from each platform ad dashboard (may include orders later cancelled). CTR &amp; CPC only from campaigns that report impressions/clicks.' };
   }
   const adsPdf = (from, to, list) => window.PdfReport.open(adsReport(from, to, list));
+  // ---------- Excel: same period and numbers as the PDF, one table per sheet, totals and ratios as formulas ----------
+  async function adsXls(from, to) {
+    const CH = B.ADS_CH, label = (k) => (CH[k] || CH.other).label;
+    const rows = B.data.ads.filter((a) => a.date >= from && a.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.channel.localeCompare(b.channel));
+    if (!rows.length) { window.A.toast('Belum ada data iklan di periode ini', true); return; }
+    const X = await window.MarketImport.loadXlsx(), wb = X.utils.book_new();
+    const day = (d) => { const [y, m, n] = d.split('-').map(Number); return Date.UTC(y, m - 1, n) / 864e5 + 25569; }; // Excel date number
+    const RP = '"Rp "#,##0', N = '#,##0', D = 'dd/mm/yyyy';
+    const COLS = [['Spend', RP, 'spend'], ['Revenue', RP, 'revenue'], ['ROAS', '0.00"×"'], ['Order', N, 'orders'], ['Cost/order', RP], ['Impresi', N, 'impressions'], ['Klik', N, 'clicks'], ['CTR', '0.00%'], ['CPC', RP]];
+    // CTR counts only rows that report impressions, CPC only rows that report clicks, as in the PDF
+    const add = (name, heads, keyOf, list, sort) => {
+      const g = new Map(), zero = (head) => ({ head, spend: 0, revenue: 0, orders: 0, impressions: 0, clicks: 0, impClicks: 0, spendClicked: 0 }), tot = zero(heads.map((h, i) => (i ? '' : 'TOTAL')));
+      list.forEach((a) => { const h = keyOf(a), k = h.join('|'); if (!g.has(k)) g.set(k, zero(h));
+        [g.get(k), tot].forEach((x) => { ['spend', 'revenue', 'orders', 'impressions', 'clicks'].forEach((f) => { x[f] += a[f] || 0; }); if (a.impressions) x.impClicks += a.clicks || 0; if (a.clicks) x.spendClicked += a.spend || 0; }); });
+      const body = [...g.values()]; if (sort) body.sort((a, b) => b.spend - a.spend);
+      const c0 = heads.length, col = (i) => X.utils.encode_col(c0 + i), last = 3 + body.length;
+      const ws = X.utils.aoa_to_sheet([[`${name} · Iklan Ballop`], [`Periode ${B.fmtDate(from)} – ${B.fmtDate(to)}`], [...heads, ...COLS.map((c) => c[0])]]);
+      [...body, tot].forEach((x, i) => {
+        const R = 4 + i, isTot = i === body.length;
+        x.head.forEach((v, c) => { if (v !== '') ws[`${X.utils.encode_col(c)}${R}`] = typeof v === 'number' ? { t: 'n', v, z: D } : { t: 's', v }; });
+        const ratios = { 2: [x.spend ? x.revenue / x.spend : 0, `IF(${col(0)}${R}>0,${col(1)}${R}/${col(0)}${R},0)`], 4: [x.orders ? x.spend / x.orders : 0, `IF(${col(3)}${R}>0,${col(0)}${R}/${col(3)}${R},0)`],
+          7: [x.impressions ? x.impClicks / x.impressions : 0], 8: [x.clicks ? x.spendClicked / x.clicks : 0] };
+        COLS.forEach(([, z, f], c) => {
+          const [v, fx] = f ? [x[f], isTot ? `SUM(${col(c)}4:${col(c)}${last})` : ''] : ratios[c];
+          ws[`${col(c)}${R}`] = { t: 'n', v, z: `${z};-${z};"–"`, ...(fx ? { f: fx } : {}) };
+        });
+      });
+      ws['!ref'] = `A1:${col(COLS.length - 1)}${last + 1}`;
+      ws['!cols'] = [...heads.map((h) => ({ wch: h === 'Tanggal' ? 12 : h === 'Campaign' ? 44 : 22 })), ...COLS.map((c) => ({ wch: c[1] === RP ? 16 : 11 }))];
+      ws['!autofilter'] = { ref: `A3:${col(COLS.length - 1)}${last}` };
+      X.utils.book_append_sheet(wb, ws, name);
+    };
+    add('Per Tanggal', ['Tanggal'], (a) => [day(a.date)], rows);
+    add('Per Channel', ['Channel'], (a) => [label(a.channel)], rows, true);
+    add('Per Jenis Iklan', ['Jenis iklan'], (a) => [typeOf(a)], rows, true);
+    add('Tanggal x Channel', ['Tanggal', 'Channel'], (a) => [day(a.date), label(a.channel)], rows);
+    add('Per Campaign', ['Channel', 'Campaign'], (a) => [label(a.channel), a.campaign || '(tanpa nama)'], rows, true);
+    add('Data Harian', ['Tanggal', 'Channel', 'Campaign'], (a) => [day(a.date), label(a.channel), a.campaign || '(tanpa nama)'], rows);
+    X.writeFile(wb, `Iklan Ballop ${from} sd ${to}.xlsx`);
+  }
   const NUMS = [['spend', 'Spend (Rp)'], ['impressions', 'Impresi'], ['clicks', 'Klik'], ['orders', 'Order'], ['revenue', 'Revenue / GMV (Rp)']];
 
   function mount(sel) {
@@ -89,7 +132,7 @@
       <div class="panel-head"><h2>Kalender spending iklan · ${MONTHS[m - 1]} ${y}</h2>
         <span class="muted small">${num(vals.length)}/${num(past)} hari diisi · spend ${money(tot)} · ROAS ${ratio(tot ? rev / tot : NaN)}</span>
         <span class="cal-nav"><button class="btn sm" type="button" data-acm="-1" aria-label="Bulan sebelumnya">‹</button><button class="btn sm" type="button" data-acm="0">Bulan ini</button><button class="btn sm" type="button" data-acm="1" aria-label="Bulan berikutnya">›</button></span></div>
-      <div class="ac-export"><b>Export laporan iklan</b>${B.rangeBar(est)}<button class="btn sm btn-export" type="button" id="acPdf">⬇ Export PDF</button></div>
+      <div class="ac-export"><b>Export laporan iklan</b>${B.rangeBar(est)}<button class="btn sm btn-export" type="button" id="acPdf">⬇ Export PDF</button><button class="btn sm btn-export" type="button" id="acXls">⬇ Export Excel</button></div>
       <div class="dc-grid dc-head">${['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN'].map((h) => `<span>${h}</span>`).join('')}</div>
       <div class="dc-grid">${cells.join('')}</div>
       <div class="dc-legend"><span><i class="done"></i>Sudah input</span><span><i class="todo"></i>Belum input</span>${Object.entries(CH).filter(([k]) => k !== 'other').map(([, c]) => `<span><i style="background:${c.color};border-radius:50%"></i>${esc(c.label)}</span>`).join('')}<span class="muted">Klik tanggal untuk input / edit spending hari itu.</span></div>
@@ -102,6 +145,7 @@
     $$('[data-adday]', box).forEach((b) => b.addEventListener('click', () => dayPopup(b.dataset.adday)));
     B.bindRangeBar(box.querySelector('.ac-export'), est, () => mount(sel));
     $('#acPdf', box).addEventListener('click', () => { const r = B.periodOf(est); adsPdf(r.from, r.to); });
+    $('#acXls', box).addEventListener('click', () => { const r = B.periodOf(est); adsXls(r.from, r.to).catch((e) => window.A.toast(e.message, true)); });
   }
 
   // all campaigns of one day; rows can be added, changed and removed, saved together
@@ -161,5 +205,5 @@
     draw();
   }
 
-  window.AdsCal = { mount, pdf: adsPdf, report: adsReport, byDate: adsByDate };
+  window.AdsCal = { mount, pdf: adsPdf, xls: adsXls, report: adsReport, byDate: adsByDate };
 })();
