@@ -67,3 +67,11 @@ dan `Campaign & Syarat` (gid 130010910). Produk Skip yang akhirnya disubmit: pin
   **perbarui dari sheet harga sebelum dipakai lagi**; pengecualian indeks [9,11] khusus hari itu. Panggilan JS > 45 detik timeout, jadi jalankan
   di background lalu poll. Tab bisa macet: simpan progres ke receiver, lanjut di tab baru.
 - Hapus draf sisa (`preview/delete`) setelah selesai membaca harga.
+
+## Submit 2026-12-22 (22 varian / 140 pcs, 9 sesi)
+- Sheet yang dipakai user sekarang: "BALLOP Work Plan" `1HLvts7vcQRgEWT0jN-3vou1QxZdr30kGvedqqyWpVNM` gid 1880852009 (tanpa kolom Tanggal,
+  kolom A-Q). Tempel baris baru di baris kosong pertama. Bedking Stemina tidak disubmit lagi (listing mau diarsipkan).
+- `nominate_status`: 10 = Menunggu Konfirmasi Shopee (TERSUBMIT), 30 = Disetujui, 40 di Program VIP = tampil "Ditolak" tapi aktif.
+  Program VIP yang sudah aktif tidak punya tombol take down.
+- Draf bisa dirapikan lewat `preview/delete` dan `preview/edit` {campaign_stock}; harga di `preview/edit` diabaikan, jadi ubah harga lewat UI.
+- `get_session_list`: sesi Mall Monday dan sebagian 1.1 ada di `data.list`, bukan `general.product_session`.
