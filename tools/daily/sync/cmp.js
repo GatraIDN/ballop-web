@@ -1,5 +1,5 @@
 const fs=require('fs');global.window={};window.__WH=JSON.parse(fs.readFileSync('wh0.json','utf8'));
-eval(fs.readFileSync('C:/Claude/ballop-web/tools/daily/match.js','utf8'));
+eval(fs.readFileSync('D:/Claude/ballop-web/tools/daily/match.js','utf8'));
 const BUNDLE=/bundle|complete set|match set|flex set|play & recover|recovery set|payday/i;
 const rows=[];const wh=window.__WH;
 const sp=JSON.parse(fs.readFileSync('shopee.json','utf8'));

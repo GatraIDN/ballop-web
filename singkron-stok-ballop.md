@@ -24,7 +24,7 @@ Helper ada di `tools/daily/sync/` (+ `tools/daily/match.js`, `shopee-stock.js`, 
    per produk: untuk semua SKU bungkus fetch untuk `skus/list`, klik semua "Buka" + scroll sampai semua produk
    tertangkap, gabung jadi `{product_id: respons}` → POST `/ttskus`; list → POST `/tiktok`. URL tidak bisa diubah
    (tanda tangan, code 10000). Stok TikTok = jumlah `quantities[].total_quantity`.
-5. **Bandingkan**: `cd $S; node C:/Claude/ballop-web/tools/daily/sync/cmp.js` → `rows.json` (pakai `match.js`).
+5. **Bandingkan**: `cd $S; node D:/Claude/ballop-web/tools/daily/sync/cmp.js` → `rows.json` (pakai `match.js`).
    Excel: `python -I tools/daily/sync/excel.py $S/rows.json data/selisih-stok-YYYY-MM-DD.xlsx "<file>"`.
 6. **Edit Shopee** (pensil "Atur Stok"): di tiap halaman `__shopeeScan()` → `__shopeeApply()` (jalankan di background,
    cek `window.__ap` tiap 40 dtk). Popup yang tertahan ("STILL OPEN") = stok **dikunci promosi** lebih besar dari

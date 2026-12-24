@@ -9,7 +9,7 @@ Hasil di <out dir>:
   bs-new-skus.xlsx       -> hanya kalau ada item gudang yang belum punya Merchant SKU
                             (Merchant SKU > Import & Export > Create Merchant SKU), lalu mapping manual.
 
-Merchant SKU = kode Pickpack (GBI-SPRT-xxxxxx) dari C:/Claude/gudang-ballop/Gudang-Ballop.xlsx (sheet Master SKU).
+Merchant SKU = kode Pickpack (GBI-SPRT-xxxxxx) dari D:/Claude/gudang-ballop/Gudang-Ballop.xlsx (sheet Master SKU).
 Stok = Ending gudang NORMAL (sama seperti wh-map.py). Kolom On Hand diambil dari export counting BigSeller
 kalau diberikan, kalau tidak diisi sama dengan Count.
 """
@@ -21,7 +21,7 @@ import sys
 import openpyxl
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MASTER = 'C:/Claude/gudang-ballop/Gudang-Ballop.xlsx'
+MASTER = 'D:/Claude/gudang-ballop/Gudang-Ballop.xlsx'
 
 
 def master_codes():

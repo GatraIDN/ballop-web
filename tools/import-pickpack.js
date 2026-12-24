@@ -1,5 +1,5 @@
 // Pickpack stock card -> kv `ppmoves` (admin: Gudang > Riwayat gudang). The JSON comes from
-// C:/Claude/gudang-ballop/to-web.py (after extract.js pulled Pickpack). The whole card is replaced each time.
+// D:/Claude/gudang-ballop/to-web.py (after extract.js pulled Pickpack). The whole card is replaced each time.
 //   node --env-file=.env tools/import-pickpack.js <ppmoves.json> [--write]
 const fs = require('fs');
 const { store } = require('../lib/api');

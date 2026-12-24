@@ -63,17 +63,17 @@ Ringkas: stok dashboard > 15, rekomendasi Shopee >= net price (kolom K sheet har
 semua hasil (termasuk yang dilewati) dicatat di Google Sheet "Ballop - Log Campaign Shopee". Hemat token: tanpa screenshot.
 
 ## Repo & deploy
-- Repo `C:\Claude\ballop-web` → GitHub `GatraIDN/ballop-web`, branch `main`, auto-deploy Vercel ke **ballop.web.id**.
+- Repo `D:\Claude\ballop-web` → GitHub `GatraIDN/ballop-web`, branch `main`, auto-deploy Vercel ke **ballop.web.id**.
 - **Setiap perubahan kode langsung commit + push** ke `main` tanpa tanya (git user.name `GatraIDN`). Jangan pernah commit `.env`.
 - `.env` lokal menunjuk ke **Supabase production** yang sama dengan situs live. Edit di admin lokal = mengubah data asli.
-- Jalankan lokal: launch config `ballop-web` di `C:\Claude\.claude\launch.json` (port 4321).
+- Jalankan lokal: launch config `ballop-web` di `D:\Claude\.claude\launch.json` (port 4321).
 - `gh` CLI ada di `"C:\Program Files\GitHub CLI\gh.exe"` (tidak ada di PATH), login sebagai GatraIDN.
 
 ## Excel harian dari user → import ke DB
 User mengirim Excel harian di `Downloads`. Update data ke kode/DB lalu commit + push otomatis (kalau ada kode yang berubah).
 - **Stok 3PL** (`Stock DD.MM.xlsx`, kolom Customer/Item/UoM/W/H/Opening/…/Ending):
   ```
-  cd C:/Claude/ballop-web; node --env-file=.env tools/import-stock-file.js "<file>" --date=YYYY-MM-DD
+  cd D:/Claude/ballop-web; node --env-file=.env tools/import-stock-file.js "<file>" --date=YYYY-MM-DD
   ```
   Itu dry run. Ulangi dengan `--write` untuk menyimpan. Script menulis `stock3pl` + `stockhist` dan backup di `data/`
   (`data/` di-gitignore, jadi import data saja tidak perlu commit).
@@ -91,7 +91,7 @@ File import ditaruh di `data/bs/` (folder sesi, di-gitignore) supaya bisa di-upl
 BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Ballop Official Store" dan TikTok
 "Ballop Tiktok". Setup yang sudah dibuat:
 - **Merchant SKU** = kode Pickpack `GBI-SPRT-xxxxxx` (347 item gudang), judul `BALLOP <nama item gudang>`.
-  Kode diambil dari `C:\Claude\gudang-ballop\Gudang-Ballop.xlsx` sheet Master SKU. SKU lama `A0001`–`A0034` bukan
+  Kode diambil dari `D:\Claude\gudang-ballop\Gudang-Ballop.xlsx` sheet Master SKU. SKU lama `A0001`–`A0034` bukan
   milik gudang, jangan dipakai.
 - **Mapping**: 362 varian Shopee + 353 varian TikTok sudah di-mapping ke Merchant SKU (pencocokan `match.js`).
   Listing bundle/set (Play & Recover, Match Set, Flex Set, Complete Set, Recovery Set, + Gift) dan Add-On Gift
@@ -101,7 +101,7 @@ BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Bal
 - Harga tidak pernah diubah lewat BigSeller.
 
 **Update kalau ada file stok gudang baru:**
-1. `cd C:/Claude/ballop-web; python -I tools/daily/bigseller-stock.py "<Stock file>" <scratchpad>/bs`
+1. `cd D:/Claude/ballop-web; python -I tools/daily/bigseller-stock.py "<Stock file>" <scratchpad>/bs`
    → `bs-count-skus.xlsx`, `bs-count-results.xlsx` (+ `bs-new-skus.xlsx` kalau ada item gudang baru).
 2. BigSeller › Inventory › Warehouse › **Stock Count** › Add Count Task › By Merchant SKU › Import & Update
    (`bs-count-skus.xlsx`) › Generate Task › Start Counting.
@@ -121,8 +121,8 @@ BigSeller (bigseller.com, login di Brave profil ballop) terhubung ke Shopee "Bal
 
 ## Riwayat gudang (Pickpack) di admin (4 Des 2026)
 - Menu Gudang › **Riwayat gudang (Pickpack)** (`public/admin-pickpack.js`, API `GET /api/pickpack`, kv `ppmoves`, hanya baca; akses modul stock3pl/mutasi). Pilih tanggal, lihat barang keluar/masuk, sebab, channel, tujuan/asal, per produk, per tanggal, dan download CSV. Transfer antar gudang disembunyikan kecuali dicentang.
-- Update data: tarik Pickpack dengan `C:\Claude\gudang-ballop\extract.js` (lihat `gudang-ballop/CLAUDE.md`), lalu
-  `python -X utf8 -I C:/Claude/gudang-ballop/to-web.py` → `cd C:/Claude/ballop-web; node --env-file=.env tools/import-pickpack.js C:/Claude/gudang-ballop/data/web/ppmoves.json` (dry run) → `--write`. Isi kv diganti seluruhnya. Cek: net semua mutasi = stok gudang sekarang.
+- Update data: tarik Pickpack dengan `D:\Claude\gudang-ballop\extract.js` (lihat `gudang-ballop/CLAUDE.md`), lalu
+  `python -X utf8 -I D:/Claude/gudang-ballop/to-web.py` → `cd D:/Claude/ballop-web; node --env-file=.env tools/import-pickpack.js D:/Claude/gudang-ballop/data/web/ppmoves.json` (dry run) → `--write`. Isi kv diganti seluruhnya. Cek: net semua mutasi = stok gudang sekarang.
 - Tidak menyimpan nama, alamat, atau telepon pembeli. "Tujuan" = channel untuk order marketplace; untuk B2B/event/receipt diambil dari customer dan memo Pickpack. Pickpack tidak menyimpan kota tujuan.
 
 ## Sinkron stok Shopee & TikTok dari data gudang (cadangan, hanya kalau BigSeller gagal)
@@ -171,7 +171,7 @@ upsert berdasarkan key, jadi data yang diulang tidak dobel. Buka di tab baru (Br
    Keuangan › Transaksi tab "Selesai" → Unduh → "Bulan ini" → OK → Ekspor → Riwayat ekspor → Unduh. Datanya di sheet
    "Detail pesanan" (sheet lain dilewati importer, itu normal).
 5. Import tiap file (dry run dulu, lalu `--write`):
-   `cd C:/Claude/ballop-web; node --env-file=.env tools/import-market-file.js "<file>" --write`
+   `cd D:/Claude/ballop-web; node --env-file=.env tools/import-market-file.js "<file>" --write`
    Order Tokopedia otomatis dipisah dari export TikTok (kolom Purchase Channel / Order source).
 - Kalau halaman meminta password, minta user yang memasukkannya. Claude tidak mengetik atau mengisi password.
 
@@ -197,7 +197,7 @@ tab yang sudah login), bukan download file:
   `onsite_roi2_shopping_value` (gross revenue), `onsite_roi2_shopping_sku` (order).
 - Helper siap pakai: `tools/daily/ads.js` (paste ke tab, ikuti komentar di file: hook → klik/ubah tanggal → panggil fungsi).
 - Simpan baris `[tanggal, tipe, judul, spend, gmv, order, impresi, klik]` ke `shopee.json` / `tiktok.json` (scratchpad),
-  lalu: `cd C:/Claude/ballop-web; node --env-file=.env tools/import-ads-json.js shopee.json tiktok.json` (dry run) → `--write`.
+  lalu: `cd D:/Claude/ballop-web; node --env-file=.env tools/import-ads-json.js shopee.json tiktok.json` (dry run) → `--write`.
 - Cek silang: total spend per hari harus sama dengan angka di dashboard Seller Centre.
 
 ## Update data LIVE harian (TikTok)
@@ -218,8 +218,8 @@ Satu record per tanggal: `shopee`, `shopeeExt`, `tiktok`, `metaCampaign`, `metaC
   (dry run) → tambah `--write`. Saldo yang tidak diisi otomatis disalin dari record terakhir dan dicatat di `note`.
 
 ## Laporan penjualan Weekly Eagle (bulanan)
-Baca dulu `C:\Claude\data\sales\tools\TUTORIAL-weekly-eagle.md` (script `calc.py`, `ttread.py`, `build2.ps1`,
-template 3 channel). Raw data di `C:\Claude\data\sales\<YYYY-MM>\`. Channel: Shopee, TikTok, Tokopedia (Tokopedia
+Baca dulu `D:\Claude\data\sales\tools\TUTORIAL-weekly-eagle.md` (script `calc.py`, `ttread.py`, `build2.ps1`,
+template 3 channel). Raw data di `D:\Claude\data\sales\<YYYY-MM>\`. Channel: Shopee, TikTok, Tokopedia (Tokopedia
 dipisah dari export TikTok lewat kolom `Purchase Channel`). Minggu mulai Senin, minggu parsial di ujung bulan
 digabung, item "TIDAK UNTUK DI JUAL" dikecualikan, bulan sebelumnya dihitung ulang dari raw data.
 
@@ -242,10 +242,10 @@ Produk/Warna/Size/EU, ditambah kolom cek). File asli jangan diubah.
 # Tema admin (glass, 30 Nov 2026)
 - `/admin` memakai tema glass dari video user: `public/admin-glass.css` (dimuat setelah `admin.css`) dan `public/admin-glass.js` (ikon, search menu, pengingat, warna background, animasi). `admin.css` tetap dipakai untuk struktur komponen.
 - Blur hanya untuk sidebar, topbar, dan pop-up. Jangan beri `backdrop-filter`/`transform` permanen ke `.stage` atau kartu (berat dan merusak pop-up `position: fixed`).
-- Tema lama: git tag `admin-tema-lama-2026-11-30` dan `C:\Claude\backups\ballop-admin-tema-lama-2026-11-30\`.
+- Tema lama: git tag `admin-tema-lama-2026-11-30` dan `D:\Claude\backups\ballop-admin-tema-lama-2026-11-30\`.
 
 # Monthly Report (laporan bulanan PPTX)
-- Kalau user minta **monthly report Ballop**, baca dulu `C:\Claude\data\sales\tools\monthly-report\FORMAT-monthly-report.md`
+- Kalau user minta **monthly report Ballop**, baca dulu `D:\Claude\data\sales\tools\monthly-report\FORMAT-monthly-report.md`
   (format baku, sumber data, skrip). Revisi = ubah file yang sama.
 - Setelah jadi, upload ke admin › Monthly Report: `node --env-file=.env tools/upload-monthly.js YYYY-MM "<file.pptx>"` → `--write`.
   Sertakan PDF hasil ekspor PPTX (argumen ke-3) untuk tombol **Lihat**. Jangan tampilkan nama Claude sebagai pengupload.
