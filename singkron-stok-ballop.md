@@ -42,3 +42,6 @@ Helper ada di `tools/daily/sync/` (+ `tools/daily/match.js`, `shopee-stock.js`, 
 ## Catatan
 - Lewati listing arsip/delist dan bundle/set (regex BUNDLE di `cmp.js`).
 - Rule BigSeller "STOK PUSH" sudah OFF (2026-12-15) supaya tidak menimpa edit manual. Jangan dinyalakan lagi.
+- **Stok terkunci promosi:** cek juga **Flash Sale Toko** (`/portal/marketing/shop-flash-sale/list`), tidak tercatat di sheet campaign.
+  Kunci = 1 pcs per sesi aktif/akan datang. Sesi "Akan Datang": Ubah › Ubah Flash Sale Toko › matikan switch varian itu saja › Konfirmasi.
+  Sesi yang sedang berjalan tidak punya tombol Ubah. (24 Des 2026, Padel Pulse Blue EU 43)
