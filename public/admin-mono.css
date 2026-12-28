@@ -65,8 +65,7 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: #0a0a
 .gx-search input:focus { background: #fff; border-color: #0a0a0a; }
 .gx-search input::placeholder { color: var(--muted); }
 .gx-search kbd { color: var(--muted); border-color: var(--line-2); background: #fff; }
-.gx-btn, .gx-btn.bell, .gx-btn.erp { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
-.gx-btn.erp svg { filter: none; }
+.gx-btn, .gx-btn.bell { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
 .gx-btn:hover { background: #f5f5f6; transform: none; }
 .topbar select, .topbar .seg { color: var(--ink); }
 .gx-user, .gx-user .me b { color: var(--ink); }

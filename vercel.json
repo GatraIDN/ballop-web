@@ -26,10 +26,6 @@
       "destination": "/edit-roulette.html"
     },
     {
-      "source": "/erp",
-      "destination": "/erp.html"
-    },
-    {
       "source": "/reporting",
       "destination": "/reporting.html"
     },

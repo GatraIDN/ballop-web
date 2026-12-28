@@ -6,7 +6,6 @@ window.BALLOP_DICT = (window.BALLOP_DICT || []).concat([
   ["Tampilkan menu","Show menu","메뉴 보기"],
   ["Cari menu","Search menu","메뉴 검색"],
   ["Ganti warna background","Change background colour","배경색 변경"],
-  ["Buka ERP","Open ERP","ERP 열기"],
   ["Pengingat","Reminders","알림"],
   ["Akun saya","My account","내 계정"],
   ["Atur tanggal, saldo & penutup teks report","Set the dates, balance & closing of the text report","텍스트 보고서의 날짜, 잔액, 맺음말 설정"],

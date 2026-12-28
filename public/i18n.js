@@ -1,4 +1,4 @@
-// Language (Indonesian, English, Korean) and currency (IDR, USD, KRW) buttons for every page except the ERP, which has its own.
+// Language (Indonesian, English, Korean) and currency (IDR, USD, KRW) buttons for every page.
 // The pages stay as they are: this only changes what is SHOWN, in the page itself. Nothing is sent to a translation service.
 //   Texts: window.BALLOP_DICT = [[source, English, Korean], …] (i18n-site.js, i18n-admin.js). An empty English text means
 //          the source is already English. "ID" shows the page as written. Numbers, months and money in a text are written
@@ -227,7 +227,7 @@
         b.setAttribute('aria-expanded', String(on)); m.hidden = !on;
         if (on) { m.style.right = '0'; m.style.left = 'auto'; const x = m.getBoundingClientRect().left; if (x < 8) m.style.right = `${x - 8}px`; }
         if (on && b.dataset.open === 'cur' && !fx) rates().then((c) => c && draw());
-      } else if (b.dataset.lang) { lang = b.dataset.lang; write('ballopLang', lang); write('erpLang', lang); shut(); apply(); } else if (b.dataset.cur) pickCur(b.dataset.cur);
+      } else if (b.dataset.lang) { lang = b.dataset.lang; write('ballopLang', lang); shut(); apply(); } else if (b.dataset.cur) pickCur(b.dataset.cur);
     });
   }
   document.addEventListener('click', () => shut());
