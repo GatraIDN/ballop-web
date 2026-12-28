@@ -29,8 +29,14 @@
     return out;
   }
 
+  // html: one report, or a list of reports that become one file
   async function make(html) {
     await Promise.all(LIBS.map(lib));
+    let pdf = null;
+    for (const h of [].concat(html)) pdf = await add(pdf, h);
+    return pdf.output('blob');
+  }
+  async function add(pdf, html) {
     const slides = html.includes('class="slide"'), frame = document.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
     frame.style.cssText = `position:fixed;left:-10000px;top:0;border:0;visibility:visible;width:${slides ? 1280 : W}px;height:${slides ? 720 : H}px`;
@@ -45,13 +51,14 @@
       const opt = { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false };
       const shot = (el, o = {}) => window.html2canvas(el, { ...opt, ...o });
       const { jsPDF } = window.jspdf;
-      let pdf;
       if (slides) {
-        pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], hotfixes: ['px_scaling'], compress: true });
+        const mm = 25.4 / 96, page = [1280 * mm, 720 * mm], fresh = !pdf;
+        if (fresh) pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: page, compress: true });
         const list = [...doc.querySelectorAll('.slide')];
-        for (let i = 0; i < list.length; i++) { if (i) pdf.addPage([1280, 720], 'landscape'); pdf.addImage((await shot(list[i])).toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 1280, 720); }
+        for (let i = 0; i < list.length; i++) { if (i || !fresh) pdf.addPage(page, 'landscape'); pdf.addImage((await shot(list[i])).toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, ...page); }
       } else {
-        pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+        const fresh = !pdf;
+        if (fresh) pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
         const page = doc.querySelector('.page');
         frame.style.height = `${Math.ceil(page.scrollHeight)}px`;
         const list = cuts(doc, page);
@@ -63,12 +70,12 @@
             const [y, h] = list[i], c = document.createElement('canvas');
             c.width = big.width; c.height = Math.round(h * 2);
             const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(big, 0, -Math.round((y - y0) * 2));
-            if (i) pdf.addPage();
+            if (i || !fresh) pdf.addPage('a4', 'portrait');
             pdf.addImage(c.toDataURL('image/jpeg', 0.88), 'JPEG', 12, 12, 186, h / MM);
           }
         }
       }
-      return pdf.output('blob');
+      return pdf;
     } finally { frame.remove(); }
   }
   window.ReportPdf = { make };

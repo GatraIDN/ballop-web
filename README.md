@@ -33,9 +33,12 @@ ada, server pakai Supabase.
 Catatan: `service_role` key rahasia (akses penuh database). Taruh hanya di env Vercel, jangan di kode/GitHub.
 Restore backup online dibatasi ±4,5 MB per request oleh Vercel.
 
+`"regions": ["dub1"]` di `vercel.json` (Dublin) harus sama dengan lokasi database Supabase (`eu-west-1`, Irlandia). Kalau database pindah, ganti juga region ini, karena tiap request membaca database beberapa kali.
+
 ## Chat tim (`/reporting`)
 
 - Tombol **Kirim report** (`admin-report.js` + `reportDialog` di `reporting.js`): pilih report dan periode harian, mingguan, bulanan, atau custom. Report dibuat oleh `/admin` di frame tersembunyi, jadi angka dan hak akses sama dengan dashboard.
+- Folder topik (`lib/chat-folders.js`, kv `chat_folders`): susunan awal dibuat sekali secara otomatis, setelah itu diatur admin di `/reporting`.
 - Bubble chat di dashboard (`admin-bubble.js`) membuka `/reporting` dalam panel.
 
 Akun dan role sama dengan admin. Topik "Umum" untuk semua, topik divisi untuk role-nya + admin, topik privat dan chat pribadi hanya anggotanya.
@@ -45,6 +48,7 @@ Sebelum online: jalankan `supabase/chat.sql` di Supabase > SQL Editor (tabel `ch
 
 ## Tim, role, dan data operasional
 
+- **Daftar akun** (`/register`): akun baru masuk antrean (kv `signups`) dan baru bisa dipakai setelah admin menyetujui dan memilih role di **Pengguna & akses**.
 - **Login**: username + password. Owner = `admin` + password admin. Tim dibuat di **Admin › Pengguna & akses**,
   satu orang boleh banyak role: admin, ecommerce, offline, gudang, creative, marketing, finance.
   Sidebar per divisi hanya menampilkan menu sesuai role; server juga menolak akses di luar role.

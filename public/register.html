@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Daftar akun BALLOP</title>
+<link rel="icon" href="/img/ballop-mark-dark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/reporting.css">
+</head>
+<body>
+<div class="login">
+  <form id="form">
+    <img src="/img/ballop-wordmark-dark.png" alt="BALLOP">
+    <h1>Daftar akun</h1>
+    <p>Untuk tim Ballop. Akun bisa dipakai setelah disetujui admin.</p>
+    <label>Nama<input name="name" autocomplete="name" maxlength="60" required></label>
+    <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]+" title="Huruf, angka, titik, strip, atau garis bawah" required></label>
+    <label>Divisi<select name="role" required><option value="">Pilih divisi</option><option value="ecommerce">E-Commerce</option><option value="cs">Customer Service</option><option value="offline">Business Development</option><option value="gudang">Gudang</option><option value="creative">Creative</option><option value="marketing">Marketing</option><option value="finance">Finance</option></select></label>
+    <label>Password (minimal 8 karakter)<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
+    <label>Ulangi password<input name="again" type="password" autocomplete="new-password" required></label>
+    <div id="err" class="err" role="alert"></div>
+    <button class="btn primary">Daftar</button>
+    <a class="alt" data-back href="/admin">Sudah punya akun? Masuk</a>
+  </form>
+  <form id="done" hidden>
+    <img src="/img/ballop-wordmark-dark.png" alt="BALLOP">
+    <h1 tabindex="-1">Pendaftaran terkirim</h1>
+    <p>Tunggu admin menyetujui akunmu, lalu masuk dengan username <b id="who"></b>.</p>
+    <a class="btn primary" data-back href="/admin">Ke halaman masuk</a>
+  </form>
+</div>
+<script src="/register.js"></script>
+</body>
+</html>

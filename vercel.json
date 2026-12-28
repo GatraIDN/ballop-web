@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
+  "regions": ["dub1"],
   "cleanUrls": false,
   "rewrites": [
     {
@@ -30,6 +31,10 @@
     {
       "source": "/reporting",
       "destination": "/reporting.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/register.html"
     }
   ],
   "headers": [

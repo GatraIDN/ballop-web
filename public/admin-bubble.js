@@ -16,7 +16,7 @@
     clearTimeout(timer);
     if (box.hidden || frame) return;
     if (!document.hidden) { try { const b = await api('/api/chat?a=boot'); if (!frame) count(b.rooms.reduce((t, r) => t + r.unread, 0)); } catch { /* next round tries again */ } }
-    clearTimeout(timer); if (!frame && !box.hidden) timer = setTimeout(poll, 30000);
+    clearTimeout(timer); if (!frame && !box.hidden) timer = setTimeout(poll, 10000);
   }
   function toggle(on) {
     if (on && !frame) {

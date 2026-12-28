@@ -27,6 +27,8 @@ input:focus, textarea:focus, select:focus { outline: 0; border-color: var(--ink)
 .login form { width: min(380px, 100%); display: grid; gap: 14px; padding: 32px; background: #fff; border: 1px solid var(--line); border-radius: 18px; }
 .login img { height: 24px; justify-self: start; }
 .login h1 { font-size: 26px; letter-spacing: -.03em; line-height: 1.2; }
+.login form[hidden] { display: none; }
+.login .alt { justify-self: center; font-size: 13px; color: var(--muted); }
 .login p { color: var(--muted); margin-top: -8px; }
 label { display: grid; gap: 5px; font-weight: 600; font-size: 13px; }
 label input, label textarea, label select { font-weight: 400; font-size: 14px; }
@@ -43,6 +45,28 @@ label input, label textarea, label select { font-weight: 400; font-size: 14px; }
 .grp { display: flex; align-items: center; justify-content: space-between; padding: 14px 8px 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .grp .ib { width: 26px; height: 26px; }
 .grp svg { width: 15px; height: 15px; }
+.grp > span { margin-right: auto; }
+.grp.sub { padding-top: 10px; }
+.fold { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 8px; border-radius: 10px; text-align: left; }
+.fold:hover { background: var(--soft-2); }
+.fold b { flex: 1; min-width: 0; font-weight: 700; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.fold svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fold svg:last-child { width: 14px; height: 14px; transition: transform .15s; }
+.fold[aria-expanded=false] svg:last-child { transform: rotate(-90deg); }
+.fold .n { font-style: normal; }
+.fw.has .fold { padding-right: 36px; }
+.in { margin: 0 0 6px 15px; padding-left: 6px; border-left: 1px solid var(--line); }
+.in .none { padding: 6px 8px; font-size: 13px; }
+.rw { position: relative; }
+.rw.has .room { padding-right: 36px; }
+.dots { position: absolute; right: 4px; top: 50%; width: 28px; height: 32px; margin-top: -16px; }
+.dots svg { stroke-width: 3; }
+.room.on + .dots { color: #fff; background: none; }
+.room.on + .dots:hover { background: #2f2f33; }
+.pop { position: fixed; z-index: 20; width: 190px; padding: 5px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .14); }
+.pop button { display: block; width: 100%; padding: 9px 11px; border-radius: 8px; text-align: left; font-weight: 600; }
+.pop button:hover, .pop button:focus-visible { background: var(--soft-2); }
+.pop .bad { color: var(--bad); }
 .room { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; width: 100%; padding: 8px; border-radius: 10px; }
 .room:hover { background: var(--soft-2); }
 .room.on { background: var(--ink); color: #fff; }

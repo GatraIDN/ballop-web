@@ -480,7 +480,7 @@
     if (!report) return;
     const L = taskList().filter((t) => t.id !== 'report'), row = (t, i) => `${i + 1}. ${t.label}${rec.note?.[t.id] ? ` (${rec.note[t.id]})` : ''}`; // `report` is this message
     const ok = L.filter((t) => rec.done.includes(t.id)), no = L.filter((t) => !rec.done.includes(t.id));
-    const text = [`*Daily report Finance · ${dLabel(d)}*`, `Dibuat oleh: ${rec.by || window.A.me?.user?.name || '–'}`, '', '*Kas & bank*', ...S.map((b) => `${b.name}: ${R.rp(b.close)} (masuk ${R.rp(b.in)}, keluar ${R.rp(b.out)})`), `Total: ${R.rp(sum(S, (b) => b.close))}`,
+    const text = [`*Daily report Finance · ${dLabel(d)}*`, `Dibuat oleh: ${(rec.by === 'Owner' ? 'Admin' : rec.by) || window.A.me?.user?.name || '–'}`, '', '*Kas & bank*', ...S.map((b) => `${b.name}: ${R.rp(b.close)} (masuk ${R.rp(b.in)}, keluar ${R.rp(b.out)})`), `Total: ${R.rp(sum(S, (b) => b.close))}`,
       ...(ok.length ? ['', `*Tugas selesai (${ok.length} dari ${L.length})*`, ...ok.map(row)] : []), ...(no.length ? ['', '*Belum dikerjakan*', ...no.map(row)] : [])].join('\n');
     await window.ChatShare.open({ board: 'dailytask_fin', text, report, onSent: () => {
       const box = $('[data-task="report"]', $('#view-fin'));
@@ -507,7 +507,7 @@
     const upd = (p) => (P[p]?.at ? `${p}: ${new Date(P[p].at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} (${esc(P[p].by || '')})` : '');
     const part = { sum: 'cash', task: 'tasks', cash: 'cash', journal: 'journal', lk: 'lk', pph: 'pph', ppn: 'ppn', pay: 'payroll' }[st.tab];
     v.innerHTML = `<header class="bar"><div><h1>Finance</h1><p class="muted small">PT GTS Ballop Indonesia · update terakhir ${upd(part) || '–'}</p></div><div class="fin-head">${st.tab === 'lk' ? '' : monthSel(monthsOf[st.tab]())}${['lk', 'pay'].includes(st.tab) ? '' : `<input type="date" id="finDay" aria-label="Tanggal" value="${st.day}" min="${st.ym}-01" max="${eom(st.ym)}">${st.day ? '<button class="btn sm" id="finDayX" type="button" title="Semua tanggal">✕ Semua tanggal</button>' : ''}`}
-      <button class="btn sm${st.tab === 'task' ? ' primary' : ''}" id="finTask" type="button">✓ Daily task</button><button class="btn sm btn-export" id="finPdf" type="button">PDF</button>${st.tab === 'task' ? '<button class="btn sm" id="finChat" type="button">Kirim daily report</button>' : ''}</div></header>
+      <button class="btn sm${st.tab === 'task' ? ' primary' : ''}" id="finTask" type="button">✓ Daily task</button><button class="btn sm btn-export" id="finPdf" type="button">PDF</button><button class="btn sm" id="finChat" type="button">Kirim daily report</button></div></header>
       <nav class="fin-tabs">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>${body}`;
     bind(v);
   }
@@ -520,7 +520,11 @@
     on('#finDayX', 'click', () => { st.day = ''; draw(); });
     on('#finTask', 'click', () => { st.tab = 'task'; if (!st.day && st.ym === today().slice(0, 7)) st.day = today(); draw(); });
     on('#finPdf', 'click', pdf);
-    on('#finChat', 'click', () => sendChat().catch((e) => toast(e.message, true)));
+    // always in the header: from another tab it opens today's daily task first, so what is sent is what is on screen
+    on('#finChat', 'click', () => {
+      if (st.tab !== 'task') { st.tab = 'task'; if (st.ym !== today().slice(0, 7)) st.ym = today().slice(0, 7); st.day = today(); draw(); }
+      sendChat().catch((e) => toast(e.message, true));
+    });
     if (st.tab === 'task') {
       on('#finTaskSave', 'click', saveTask);
       $$('[data-task]', v).forEach((x) => x.addEventListener('change', () => { x.closest('li').classList.toggle('ok', x.checked); x.nextElementSibling.textContent = x.checked ? '✓' : ''; }));

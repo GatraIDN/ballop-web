@@ -6,6 +6,7 @@
   const R = () => window.PdfReport;
   // board = its daily task list, home = the topic it normally goes to
   const LIST = [
+    { key: 'all', name: 'Semua divisi', mod: 'users', home: '' }, // admin only
     { key: 'ecom', name: 'E-Commerce lengkap', mod: 'online', board: 'dailytask', home: 'div-ecommerce' },
     { key: 'cs', name: 'Customer Service', mod: 'cs', board: 'dailytask_cs', home: 'div-cs' },
     { key: 'cc', name: 'Content Creator', mod: 'content', board: 'dailytask_cc', home: 'div-content' },
@@ -69,21 +70,36 @@
     stock: { mod: 'stock3pl', title: 'Warehouse Stock', about: 'Latest stock on hand, low stock and empty sizes', color: '#0e7a4b', get: () => window.StockReport.report() },
   };
 
+  // every division in one: a short message, and one PDF with the complete report of each division
+  const ALL = ['ecom', 'cs', 'cc', 'bd', 'fin'];
+  async function makeAll(from, to) {
+    const by = window.A.me.user.name || window.A.me.user.username, L = [`*Report semua divisi · ${span(from, to)}*`, `Dibuat oleh: ${by}`], html = [];
+    for (const k of ALL) {
+      const r = await make(k, from, to), t = r.tasks;
+      html.push(r.html);
+      L.push('', `*${LIST.find((x) => x.key === k).name.replace(/ lengkap$/, '').toUpperCase()}*`, ...r.facts.filter((x) => x).map((x) => x.replace(/^\*(.*)\*$/, '$1:')),
+        !t.n ? 'Daily task: belum diisi' : t.one ? `Daily task: ${t.done} dari ${t.of} selesai` : `Daily task: ${t.n} hari terisi, ${t.done} dari ${t.of} tugas dikerjakan`);
+    }
+    return { text: L.join('\n').slice(0, 8000), html, name: `BALLOP Semua divisi ${from === to ? from : `${from} sd ${to}`}`, home: '' };
+  }
+
   async function make(key, from, to) {
     const def = LIST.find((x) => x.key === key && can(x.mod)), P = R();
     if (!def) throw new Error('Akun ini tidak punya akses ke report itu');
     if (!/^\d{4}-\d\d-\d\d$/.test(from) || !/^\d{4}-\d\d-\d\d$/.test(to) || from > to) throw new Error('Tanggal awal harus sebelum tanggal akhir');
+    if (key === 'all') return makeAll(from, to);
     const by = window.A.me.user.name || window.A.me.user.username, per = P.period(from, to), when = span(from, to);
     const set = def.board ? await api(`/api/${def.board}`) : null, t = set && tasksOf(set, from, to);
     const L = [`*Report ${def.name.replace(/ (lengkap|\(.*)$/, '')} · ${key === 'stock' ? 'data terakhir' : when}*`, `Dibuat oleh: ${by}`];
     const meta = [['Period', per], ['Prepared by', esc(by)]], site = 'All data can be accessed at <a href="https://ballop.web.id/admin">ballop.web.id/admin</a>.';
-    let report;
+    let report, facts = 0, tasks = null; // facts: where the lines with numbers end
     if (PART[key]) {
       const r = PART[key].get(from, to);
       report = P.capture(() => P.open(r)); L.push(...text[key](r, to));
     } else if (key === 'ecom') {
       const list = [{ title: 'Daily Task', about: 'Tasks completed in this period', color: '#15171c', r: { body: taskHtml(t), period: per } }];
       ['sales', 'ads', 'stock'].filter((k) => can(PART[k].mod)).forEach((k) => { const r = PART[k].get(from, to); list.push({ ...PART[k], r }); L.push(...text[k](r, to)); });
+      facts = L.length;
       L.push(...taskText(t));
       const toc = `${P.h2('What is in this report')}<div class="toc">${list.map((p, i) => `<a href="#part-${i}" style="--c:${p.color}"><b>${i + 1}</b><span><strong>${p.title}</strong><small>${p.about}</small></span><em>${esc(p.r.period)}</em></a>`).join('')}</div>`;
       report = P.capture(() => P.open({ title: 'E-Commerce Report', period: per, meta, note: site, body: `${toc}${list.map((p, i) => `<section class="part" id="part-${i}" style="--c:${p.color}"><div class="part-head"><b>${i + 1}</b><div><h1>${p.title}</h1><p>${p.about}</p></div><span>${esc(p.r.period)}</span></div>${p.r.body}${p.r.note ? `<p class="part-note">${p.r.note}</p>` : ''}</section>`).join('')}` }));
@@ -93,6 +109,7 @@
       report = P.capture(() => { f = window.FinDash.spanReport(from, to, by); });
       L.push('', '*Kas & bank*', ...f.cash.map((b) => `${b.name}: ${P.rp(b.close)} (masuk ${P.rp(b.in)}, keluar ${P.rp(b.out)})`), `Total saldo: ${P.rp(f.cash.reduce((a, b) => a + b.close, 0))}`, ...late('kas', f.last, to));
       const one = from === to, tl = f.tasks.filter((x) => x.id !== 'report'), ok = tl.filter((x) => x.done), no = tl.filter((x) => !x.done);
+      facts = L.length; tasks = { n: f.days, one, done: ok.length, of: tl.length };
       if (!f.days) L.push('', 'Daily task belum diisi di periode ini.');
       else {
         if (ok.length) L.push('', one ? `*Tugas selesai (${ok.length} dari ${tl.length})*` : `*Daily task (${f.days} hari terisi)*`, ...ok.map((x, i) => `${i + 1}. ${x.label}${one ? '' : `: ${x.done} dari ${f.days} hari`}`));
@@ -105,10 +122,12 @@
         const all = window.Division.kit.rows('cs_cases'), c = all.filter((r) => r.date >= from && r.date <= to), open = all.filter((r) => r.date <= to && r.status !== 'Selesai').length;
         L.push('', '*Kasus customer*', `Kasus di periode ini: ${c.length}, selesai ${c.filter((r) => r.status === 'Selesai').length}`, `Masih terbuka: ${open}`);
       }
+      facts = L.length;
       L.push(...taskText(t));
     }
+    if (t) tasks = { n: t.n, one: t.one, done: t.list.filter((x) => x.done).length, of: t.list.length };
     if (!report) throw new Error('Data report belum siap, coba lagi');
-    return { text: L.join('\n').slice(0, 8000), html: report.html, name: `BALLOP ${def.name.replace(/ \(.*$/, '')} ${key === 'stock' ? B.today() : from === to ? from : `${from} sd ${to}`}`, home: def.home };
+    return { text: L.join('\n').slice(0, 8000), html: report.html, name: `BALLOP ${def.name.replace(/ \(.*$/, '')} ${key === 'stock' ? B.today() : from === to ? from : `${from} sd ${to}`}`, home: def.home, facts: L.slice(2, facts), tasks };
   }
   window.ReportKit = { get ready() { return !!window.A.me && B.loaded; }, list: () => LIST.filter((x) => can(x.mod)).map(({ key, name, home }) => ({ key, name, home })), make };
 })();

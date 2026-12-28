@@ -176,3 +176,10 @@ table.data tbody tr:hover { box-shadow: none; }
   .cb.open .cb-btn { display: none; }
 }
 @media print { .cb { display: none; } }
+
+/* sign up and approval */
+.login-alt { font-size: 13px; color: #6b6b73; }
+.nav[data-count]::after { content: attr(data-count); margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 99px; background: #b42318; color: #fff; font: 700 11px/20px Inter, sans-serif; text-align: center; }
+.u-wait { margin-bottom: 14px; }
+.u-req { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #e6e6e8; }
+.u-req .u-main { flex: 1 1 180px; min-width: 0; }

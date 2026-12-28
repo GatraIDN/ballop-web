@@ -5,7 +5,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const IC = { plus: 'M12 5v14M5 12h14', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', clip: 'M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 5 5l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500L14.500 7.500', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6L6 18', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9' };
+  const IC = { fold: 'M3 7a1.500 1.500 0 0 1 1.500-1.500h4l2 2.500h9A1.500 1.500 0 0 1 21 9.500v8a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500z', down: 'M6 9l6 6 6-6', dots: 'M12 5.500v.01M12 12v.01M12 18.500v.01', plus: 'M12 5v14M5 12h14', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', clip: 'M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 5 5l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500L14.500 7.500', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6L6 18', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9' };
   const SS = { get() { try { return sessionStorage.getItem('ballop-admin') || ''; } catch { return ''; } }, set(v) { try { v ? sessionStorage.setItem('ballop-admin', v) : sessionStorage.removeItem('ballop-admin'); } catch { /* private mode */ } } };
   const LS = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
   const ROLE = { admin: 'Admin', ecommerce: 'E-Commerce', cs: 'Customer Service', offline: 'Business Development', gudang: 'Gudang', creative: 'Creative', marketing: 'Marketing', finance: 'Finance', viewer: 'Hanya lihat' };
@@ -36,7 +36,7 @@
     token = ''; SS.set(''); clearTimeout(timer); gen++;
     S = null; room = ''; msgs = new Map(); drafts.clear(); old.clear(); pics.clear(); reply = edit = pinned = null; infoOpen = false;
     ['#chat', '#rooms', '#info', '#meBox'].forEach((s) => { $(s).innerHTML = ''; });
-    $$('dialog').forEach((d) => d.remove());
+    $$('dialog, .pop').forEach((d) => d.remove());
     $('#find').value = ''; $('#info').hidden = true; $('#app').className = 'app'; document.title = 'BALLOP Reporting';
     $('#app').hidden = true; $('#login').hidden = false; $('#lp').value = '';
   }
@@ -87,9 +87,16 @@
     };
   }
   const notifyOn = () => 'Notification' in window && Notification.permission === 'granted' && LS.get('ballopChatNotify') === '1';
-  const roomBtn = (r) => `<button type="button" class="room${r.id === room ? ' on' : ''}${r.unread ? ' un' : ''}" data-room="${esc(r.id)}"${r.id === room ? ' aria-current="true"' : ''}>
+  const dots = (r) => canWrite() && (r.manage || r.canLeave);
+  const roomBtn = (r) => `<div class="rw${dots(r) ? ' has' : ''}"><button type="button" class="room${r.id === room ? ' on' : ''}${r.unread ? ' un' : ''}" data-room="${esc(r.id)}"${r.id === room ? ' aria-current="true"' : ''}>
     <span class="av">${r.kind === 'dm' ? esc(initials(title(r))) : svg(r.kind === 'public' ? IC.hash : IC.lock)}</span><span><b>${esc(title(r))}</b><small>${r.lastAt ? `${esc(r.lastBy)}: ${esc(r.lastText || r.lastFile)}` : esc(r.about || 'Belum ada pesan')}</small></span>
-    <span>${when(r.lastAt)}${r.unread ? `<i class="n" style="font-style:normal" aria-label="${r.unread} belum dibaca">${r.mentions ? '@' : ''}${r.unread > 99 ? '99+' : r.unread}</i>` : ''}</span></button>`;
+    <span>${when(r.lastAt)}${r.unread ? `<i class="n" style="font-style:normal" aria-label="${r.unread} belum dibaca">${r.mentions ? '@' : ''}${r.unread > 99 ? '99+' : r.unread}</i>` : ''}</span></button>${dots(r) ? `<button type="button" class="ib dots${r.id === room ? ' on' : ''}" data-menu="${esc(r.id)}" aria-haspopup="menu" title="Menu topik" aria-label="Menu topik ${esc(title(r))}">${svg(IC.dots)}</button>` : ''}</div>`;
+  const admin = () => canWrite() && S.me.roles.includes('admin');
+  const folders = () => [...S.folders].sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
+  // open or closed is remembered per browser; the folders everyone needs daily start open
+  const foldKey = 'ballopChatFolders', foldSet = () => { try { return JSON.parse(LS.get(foldKey)) || {}; } catch { return {}; } };
+  const isOpen = (id) => foldSet()[id] ?? ['s00', 's02'].includes(id);
+  const setOpen = (id, on) => { LS.set(foldKey, JSON.stringify({ ...foldSet(), [id]: on })); drawRooms(); };
   function drawRooms() {
     if ($('#find').value.trim().length > 1) return;
     const plus = (k, t) => (canWrite() ? `<button class="ib" type="button" data-new="${k}" title="${t}" aria-label="${t}">${svg(IC.plus)}</button>` : '');
@@ -97,16 +104,26 @@
     const pos = (r) => { const i = order.indexOf(r.id); return i < 0 ? 99 : i; };
     top.sort((a, b) => pos(a) - pos(b) || a.name.localeCompare(b.name));
     const dms = sorted().filter((r) => r.kind === 'dm' && (r.lastAt || r.id === room));
-    const html = `<div class="grp">Topik${plus('room', 'Buat topik')}</div>${top.map(roomBtn).join('')}<div class="grp">Chat pribadi${plus('dm', 'Mulai chat')}</div>${dms.map(roomBtn).join('') || '<p class="muted" style="padding:4px 8px;font-size:13px">Belum ada chat pribadi.</p>'}`;
+    const folderHtml = (f) => {
+      const list = top.filter((r) => r.folder === f.id); if (!list.length && !admin()) return '';
+      const shut = !isOpen(f.id), n = list.reduce((a, r) => a + r.unread, 0);
+      return `<div class="rw fw${admin() ? ' has' : ''}"><button type="button" class="fold" data-fold="${esc(f.id)}" aria-expanded="${!shut}">${svg(IC.fold)}<b>${esc(f.name)}</b>${shut && n ? `<i class="n" aria-label="${n} belum dibaca">${n > 99 ? '99+' : n}</i>` : ''}${svg(IC.down)}</button>${admin() ? `<button type="button" class="ib dots" data-fmenu="${esc(f.id)}" aria-haspopup="menu" title="Menu folder" aria-label="Menu folder ${esc(f.name)}">${svg(IC.dots)}</button>` : ''}</div>
+        ${shut ? '' : `<div class="in">${list.map(roomBtn).join('') || '<p class="muted none">Folder masih kosong</p>'}</div>`}`;
+    };
+    const loose = top.filter((r) => !r.folder);
+    const html = `<div class="grp"><span>Folder & topik</span>${admin() ? `<button class="ib" type="button" data-new="folder" title="Buat folder" aria-label="Buat folder">${svg(IC.fold)}</button>` : ''}${plus('room', 'Buat topik')}</div>${folders().map(folderHtml).join('')}${loose.length && S.folders.length ? '<div class="grp sub">Tanpa folder</div>' : ''}${loose.map(roomBtn).join('')}<div class="grp">Chat pribadi${plus('dm', 'Mulai chat')}</div>${dms.map(roomBtn).join('') || '<p class="muted" style="padding:4px 8px;font-size:13px">Belum ada chat pribadi.</p>'}`;
     if (drawRooms.last !== html || !$('#rooms').children.length) { const y = $('#rooms').scrollTop; $('#rooms').innerHTML = html; $('#rooms').scrollTop = y; drawRooms.last = html; }
     const n = S.rooms.reduce((a, r) => a + r.unread, 0);
     if (panel) parent.postMessage({ ballopUnread: n }, location.origin);
     document.title = `${n ? `(${n}) ` : ''}BALLOP Reporting`;
   }
   $('#rooms').addEventListener('click', (e) => {
-    const r = e.target.closest('[data-room]'), n = e.target.closest('[data-new]'), h = e.target.closest('[data-hit]');
+    const r = e.target.closest('[data-room]'), n = e.target.closest('[data-new]'), h = e.target.closest('[data-hit]'), k = e.target.closest('[data-menu]'), fo = e.target.closest('[data-fold]'), fm = e.target.closest('[data-fmenu]');
+    if (fo) { const id = fo.dataset.fold; setOpen(id, !isOpen(id)); $(`[data-fold="${CSS.escape(id)}"]`)?.focus(); return; }
+    if (fm) { folderMenu(fm.dataset.fmenu, fm); return; }
+    if (k) { roomMenu(k.dataset.menu, k); return; }
     if (r) open(r.dataset.room);
-    if (n) (n.dataset.new === 'dm' ? dmDialog : roomDialog)();
+    if (n) ({ dm: dmDialog, folder: folderDialog, room: roomDialog })[n.dataset.new]();
     if (h) { const id = Number(h.dataset.hit); $('#find').value = ''; drawRooms.last = ''; open(h.dataset.in, id); }
   });
   $('#find').addEventListener('input', () => {
@@ -124,6 +141,7 @@
     const r = get(id); if (!r) return;
     keepDraft();
     const g = ++gen;
+    if (r.folder && !isOpen(r.folder)) setOpen(r.folder, true);
     room = id; msgs = new Map(); reads = []; pinned = null; more = false; since = ''; reply = edit = null;
     history.replaceState(null, '', `#${encodeURIComponent(id)}`);
     $('#app').classList.add('open');
@@ -245,7 +263,7 @@
     if (act.dataset.act === 'reply') { if (edit) $('#text').value = ''; reply = m; edit = null; drawCtx(); $('#text').focus(); }
     if (act.dataset.act === 'edit') { edit = m; reply = null; drawCtx(); $('#text').value = m.text; grow(); $('#text').focus(); }
     if (act.dataset.act === 'pin') await pin(pinned?.id === m.id ? null : m.id);
-    if (act.dataset.act === 'delete' && await ask('Hapus pesan ini?', m.file ? 'Pesan dan filenya hilang untuk semua orang dan tidak bisa dikembalikan.' : 'Pesan hilang untuk semua orang dan tidak bisa dikembalikan.', 'Hapus')) put(await post({ a: 'delete', id: m.id }));
+    if (act.dataset.act === 'delete' && await ask('Hapus pesan ini?', m.file ? 'Pesan dan filenya terhapus permanen untuk semua orang dan tidak bisa dikembalikan.' : 'Pesan terhapus permanen untuk semua orang dan tidak bisa dikembalikan.', 'Hapus')) put(await post({ a: 'delete', id: m.id }));
   }));
   async function pin(id) { const g = gen; await post({ a: 'pin', room, id }); if (g !== gen) return; pinned = id ? msgs.get(id) : null; drawPin(); drawList(); }
   // the tab opens before the request, otherwise the browser blocks it
@@ -256,7 +274,18 @@
       if (tab) { tab.opener = null; tab.location.replace(new URL(url, location.href).href); } else { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
     } catch (e) { tab?.close(); throw e; }
   }
-  function put(m) { if (m.room !== room) return; msgs.set(m.id, m); if (m.deleted) { pics.delete(m.id); if (pinned?.id === m.id) { pinned = null; drawPin(); } } drawList(); }
+  function put(m) { if (m.room !== room) return; if (m.deleted) drop([m.id]); else msgs.set(m.id, m); drawList(); }
+  // messages that no longer exist leave no trace on the page either
+  function drop(ids) {
+    ids.forEach((id) => {
+      msgs.delete(id); old.delete(id); pics.delete(id);
+      msgs.forEach((m) => { if (m.replyTo === id) m.replyTo = null; });
+      if (pinned?.id === id) { pinned = null; drawPin(); }
+      if (reply?.id === id) { reply = null; drawCtx(); }
+      if (edit?.id === id) { edit = null; $('#text').value = ''; drawCtx(); grow(); }
+    });
+    if (ids.length && infoOpen) drawInfo();
+  }
 
   // ---------- writing ----------
   const grow = () => { const t = $('#text'); t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
@@ -341,9 +370,8 @@
   async function drawInfo() {
     const r = get(room), el = $('#info'); if (!r) { closeInfo(); return; }
     $('#app').classList.add('with-info'); el.hidden = false;
-    const core = r.id === 'umum' || r.id.startsWith('div-');
     el.innerHTML = `<header><h2>${esc(title(r))}</h2><button class="ib" type="button" data-x aria-label="Tutup">${svg(IC.x)}</button></header>${r.about ? `<p class="muted">${esc(r.about)}</p>` : ''}
-      ${canWrite() && (r.manage || r.canLeave) ? `<div class="btns">${r.manage ? '<button class="btn sm" type="button" data-edit>Ubah topik</button>' : ''}${r.canLeave ? '<button class="btn sm" type="button" data-leave>Keluar dari topik</button>' : ''}${r.manage && !core ? '<button class="btn sm bad" type="button" data-arch>Arsipkan</button>' : ''}</div>` : ''}
+      ${canWrite() && (r.manage || r.canLeave) ? `<div class="btns">${r.manage ? '<button class="btn sm" type="button" data-edit>Ubah topik</button>' : ''}${r.canLeave ? '<button class="btn sm" type="button" data-leave>Keluar dari topik</button>' : ''}${r.manage && !core(r) ? '<button class="btn sm bad" type="button" data-del>Hapus topik</button>' : ''}</div>` : ''}
       <h3>File</h3><div id="files" class="muted">Memuat…</div><h3>${r.people.length} anggota</h3>${r.people.map(person).filter(Boolean).map((p) => (p.id === S.me.id || !canWrite() ? `<div class="person">${personRow(p)}</div>` : `<button class="person" type="button" data-dm="${esc(p.id)}" title="Chat pribadi">${personRow(p)}</button>`)).join('')}`;
     const g = gen;
     await tryDo(async () => {
@@ -359,11 +387,52 @@
     if (on('[data-file]')) await openFile(Number(on('[data-file]').dataset.file));
     if (on('[data-dm]')) await startDm([on('[data-dm]').dataset.dm]);
     if (on('[data-edit]')) roomDialog(r);
-    if (on('[data-leave]') && await ask('Keluar dari topik ini?', 'Kamu tidak bisa membuka isinya lagi sampai diundang kembali.', 'Keluar')) { await post({ a: 'leave', room }); await gone(); }
-    if (on('[data-arch]') && await ask('Arsipkan topik ini?', 'Topik hilang dari daftar semua anggota. Belum ada tombol untuk mengembalikannya.', 'Arsipkan')) { await post({ a: 'archive', room }); await gone(); }
+    if (on('[data-leave]')) await leave(r);
+    if (on('[data-del]')) await removeRoom(r);
   }));
+  // Umum and the divisions stay: daily reports are sent to them
+  const core = (r) => r.id === 'umum' || r.id.startsWith('div-');
+  const left = async (r) => { if (room === r.id) await gone(); else await refresh(); };
+  async function leave(r) { if (await ask(`Keluar dari ${esc(title(r))}?`, 'Kamu tidak bisa membuka isinya lagi sampai diundang kembali.', 'Keluar')) { await post({ a: 'leave', room: r.id }); await left(r); } }
+  async function removeRoom(r) { if (await ask(`Hapus topik ${esc(title(r))}?`, 'Semua pesan dan file di topik ini terhapus permanen untuk semua orang dan tidak bisa dikembalikan.', 'Hapus topik')) { await post({ a: 'remove', room: r.id }); await left(r); toast('Topik dihapus'); } }
+  // the three dots next to a topic
+  function menuAt(btn, items, pick) {
+    const key = btn.dataset.menu || btn.dataset.fmenu, sel = btn.dataset.menu ? 'data-menu' : 'data-fmenu', was = $('.pop'); if (was) { was.remove(); if (was.dataset.for === key) return; }
+    const el = document.createElement('div'), at = btn.getBoundingClientRect();
+    el.className = 'pop'; el.dataset.for = key; el.setAttribute('role', 'menu');
+    el.innerHTML = items.filter(Boolean).map(([k, t, bad]) => `<button type="button" role="menuitem" data-k="${k}"${bad ? ' class="bad"' : ''}>${t}</button>`).join('');
+    document.body.append(el);
+    el.style.left = `${Math.max(8, Math.min(at.right - el.offsetWidth, innerWidth - el.offsetWidth - 8))}px`;
+    el.style.top = `${at.bottom + el.offsetHeight + 8 > innerHeight ? Math.max(8, at.top - el.offsetHeight - 4) : at.bottom + 4}px`;
+    $('button', el).focus();
+    const close = () => { el.remove(); document.removeEventListener('pointerdown', out, true); $(`[${sel}="${CSS.escape(key)}"]`)?.focus(); };
+    const out = (e) => { if (!el.isConnected) document.removeEventListener('pointerdown', out, true); else if (!el.contains(e.target) && !e.target.closest('.dots')) close(); };
+    document.addEventListener('pointerdown', out, true);
+    el.addEventListener('keydown', (e) => {
+      const list = $$('button', el), i = list.indexOf(document.activeElement);
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length].focus(); }
+    });
+    el.addEventListener('click', (e) => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) { close(); pick(k); } });
+  }
+  function roomMenu(id, btn) {
+    const r = get(id);
+    menuAt(btn, [r.manage && ['name', 'Ubah nama'], r.manage && ['about', 'Ubah keterangan'], r.manage && r.kind !== 'public' && ['members', 'Atur anggota'], r.manage && S.folders.length && ['folder', 'Pindah folder'], r.canLeave && ['leave', 'Keluar dari topik'], r.manage && !core(r) && ['remove', 'Hapus topik', true]], (k) => {
+      const now = get(id); if (!now) return;
+      if (k === 'leave') tryDo(() => leave(now)); else if (k === 'remove') tryDo(() => removeRoom(now));
+      else { const d = roomDialog(now), f = k === 'members' ? $('.people input', d) : $(`[name=${k}]`, d); f?.focus(); f?.select?.(); }
+    });
+  }
+  function folderMenu(id, btn) {
+    menuAt(btn, [['room', 'Buat topik di sini'], ['name', 'Ubah nama'], ['remove', 'Hapus folder', true]], (k) => {
+      const f = S.folders.find((x) => x.id === id); if (!f) return;
+      if (k === 'room') roomDialog(null, id); else if (k === 'name') folderDialog(f);
+      else tryDo(async () => { if (await ask(`Hapus folder ${esc(f.name)}?`, 'Topik di dalamnya tidak ikut terhapus, tapi pindah ke bagian Tanpa folder.', 'Hapus folder')) { await post({ a: 'unfolder', id }); await refresh(); } });
+    });
+  }
+  const folderDialog = (f) => dialog(`<h2>${f ? 'Ubah nama folder' : 'Buat folder'}</h2><label>Nama folder<input name="name" maxlength="60" required value="${esc(f ? f.name : '')}"></label><p class="muted">Folder diurutkan menurut nama, jadi awali dengan angka untuk mengatur urutannya.</p>${foot(f ? 'Simpan' : 'Buat folder')}`, async (d) => { await post({ a: 'folder', id: f?.id, name: $('[name=name]', d).value }); await refresh(); });
   async function gone() { closeInfo(); gen++; room = ''; $('#app').classList.remove('open'); await refresh(); drawChat(); }
-  async function refresh() { const b = await api({ a: 'boot' }); if (!S) return; S.rooms = b.rooms; S.people = b.people; drawRooms(); }
+  async function refresh() { const b = await api({ a: 'boot' }); if (!S) return; S.rooms = b.rooms; S.people = b.people; S.folders = b.folders; drawRooms(); }
 
   // ---------- dialogs ----------
   function dialog(html, onOk) {
@@ -382,15 +451,18 @@
   const ask = (h, p, ok) => new Promise((done) => { let yes = false; dialog(`<h2>${h}</h2><p class="muted">${p}</p>${foot(ok)}`, async () => { yes = true; }).addEventListener('close', () => done(yes)); });
   const pickList = (sel = []) => `<div class="people">${S.people.filter((p) => p.id !== S.me.id).map((p) => `<label class="person">${personRow(p)}<input type="checkbox" value="${esc(p.id)}"${sel.includes(p.id) ? ' checked' : ''}></label>`).join('') || '<p class="muted" style="padding:8px">Belum ada user lain. Tambah di dashboard, menu Pengguna & akses.</p>'}</div>`;
   const picked = (d) => $$('.people input:checked', d).map((x) => x.value);
-  function roomDialog(r) {
+  function roomDialog(r, folder = '') {
+    if (r?.id) folder = r.folder;
     const ed = !!(r && r.id);
     const d = dialog(`<h2>${ed ? 'Ubah topik' : 'Buat topik'}</h2><label>Nama topik<input name="name" maxlength="60" required value="${esc(ed ? r.name : '')}"></label><label>Keterangan<input name="about" maxlength="200" value="${esc(ed ? r.about : '')}"></label>
+      ${S.folders.length ? `<label>Folder<select name="folder"><option value="">Tanpa folder</option>${folders().map((x) => `<option value="${esc(x.id)}"${x.id === folder ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
       ${ed ? '' : '<label>Jenis<select name="kind"><option value="public">Publik, semua tim bisa melihat</option><option value="private">Privat, hanya yang diundang</option></select></label>'}
       <div data-mem${(ed ? r.kind : 'public') === 'public' ? ' hidden' : ''}><p style="font-weight:600;font-size:13px;margin-bottom:5px">${ed && r.kind === 'division' ? 'Anggota tambahan di luar divisi' : 'Anggota'}</p>${pickList(ed ? r.members : [])}</div>${foot(ed ? 'Simpan' : 'Buat topik')}`, async (x) => {
-      const f = $('form', x).elements, { id } = await post({ a: 'room', id: ed ? r.id : undefined, name: f.name.value, about: f.about.value, kind: f.kind?.value, members: picked(x) });
+      const f = $('form', x).elements, { id } = await post({ a: 'room', id: ed ? r.id : undefined, name: f.name.value, about: f.about.value, folder: f.folder?.value, kind: f.kind?.value, members: picked(x) });
       await refresh(); if (ed) { if (room === id) { const h = $('.top h1'), n = get(id); h.textContent = title(n); $('.top p').textContent = headText(n); } if (infoOpen) drawInfo(); } else open(id);
     });
     const k = $('[name=kind]', d); if (k) k.onchange = () => { $('[data-mem]', d).hidden = k.value === 'public'; };
+    return d;
   }
   async function startDm(ids) { const { id } = await post({ a: 'dm', members: ids }); await refresh(); if (innerWidth <= 1080) closeInfo(); open(id); }
   const dmDialog = () => dialog(`<h2>Mulai chat</h2><p class="muted">Pilih satu orang, atau sampai 9 orang untuk grup kecil.</p>${pickList()}${foot('Mulai chat')}`, async (d) => { const ids = picked(d); if (!ids.length) throw new Error('Pilih minimal 1 orang'); await startDm(ids); });
@@ -419,7 +491,7 @@
     const d = dialog(`<h2>Kirim report</h2><label>Report<select name="kind" disabled><option>Memuat…</option></select></label>
       <div class="segs" role="radiogroup" aria-label="Periode">${P.map(([k, l], i) => `<label><input type="radio" name="per" value="${k}"${i ? '' : ' checked'}><span>${l}</span></label>`).join('')}</div>
       <div data-dates></div>
-      <label>Kirim ke<select name="to">${[...S.rooms].sort((a, b) => (a.kind === 'dm') - (b.kind === 'dm')).map((r) => `<option value="${esc(r.id)}">${esc(title(r))} (${r.people.length} orang)</option>`).join('')}</select></label>
+      <label>Kirim ke<select name="to" required><option value="" data-none hidden>Pilih topik atau orang</option>${[...folders(), { id: '', name: 'Lainnya' }].map((x) => { const l = S.rooms.filter((r) => r.folder === x.id); return l.length ? `<optgroup label="${esc(x.name)}">${l.map((r) => `<option value="${esc(r.id)}">${esc(title(r))} (${r.people.length} orang)</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label>
       <label>Isi pesan<textarea name="text" maxlength="8000" disabled></textarea></label>
       <div class="ck"><label><input type="checkbox" name="pdf" checked>Lampirkan PDF</label><button class="btn sm" type="button" data-see disabled>Lihat PDF</button></div>
       <p class="muted" data-say role="status">Memuat data dashboard…</p>${foot('Kirim')}`, async () => {
@@ -482,7 +554,11 @@
       } catch (e) { if (mine === turn && d.isConnected) fail(e.message); }
     }
     const later = () => { turn++; made = pdf = null; go.disabled = see.disabled = true; clearTimeout(t); t = setTimeout(build, 250); };
-    const home = () => { const h = kit.list().find((x) => x.key === f().kind.value)?.home; f().to.value = [h, here, 'umum'].find((x) => get(x)) || S.rooms[0]?.id; };
+    const home = () => {
+      const h = kit.list().find((x) => x.key === f().kind.value)?.home, none = $('[data-none]', d);
+      // the combined report holds the finance numbers too, so the place to send it is always chosen by hand
+      none.hidden = !!h; f().to.value = h ? [h, here, 'umum'].find((x) => get(x)) || S.rooms[0]?.id : '';
+    };
     drawDates();
     $('form', d).addEventListener('change', (e) => {
       const n = e.target.name;
@@ -509,22 +585,24 @@
   function schedule(ms) {
     clearTimeout(timer); if (!S) return;
     const idle = Date.now() - lastTouch;
-    timer = setTimeout(sync, ms ?? (away() ? 30000 : idle > 300000 ? 20000 : idle > 60000 ? 8000 : 3000));
+    timer = setTimeout(sync, ms ?? (document.hidden ? 30000 : away() ? 10000 : idle > 300000 ? 20000 : idle > 60000 ? 8000 : 3000));
   }
   async function sync() {
     if (busySync || !S) return;
-    busySync = true; const g = gen, id = room, me = token;
+    busySync = true; const g = gen, id = room, me = token, shown = since ? [...msgs.keys()] : [];
     try {
-      const b = await api({ a: 'sync', room: since ? id : '', since: since || new Date().toISOString() });
+      const b = await api({ a: 'sync', room: since ? id : '', since: since || new Date().toISOString(), first: shown.length ? Math.min(...shown) : 0 });
       if (!S || token !== me) return;
       const before = new Map(S.rooms.map((r) => [r.id, r.lastId]));
-      S.rooms = b.rooms; S.people = b.people;
+      S.rooms = b.rooms; S.people = b.people; S.folders = b.folders;
       if (id && !get(id) && room === id) { toast('Topik ini sudah tidak bisa dibuka'); gen++; room = ''; closeInfo(); $('#app').classList.remove('open'); drawChat(); }
       if (g === gen && since && id) {
         since = b.now;
         // only messages newer than the oldest one shown: older ones come with "Pesan sebelumnya"
         const first = msgs.size ? Math.min(...msgs.keys()) : 0;
         b.messages.filter((m) => !more || m.id >= first).forEach((m) => msgs.set(m.id, m));
+        // a full answer (1000) says nothing about messages older than its last one
+        if (b.ids) { const alive = new Set(b.ids), from = b.ids.length < 1000 ? 0 : b.ids[b.ids.length - 1]; drop(shown.filter((x) => x >= from && !alive.has(x))); }
         const mineRead = reads.find((x) => x.user_id === S.me.id); reads = b.reads;
         if (mineRead && !reads.some((x) => x.user_id === S.me.id && x.last_id >= mineRead.last_id)) reads = [...reads.filter((x) => x.user_id !== S.me.id), mineRead];
         if (JSON.stringify(pinned) !== JSON.stringify(b.pinned)) { pinned = b.pinned; drawPin(); }

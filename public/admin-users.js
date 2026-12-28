@@ -14,7 +14,7 @@
     finance: ['Finance', 'Keuangan, biaya, penjualan (lihat), ringkasan'],
     viewer: ['Viewer', 'Hanya lihat Ringkasan (penjualan & iklan), tidak bisa mengubah apa pun'],
   };
-  let users = [];
+  let users = [], waiting = [];
   const ROLE_COLOR = { admin: '#111318', ecommerce: '#2a78d6', cs: '#e8a200', offline: '#6250d6', gudang: '#0e8a4f', creative: '#e87ba4', marketing: '#eb6834', finance: '#1baf7a', viewer: '#8a8f99' };
   const st = { q: '', role: '' };
   const num = (n) => Number(n || 0).toLocaleString('id-ID');
@@ -32,8 +32,10 @@
       <div class="st-cards u-cards">
         <div class="st-card hero"><span>Pengguna tim</span><b>${num(users.length)}</b><small>${num(users.filter((u) => u.active).length)} aktif</small></div>
         <div class="st-card"><span>Nonaktif</span><b>${num(users.filter((u) => !u.active).length)}</b><small>tidak bisa login</small></div>
-        <div class="st-card"><span>Owner</span><b>admin</b><small>akun bawaan, selalu bisa masuk</small></div>
+        <div class="st-card"><span>Admin utama</span><b>admin</b><small>akun bawaan, selalu bisa masuk</small></div>
       </div>
+      ${waiting.length ? `<section class="panel solid u-wait"><div class="panel-head"><div><h2>Menunggu persetujuan</h2><p>Belum bisa masuk sampai disetujui. Pastikan orangnya memang tim Ballop.</p></div></div>
+        ${waiting.map((s) => `<div class="u-req"><span class="u-main"><b>${esc(s.name)}</b><small>@${esc(s.username)} · ${esc(new Date(s.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></span>${roleChip(s.role)}<button class="btn sm" type="button" data-no="${esc(s.id)}">Tolak</button><button class="btn sm primary" type="button" data-ok="${esc(s.id)}">Setujui</button></div>`).join('')}</section>` : ''}
       <div class="st-chips"><button type="button" class="chip${!st.role ? ' on' : ''}" data-urole="">Semua <i>${num(users.length)}</i></button>${Object.entries(ROLE_INFO).map(([k, [l]]) => `<button type="button" class="chip${st.role === k ? ' on' : ''}" data-urole="${k}">${l} <i>${num(count(k))}</i></button>`).join('')}</div>
       <div class="st-filters solid"><label class="grow">Cari<input type="search" id="uQ" placeholder="Nama atau username…" value="${esc(st.q)}"></label></div>
       <div class="u-grid">${list.map((u) => `
@@ -42,6 +44,13 @@
           <span class="u-main"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}</small><span class="u-roles">${u.roles.map(roleChip).join('')}</span></span>
           <span class="badge ${u.active ? 'live' : 'bad'}">${u.active ? 'Aktif' : 'Nonaktif'}</span>
         </button>`).join('') || `<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px">${users.length ? 'Tidak ada pengguna di filter ini.' : 'Belum ada pengguna tim. Klik “+ Tambah pengguna”.'}</p>`}</div>`;
+    const req = (id) => waiting.find((s) => s.id === id);
+    $$('[data-ok]', v).forEach((b) => b.addEventListener('click', () => approve(req(b.dataset.ok))));
+    $$('[data-no]', v).forEach((b) => b.addEventListener('click', async () => {
+      const s = req(b.dataset.no);
+      if (!confirm(`Tolak pendaftaran "${s.username}"? Datanya dihapus, orangnya harus daftar ulang.`)) return;
+      b.disabled = true; if (!(await decide({ id: s.id, ok: false }, 'Pendaftaran ditolak'))) b.disabled = false;
+    }));
     $('#uAdd').addEventListener('click', () => openForm(null));
     $('#uRoles').addEventListener('click', rolesPopup);
     $$('[data-urole]', v).forEach((b) => b.addEventListener('click', () => { st.role = b.dataset.urole; render(); }));
@@ -63,6 +72,33 @@
       <p class="muted small">Akun <b>admin</b> bawaan (password dari Pengaturan / env) selalu bisa masuk dan tidak tampil di daftar.</p></div></div>`);
   }
 
+  // ---------- people who signed up at /register ----------
+  const mark = () => { const n = $('.nav[data-view="users"]'); if (waiting.length) n.dataset.count = waiting.length; else delete n.dataset.count; };
+  async function decide(body, msg) {
+    try { const r = await api('/api/signups', json('POST', body)); users = r.users; waiting = r.signups; mark(); render(); toast(msg); return true; } catch (e) { toast(e.message, true); return false; }
+  }
+  function approve(s) {
+    const box = popup(`<form class="raw-card u-pop"><header><div><span class="muted small">@${esc(s.username)}</span><h2>${esc(s.name)}</h2></div><button class="btn sm" type="button" data-close>✕</button></header>
+      <div class="raw-body"><h3 class="cs-h">Role / akses menu</h3>${picks([s.role])}</div>
+      <footer><span class="spacer"></span><button class="btn sm" type="button" data-close>Batal</button><button class="btn sm primary" type="submit">Setujui</button></footer></form>`);
+    const form = box.querySelector('form'), go = form.querySelector('[type=submit]');
+    wirePicks(form);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const roles = $$('input[name="role"]:checked', form).map((c) => c.value);
+      if (!roles.length) { toast('Pilih minimal 1 role', true); return; }
+      go.disabled = true;
+      if (await decide({ id: s.id, ok: true, roles }, 'Akun disetujui')) box.remove(); else go.disabled = false;
+    });
+  }
+  const picks = (on) => `<div class="u-picks">${Object.entries(ROLE_INFO).map(([k, [l, d]]) => `<label class="u-pick${on.includes(k) ? ' on' : ''}" style="--c:${ROLE_COLOR[k]}"><input type="checkbox" name="role" value="${k}"${on.includes(k) ? ' checked' : ''}><span><b>${l}</b><small>${esc(d)}</small></span></label>`).join('')}</div>`;
+  const wirePicks = (form) => $$('.u-pick input', form).forEach((c) => c.addEventListener('change', () => c.closest('.u-pick').classList.toggle('on', c.checked)));
+  document.addEventListener('admin:ready', async () => {
+    waiting = []; mark();
+    if (window.top !== window || !window.A.can('users')) return;
+    try { waiting = await api('/api/signups'); mark(); } catch { /* shown when the page is opened */ }
+  });
+
   // add / edit one user; saving sends the whole list like before
   function openForm(u) {
     const x = u ? structuredClone(u) : { username: '', name: '', roles: [], active: true, password: '' };
@@ -75,14 +111,14 @@
           <label class="full">${u ? 'Reset password (kosongkan kalau tidak diganti)' : 'Password (min. 8 karakter)'}<span class="u-pass"><input name="password" type="password" autocomplete="new-password" placeholder="${u ? '••••••••' : 'min. 8 karakter'}"><button class="btn sm" type="button" data-show>Lihat</button></span></label>
         </div>
         <h3 class="cs-h">Role / akses menu</h3>
-        <div class="u-picks">${Object.entries(ROLE_INFO).map(([k, [l, d]]) => `<label class="u-pick${x.roles.includes(k) ? ' on' : ''}" style="--c:${ROLE_COLOR[k]}"><input type="checkbox" name="role" value="${k}"${x.roles.includes(k) ? ' checked' : ''}><span><b>${l}</b><small>${esc(d)}</small></span></label>`).join('')}</div>
+        ${picks(x.roles)}
         <label class="u-switch"><input type="checkbox" name="active"${x.active ? ' checked' : ''}><i></i><span><b>Akun aktif</b><small>Nonaktifkan kalau orangnya sudah tidak di tim, tanpa menghapus akun.</small></span></label>
       </div>
       <footer>${u ? '<button class="btn sm danger" type="button" data-del>Hapus pengguna</button>' : ''}<span class="spacer"></span><button class="btn sm" type="button" data-close>Batal</button><button class="btn sm primary" type="submit">Simpan</button></footer>
     </form>`);
     const form = box.querySelector('form');
     form.elements.username.focus();
-    $$('.u-pick input', form).forEach((c) => c.addEventListener('change', () => c.closest('.u-pick').classList.toggle('on', c.checked)));
+    wirePicks(form);
     form.querySelector('[data-show]').addEventListener('click', (e) => { const p = form.elements.password; p.type = p.type === 'password' ? 'text' : 'password'; e.target.textContent = p.type === 'password' ? 'Lihat' : 'Sembunyikan'; });
     form.querySelector('[data-del]')?.addEventListener('click', async () => {
       if (!confirm(`Hapus pengguna "${u.username}"? Dia tidak bisa login lagi.`)) return;
@@ -110,7 +146,7 @@
 
   document.addEventListener('admin:view', async (e) => {
     if (e.detail !== 'users' || !window.A.can('users')) return;
-    try { users = await api('/api/users'); } catch (err) { toast(err.message, true); return; }
+    try { [users, waiting] = await Promise.all([api('/api/users'), api('/api/signups')]); mark(); } catch (err) { toast(err.message, true); return; }
     render();
   });
 })();

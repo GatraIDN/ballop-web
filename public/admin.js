@@ -34,8 +34,9 @@
   }
 
   async function api(path, opts = {}) {
-    const res = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${token}` } });
-    if (res.status === 401 && path !== '/api/login') { logout(); throw new Error('Sesi habis, login lagi'); }
+    const mine = token;
+    const res = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${mine}` } });
+    if (res.status === 401 && path !== '/api/login') { if (mine === token) logout(); throw new Error('Sesi habis, login lagi'); } // a late answer of an older session must not end the new one
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `Error ${res.status}`);
     return body;
@@ -121,9 +122,8 @@
 
   async function boot() {
     try {
-      me = await api('/api/me');
-      [products, settings, events, gallery] = await Promise.all([
-        api('/api/products?all=1'), api('/api/settings'), api('/api/events?all=1'), api('/api/gallery?all=1'),
+      [me, products, settings, events, gallery] = await Promise.all([
+        api('/api/me'), api('/api/products?all=1'), api('/api/settings'), api('/api/events?all=1'), api('/api/gallery?all=1'),
       ]);
     } catch { return; }
     $('#login').hidden = true;
