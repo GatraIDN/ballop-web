@@ -97,8 +97,8 @@
   const banks = () => P.cash.banks || [{ id: 'hana', name: 'Bank Hana IDR' }, { id: 'bca', name: 'Bank BCA IDR' }, { id: 'cash', name: 'Cash box' }];
   const bankName = (id) => (banks().find((b) => b.id === id) || { name: id }).name;
   const opening = (acc, before) => (P.cash.opening?.[acc] || 0) + sum(P.cash.rows.filter((r) => r.acc === acc && r.date < before), (r) => r.in - r.out);
-  function cashSummary(ym, day) {
-    const from = day || `${ym}-01`, to = day || eom(ym);
+  function cashSummary(ym, day, end) {
+    const from = day || `${ym}-01`, to = end || day || eom(ym);
     return banks().map((b) => {
       const rows = P.cash.rows.filter((r) => r.acc === b.id && r.date >= from && r.date <= to);
       const o = opening(b.id, from), i = sum(rows, (r) => r.in), x = sum(rows, (r) => r.out);
@@ -420,19 +420,20 @@
   }
 
   // ---------- PDF (shared A4 template, public/pdf-report.js) ----------
+  function cashHtml(S, per) {
+    const R = window.PdfReport, E = R.esc, M = (n) => R.rp(n);
+    const tot = (k) => sum(S, (x) => x[k]);
+    let out = R.h2('A. Cash Summary', E(per)) + R.table([['Rekening'], ['Saldo awal', 1], ['Masuk', 1], ['Keluar', 1], ['Saldo akhir', 1]],
+      S.map((b) => [`<b>${E(b.name)}</b> ${E(b.no || '')}`, M(b.open), M(b.in), M(b.out), `<b>${M(b.close)}</b>`]), ['Total IDR', M(tot('open')), M(tot('in')), M(tot('out')), M(tot('close'))]);
+    out += R.h2('B. Cash In / Out Details');
+    S.forEach((b) => { let run = b.open; const rows = [...b.rows].sort((x, y) => x.date.localeCompare(y.date)).map((r) => [dLabel(r.date), E(r.desc) + (r.note ? `<br><small>${E(r.note)}</small>` : ''), r.in ? M(r.in) : '', r.out ? M(r.out) : '', M((run += r.in - r.out)), E(r.voucher)]);
+      if (rows.length) out += `<h3 style="margin:10px 0 4px;font-size:11px">${E(b.name)}</h3>` + R.table([['Tanggal'], ['Keterangan'], ['Masuk', 1], ['Keluar', 1], ['Saldo', 1], ['Voucher']], rows, ['', 'Total', M(b.in), M(b.out), M(b.close), '']); });
+    return out;
+  }
   function pdf() {
     const R = window.PdfReport; if (!R) return toast('Template PDF belum termuat');
     const E = R.esc, M = (n) => R.rp(n), per = perLabel(), meta = [['Perusahaan', 'PT GTS Ballop Indonesia'], ['Periode', E(per)]];
-    const cashPart = () => {
-      const S = cashSummary(st.ym, st.day);
-      const tot = (k) => sum(S, (x) => x[k]);
-      let out = R.h2('A. Cash Summary', E(per)) + R.table([['Rekening'], ['Saldo awal', 1], ['Masuk', 1], ['Keluar', 1], ['Saldo akhir', 1]],
-        S.map((b) => [`<b>${E(b.name)}</b> ${E(b.no || '')}`, M(b.open), M(b.in), M(b.out), `<b>${M(b.close)}</b>`]), ['Total IDR', M(tot('open')), M(tot('in')), M(tot('out')), M(tot('close'))]);
-      out += R.h2('B. Cash In / Out Details');
-      S.forEach((b) => { let run = b.open; const rows = [...b.rows].sort((x, y) => x.date.localeCompare(y.date)).map((r) => [dLabel(r.date), E(r.desc) + (r.note ? `<br><small>${E(r.note)}</small>` : ''), r.in ? M(r.in) : '', r.out ? M(r.out) : '', M((run += r.in - r.out)), E(r.voucher)]);
-        if (rows.length) out += `<h3 style="margin:10px 0 4px;font-size:11px">${E(b.name)}</h3>` + R.table([['Tanggal'], ['Keterangan'], ['Masuk', 1], ['Keluar', 1], ['Saldo', 1], ['Voucher']], rows, ['', 'Total', M(b.in), M(b.out), M(b.close), '']); });
-      return out;
-    };
+    const cashPart = () => cashHtml(cashSummary(st.ym, st.day), per);
     const taskPart = () => {
       const d = taskDay(), rec = taskRec(d);
       return R.h2('Daily task Finance', dLabel(d)) + R.table([['Status'], ['Tugas'], ['Data'], ['Catatan']], taskList().map((t) => [rec.done.includes(t.id) ? '<b style="color:#0f7b3f">✓ Selesai</b>' : '<span style="color:#b45309">Belum</span>', E(t.label), E(taskHint(t.id, d)), E(rec.note?.[t.id] || '')]))
@@ -485,6 +486,16 @@
       const box = $('[data-task="report"]', $('#view-fin'));
       if (st.tab === 'task' && taskDay() === d && box && !box.checked) { box.checked = true; saveTask(); }
     } });
+  }
+
+  // cash and tasks of any period, for the report pop-up of /reporting (admin-report.js); call load() first
+  function spanReport(from, to, by) {
+    const R = window.PdfReport, E = R.esc, M = (n) => R.rp(n), S = cashSummary('', from, to), one = from === to, per = one ? dLabel(from) : `${dLabel(from)} – ${dLabel(to)}`;
+    const days = (P.tasks.rows || []).filter((r) => r.date >= from && r.date <= to), L = taskList().map((t) => ({ label: t.label, id: t.id, done: days.filter((d) => d.done.includes(t.id)).length, notes: days.filter((d) => d.note?.[t.id]).map((d) => (one ? '' : `${dLabel(d.date)}: `) + d.note[t.id]) }));
+    const body = R.tiles([...S.map((b) => R.tile(E(b.name), M(b.close), `in ${R.num(b.in)} · out ${R.num(b.out)}`)), R.tile('Total kas & bank', M(sum(S, (b) => b.close)), E(per), true)], S.length + 1) + cashHtml(S, per)
+      + R.h2('Daily task Finance', `${days.length} hari terisi`) + R.table([['Tugas'], ['Selesai', 1], ['Catatan']], L.map((t) => [E(t.label), `${t.done} dari ${days.length} hari`, t.notes.map(E).join('<br>')]));
+    R.open({ title: 'Finance Report', period: per, meta: [['Perusahaan', 'PT GTS Ballop Indonesia'], ['Periode', E(per)], ['Dibuat oleh', E(by)]], body, sign: ['Dibuat oleh (Finance)', 'Diperiksa', 'Disetujui'], note: 'Sumber: Dashboard Finance BALLOP' });
+    return { cash: S.map((b) => ({ name: b.name, in: b.in, out: b.out, close: b.close })), tasks: L, days: days.length, last: P.cash.rows.reduce((a, r) => (r.date > a ? r.date : a), '') };
   }
 
   // ---------- page ----------
@@ -594,6 +605,6 @@
     render.done = true;
     draw();
   }
-  window.FinDash = { calc, load: () => load(true), show(tab, ym, day = '') { st.tab = tab; if (ym) st.ym = ym; st.day = day; draw(); }, pdf: () => pdf(), get data() { return P; } };
+  window.FinDash = { spanReport, calc, load: () => load(true), show(tab, ym, day = '') { st.tab = tab; if (ym) st.ym = ym; st.day = day; draw(); }, pdf: () => pdf(), get data() { return P; } };
   B.registerView('fin', render);
 })();

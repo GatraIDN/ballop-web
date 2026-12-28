@@ -415,16 +415,17 @@
   addEventListener('beforeunload', (e) => { if (kpi) e.preventDefault(); });
 
   // ---------- PDF ----------
-  function pdf(kind, { to, by, job, tasks, multi, secret, per, days }) {
+  // span: text of a chosen period (admin-report.js); `from` only matters for reports that can start on any date (CS)
+  function pdf(kind, { from, to, by, job, tasks, multi, secret, per, days, span }) {
     const own = kinds[kind];
     if (!ready() || (own && !own.ready())) { toast('Data report masih dimuat, coba lagi sebentar', true); return; }
     if (kind === 'cc' && kpi) { toast('Simpan atau batalkan perubahan KPI dulu sebelum export', true); return; }
-    if (own?.pdf) { own.pdf({ to, per, by, days }); return; } // its own layout (CS slides)
+    if (own?.pdf) { own.pdf({ from, to, per, by, days }); return; } // its own layout (CS slides)
     const secs = (own ? own.sections(to) : kind === 'bd' ? bdSections(to) : ccSections(to)).filter((s) => !s.secret || secret);
-    const list = [...(tasks ? [{ key: 'task', title: multi ? 'Completed Tasks' : 'Daily Task', about: multi ? 'Daily, weekly and monthly tasks' : 'Tasks completed on this date', period: P.longDate(to), color: '#15171c', body: tasks, plain: true }] : []), ...secs];
+    const list = [...(tasks ? [{ key: 'task', title: multi ? 'Completed Tasks' : 'Daily Task', about: multi ? 'Daily, weekly and monthly tasks' : span ? 'Tasks completed in this period' : 'Tasks completed on this date', period: span || P.longDate(to), color: '#15171c', body: tasks, plain: true }] : []), ...secs];
     const name = `${job} Report`;
     const toc = `<div class="toc">${list.map((s, i) => `<a href="#part-${s.key}" style="--c:${s.color}"><b>${i + 1}</b><span><strong>${s.title}</strong><small>${s.about}</small></span><em>${esc(s.period)}</em></a>`).join('')}</div>`;
-    P.open({ title: name, period: P.longDate(to), meta: [['Report date', P.longDate(to)], ['Position', job], ['Prepared by', esc(by || '–')]], fileName: `BALLOP ${name} ${to}`,
+    P.open({ title: name, period: span || P.longDate(to), meta: [span ? ['Period', span] : ['Report date', P.longDate(to)], ['Position', job], ['Prepared by', esc(by || '–')]], fileName: `BALLOP ${name} ${to}`,
       body: `<style>${css}</style>${P.h2('What is in this report')}${toc}<div class="access"><span>All data can be accessed at</span><a href="https://ballop.web.id/admin">ballop.web.id/admin</a></div>
         ${list.map((s, i) => `<section class="part${s.plain && multi ? ' multi' : ''}" id="part-${s.key}" style="--c:${s.color}"><div class="part-head"><b>${i + 1}</b><div><h1>${s.title}</h1><p>${s.about}</p></div><span>${esc(s.period)}</span></div>${s.plain ? s.body : `<div class="dv pdf s-${s.key}"><div class="dv-sec">${s.body}</div></div>`}</section>`).join('')}`,
       note: 'All data can be accessed at <a href="https://ballop.web.id/admin">ballop.web.id/admin</a>.' });

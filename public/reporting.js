@@ -14,6 +14,11 @@
   let reply = null, edit = null, infoOpen = false, timer = 0, busySync = false, lastTouch = Date.now(), sending = false;
   const drafts = new Map(), old = new Map(), pics = new Map(); // unsent text per room; quoted messages that are not on screen; picture links
 
+  // inside the floating panel of the dashboard (admin-bubble.js): away = the tab is hidden or the panel is closed
+  const panel = window.frameElement?.id === 'chatFrame' ? window.frameElement : null;
+  if (panel) document.documentElement.classList.add('panel');
+  const away = () => document.hidden || (!!panel && getComputedStyle(panel).visibility === 'hidden');
+
   function toast(t, bad) { const el = $('#toast'); el.textContent = t; el.className = `toast on${bad ? ' err' : ''}`; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = 'toast'; }, bad ? 5000 : 2500); }
   async function api(q, body) {
     const mine = token;
@@ -47,6 +52,7 @@
   async function boot() {
     S = await api({ a: 'boot' });
     $('#login').hidden = true; $('#app').hidden = false;
+    $('#report').hidden = !canWrite();
     drawMe(); drawRooms(); drawChat();
     const want = decodeURIComponent(location.hash.slice(1));
     if (S.rooms.some((r) => r.id === want)) open(want);
@@ -94,6 +100,7 @@
     const html = `<div class="grp">Topik${plus('room', 'Buat topik')}</div>${top.map(roomBtn).join('')}<div class="grp">Chat pribadi${plus('dm', 'Mulai chat')}</div>${dms.map(roomBtn).join('') || '<p class="muted" style="padding:4px 8px;font-size:13px">Belum ada chat pribadi.</p>'}`;
     if (drawRooms.last !== html || !$('#rooms').children.length) { const y = $('#rooms').scrollTop; $('#rooms').innerHTML = html; $('#rooms').scrollTop = y; drawRooms.last = html; }
     const n = S.rooms.reduce((a, r) => a + r.unread, 0);
+    if (panel) parent.postMessage({ ballopUnread: n }, location.origin);
     document.title = `${n ? `(${n}) ` : ''}BALLOP Reporting`;
   }
   $('#rooms').addEventListener('click', (e) => {
@@ -148,7 +155,7 @@
   // read = really on screen: the tab is visible and the list is at its end
   function markRead() {
     const r = S && get(room), last = Math.max(0, ...msgs.keys());
-    if (!r || !last || document.hidden || !atEnd() || (reads.find((x) => x.user_id === S.me.id)?.last_id || 0) >= last) return;
+    if (!r || !last || away() || !atEnd() || (reads.find((x) => x.user_id === S.me.id)?.last_id || 0) >= last) return;
     reads = [...reads.filter((x) => x.user_id !== S.me.id), { user_id: S.me.id, last_id: last }];
     r.unread = r.mentions = 0; drawRooms();
     post({ a: 'read', room, id: last }).catch(() => {});
@@ -388,11 +395,121 @@
   async function startDm(ids) { const { id } = await post({ a: 'dm', members: ids }); await refresh(); if (innerWidth <= 1080) closeInfo(); open(id); }
   const dmDialog = () => dialog(`<h2>Mulai chat</h2><p class="muted">Pilih satu orang, atau sampai 9 orang untuk grup kecil.</p>${pickList()}${foot('Mulai chat')}`, async (d) => { const ids = picked(d); if (!ids.length) throw new Error('Pilih minimal 1 orang'); await startDm(ids); });
 
+  // ---------- send a report of the dashboard ----------
+  // The admin runs in a hidden frame and makes the report (admin-report.js), so numbers and access rights are those of the dashboard.
+  // The frame is new for every pop-up: a report always uses the latest data.
+  function reportKit(d) {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1; frame.src = '/admin?report=1';
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1280px;height:800px;border:0';
+    document.body.append(frame); d.addEventListener('close', () => frame.remove());
+    return new Promise((ok, no) => {
+      const t0 = Date.now(), look = () => {
+        if (!frame.isConnected) return;
+        const kit = frame.contentWindow?.ReportKit;
+        if (kit?.ready) ok(kit); else if (Date.now() - t0 > 60000) no(new Error('Data dashboard tidak bisa dimuat. Tutup lalu coba lagi.')); else setTimeout(look, 150);
+      };
+      look();
+    });
+  }
+  const ymd = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  function reportDialog() {
+    const now = ymd(new Date()), P = [['day', 'Harian'], ['week', 'Mingguan'], ['month', 'Bulanan'], ['custom', 'Custom']];
+    const here = room; let kit = null, made = null, pdf = null, busy = false, turn = 0, t = 0;
+    const d = dialog(`<h2>Kirim report</h2><label>Report<select name="kind" disabled><option>Memuat…</option></select></label>
+      <div class="segs" role="radiogroup" aria-label="Periode">${P.map(([k, l], i) => `<label><input type="radio" name="per" value="${k}"${i ? '' : ' checked'}><span>${l}</span></label>`).join('')}</div>
+      <div data-dates></div>
+      <label>Kirim ke<select name="to">${[...S.rooms].sort((a, b) => (a.kind === 'dm') - (b.kind === 'dm')).map((r) => `<option value="${esc(r.id)}">${esc(title(r))} (${r.people.length} orang)</option>`).join('')}</select></label>
+      <label>Isi pesan<textarea name="text" maxlength="8000" disabled></textarea></label>
+      <div class="ck"><label><input type="checkbox" name="pdf" checked>Lampirkan PDF</label><button class="btn sm" type="button" data-see disabled>Lihat PDF</button></div>
+      <p class="muted" data-say role="status">Memuat data dashboard…</p>${foot('Kirim')}`, async () => {
+      const el = f(), to = el.to.value, text = el.text.value.trim(), withPdf = el.pdf.checked;
+      if (!made) throw new Error('Report belum siap');
+      if (!text && !withPdf) throw new Error('Isi pesan atau lampirkan PDF');
+      lock(true);
+      try {
+        let file;
+        if (withPdf) {
+          const blob = await makePdf(), type = 'application/pdf';
+          if (blob.size > S.maxFile) throw new Error(`PDF lebih dari ${size(S.maxFile)}`);
+          say('Mengirim PDF…');
+          const up = await post({ a: 'upload', room: to, type, size: blob.size });
+          const res = await fetch(up.uploadUrl, { method: 'PUT', headers: { 'Content-Type': type, 'x-upsert': 'false' }, body: blob });
+          if (!res.ok) throw new Error(`PDF gagal diupload (${res.status})`);
+          file = { path: up.path, name: `${made.name}.pdf`, type };
+        }
+        say('Mengirim pesan…');
+        await post({ a: 'send', room: to, text, file });
+      } finally { lock(false); say(''); }
+      toast('Report terkirim'); await tryDo(refresh);
+      if (S) open(to);
+    });
+    d.classList.add('wide');
+    const f = () => $('form', d).elements, go = $('.primary', d), see = $('[data-see]', d);
+    const say = (x) => { $('[data-say]', d).textContent = x; };
+    const lock = (on) => { busy = on; [...f()].forEach((x) => { x.disabled = on; }); };
+    const makePdf = async () => { if (!pdf) { const m = made; say('Membuat PDF…'); const b = await window.ReportPdf.make(m.html); if (m === made) pdf = b; say(''); return b; } return pdf; };
+    d.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
+    d.addEventListener('click', (e) => { if (busy) e.stopImmediatePropagation(); }, true);
+    go.disabled = true;
+
+    const drawDates = () => {
+      const p = f().per.value, inp = (n, l, type, v) => `<label>${l}<input type="${type}" name="${n}" value="${v}" max="${type === 'month' ? now.slice(0, 7) : now}" required></label>`;
+      $('[data-dates]', d).innerHTML = p === 'custom' ? `<div class="two">${inp('a', 'Dari tanggal', 'date', `${now.slice(0, 7)}-01`)}${inp('b', 'Sampai tanggal', 'date', now)}</div>`
+        : p === 'month' ? inp('b', 'Bulan', 'month', now.slice(0, 7)) : inp('b', p === 'week' ? '7 hari sampai tanggal' : 'Tanggal', 'date', now);
+    };
+    const dates = () => {
+      const p = f().per.value, b = f().b.value; if (!b) return null;
+      if (p === 'custom') return f().a.value ? [f().a.value, b] : null;
+      if (p === 'day') return [b, b];
+      const [y, m, x] = b.split('-').map(Number);
+      if (p === 'week') return [ymd(new Date(y, m - 1, x - 6)), b];
+      const end = ymd(new Date(y, m, 0)); return [`${b}-01`, end > now ? now : end];
+    };
+    async function build() {
+      const mine = ++turn, w = dates();
+      made = pdf = null; go.disabled = see.disabled = f().text.disabled = true; $('.err', d).textContent = '';
+      if (!kit) return;
+      const fail = (x) => { f().text.value = ''; say(''); $('.err', d).textContent = x; };
+      if (!w) { fail('Pilih tanggal dulu'); return; }
+      if (w[0] > w[1]) { fail('Tanggal awal harus sebelum tanggal akhir'); return; }
+      if (w[1] > now) { fail('Tanggal tidak boleh lewat dari hari ini'); return; }
+      say('Menyiapkan report…');
+      try {
+        const m = await kit.make(f().kind.value, w[0], w[1]);
+        if (mine !== turn || !d.isConnected) return;
+        made = m; f().text.value = m.text; say(''); go.disabled = see.disabled = f().text.disabled = false;
+      } catch (e) { if (mine === turn && d.isConnected) fail(e.message); }
+    }
+    const later = () => { turn++; made = pdf = null; go.disabled = see.disabled = true; clearTimeout(t); t = setTimeout(build, 250); };
+    const home = () => { const h = kit.list().find((x) => x.key === f().kind.value)?.home; f().to.value = [h, here, 'umum'].find((x) => get(x)) || S.rooms[0]?.id; };
+    drawDates();
+    $('form', d).addEventListener('change', (e) => {
+      const n = e.target.name;
+      if (n === 'per') drawDates();
+      if (n === 'kind') home();
+      if (['per', 'kind', 'a', 'b'].includes(n)) later();
+    });
+    see.onclick = async () => {
+      const tab = window.open('', '_blank'); // opened first, otherwise the browser blocks it
+      lock(true);
+      try { const u = URL.createObjectURL(await makePdf()); if (tab) tab.location = u; setTimeout(() => URL.revokeObjectURL(u), 600000); } catch (e) { tab?.close(); say(''); toast(e.message, true); } finally { lock(false); }
+    };
+    reportKit(d).then((k) => {
+      const list = k.list(), sel = f().kind;
+      if (!list.length) { say(''); sel.innerHTML = '<option>Tidak ada</option>'; $('.err', d).textContent = 'Akun ini belum punya akses ke report mana pun. Minta admin mengatur aksesnya di dashboard.'; return; }
+      kit = k; sel.innerHTML = list.map((x) => `<option value="${x.key}">${esc(x.name)}</option>`).join(''); sel.disabled = false;
+      const mineFirst = list.find((x) => x.home === here); if (mineFirst) sel.value = mineFirst.key;
+      home(); build();
+    }).catch((e) => { say(''); $('.err', d).textContent = e.message; });
+  }
+  $('#report').addEventListener('click', reportDialog);
+
   // ---------- news from the server ----------
   function schedule(ms) {
     clearTimeout(timer); if (!S) return;
     const idle = Date.now() - lastTouch;
-    timer = setTimeout(sync, ms ?? (document.hidden ? 30000 : idle > 300000 ? 20000 : idle > 60000 ? 8000 : 3000));
+    timer = setTimeout(sync, ms ?? (away() ? 30000 : idle > 300000 ? 20000 : idle > 60000 ? 8000 : 3000));
   }
   async function sync() {
     if (busySync || !S) return;
@@ -414,7 +531,7 @@
         drawList(); markRead();
       }
       drawRooms();
-      if (notifyOn() && (document.hidden || !document.hasFocus())) {
+      if (notifyOn() && (away() || !document.hasFocus())) {
         S.rooms.filter((r) => r.unread && r.lastId > (before.get(r.id) || 0)).slice(0, 3).forEach((r) => {
           const n = new Notification(title(r), { body: `${r.lastBy}: ${r.lastText || r.lastFile}`, tag: r.id, icon: '/img/ballop-mark-dark.png' });
           n.onclick = () => { window.focus(); if (S) open(r.id); n.close(); };
@@ -423,7 +540,7 @@
     } catch { /* offline for a moment: the next round tries again */ } finally { busySync = false; schedule(); }
   }
   ['pointerdown', 'keydown', 'focus'].forEach((x) => addEventListener(x, () => { const was = Date.now() - lastTouch > 60000; lastTouch = Date.now(); if (was) schedule(0); }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { lastTouch = Date.now(); schedule(0); markRead(); } });
+  document.addEventListener('visibilitychange', () => { if (!away() && S) { lastTouch = Date.now(); schedule(0); markRead(); } });
 
   if (token) boot().catch((e) => { if (token) { $('#login').hidden = false; $('#le').textContent = e.message; } });
   else $('#login').hidden = false;

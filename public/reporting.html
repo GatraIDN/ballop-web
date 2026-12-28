@@ -25,6 +25,7 @@
 <div id="app" class="app" hidden>
   <aside class="side">
     <header><img src="/img/ballop-wordmark-dark.png" alt="BALLOP"><a class="btn sm" id="toAdmin" href="/admin">Dashboard</a></header>
+    <button class="btn primary" id="report" type="button" hidden>Kirim report</button>
     <input id="find" type="search" placeholder="Cari pesan atau file" aria-label="Cari pesan atau file" autocomplete="off">
     <nav id="rooms" aria-label="Topik dan chat"></nav>
     <footer id="meBox"></footer>
@@ -33,6 +34,7 @@
   <aside class="info" id="info" hidden></aside>
 </div>
 <div id="toast" class="toast" role="status"></div>
+<script src="/report-pdf.js"></script>
 <script src="/reporting.js"></script>
 </body>
 </html>

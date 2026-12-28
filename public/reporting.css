@@ -36,6 +36,8 @@ label input, label textarea, label select { font-weight: 400; font-size: 14px; }
 .side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: #fafafa; }
 .side header { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px; }
 .side header img { height: 19px; }
+.panel #toAdmin, .panel #logout { display: none; }
+.side > .btn { margin: 0 12px 10px; }
 .side > input { width: auto !important; margin: 0 12px 8px; }
 #rooms { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 12px; }
 .grp { display: flex; align-items: center; justify-content: space-between; padding: 14px 8px 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -135,6 +137,18 @@ dialog::backdrop { background: rgba(10, 10, 10, .45); }
 dialog form { display: grid; gap: 14px; padding: 22px; }
 dialog h2 { font-size: 19px; letter-spacing: -.02em; }
 dialog .people { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.segs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 11px; background: var(--soft-2); }
+.segs label { display: block; position: relative; }
+.segs input { position: absolute; opacity: 0; inset: 0; }
+.segs span { display: block; padding: 7px 4px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 13px; cursor: pointer; }
+.segs input:checked + span { background: var(--ink); color: #fff; }
+.segs input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+dialog.wide { width: min(600px, calc(100vw - 24px)); }
+dialog.wide textarea { min-height: 200px; resize: vertical; font-size: 13px; }
+.ck { display: flex; align-items: center; gap: 10px; }
+.ck label { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.ck input { width: 18px; height: 18px; accent-color: var(--ink); }
 dialog .foot { display: flex; justify-content: flex-end; gap: 8px; }
 .toast { position: fixed; left: 50%; bottom: 26px; z-index: 50; transform: translate(-50%, 20px); padding: 10px 18px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; opacity: 0; pointer-events: none; transition: .2s; max-width: calc(100vw - 32px); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }

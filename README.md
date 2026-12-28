@@ -35,6 +35,9 @@ Restore backup online dibatasi ±4,5 MB per request oleh Vercel.
 
 ## Chat tim (`/reporting`)
 
+- Tombol **Kirim report** (`admin-report.js` + `reportDialog` di `reporting.js`): pilih report dan periode harian, mingguan, bulanan, atau custom. Report dibuat oleh `/admin` di frame tersembunyi, jadi angka dan hak akses sama dengan dashboard.
+- Bubble chat di dashboard (`admin-bubble.js`) membuka `/reporting` dalam panel.
+
 Akun dan role sama dengan admin. Topik "Umum" untuk semua, topik divisi untuk role-nya + admin, topik privat dan chat pribadi hanya anggotanya.
 Tombol **Kirim daily report** di daily task tiap divisi (Finance: tab Daily task) mengirim teks + PDF ke topik divisi.
 

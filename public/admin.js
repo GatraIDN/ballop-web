@@ -66,6 +66,7 @@
   });
 
   function logout() {
+    document.dispatchEvent(new CustomEvent('admin:logout'));
     token = '';
     store.set('');
     $('#app').hidden = true;
@@ -789,5 +790,6 @@
     },
   };
 
-  if (token) boot();
+  // after every other admin script is there, so none of them misses admin:ready
+  if (token) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot(); }
 })();

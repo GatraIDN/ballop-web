@@ -511,12 +511,13 @@
   }
   const trendOf = (ym) => window.ChannelTrend.model({ orders: data.orders, settlements: data.settlements, ads: data.ads, ym, today: today(), V3, feeGroup: window.MarketImport.feeGroup });
   // daily = true adds the ads table per day (summary PDF only, not the combined daily report)
-  function salesReport(ym, daily) {
-    const R = window.PdfReport, T = V3.total, M = v3Month(ym);
+  // span = { from, to }: any period instead of the whole month, without the charts per day of the month
+  function salesReport(ym, daily, span) {
+    const R = window.PdfReport, T = V3.total, M = span ? V3.range(span.from, span.to, data.orders, data.settlements, window.MarketImport.feeGroup) : v3Month(ym);
     const label = (k) => { const [y, m] = shiftYm(ym, k).split('-'); return R.longDate(`${y}-${m}-01`).replace(/^1 /, ''); };
     const ads = daily ? data.ads.filter((a) => a.date >= M.from && a.date <= M.to) : [];
-    const mo = label(0), older = M.carryOver.some((r) => r.date < `${shiftYm(ym, -1)}-01`);
-    const prev = `${label(-1)}${older ? ' and earlier' : ''}`, n = (rows) => R.num(rows.length);
+    const mo = span ? R.period(M.from, M.to) : label(0), older = M.carryOver.some((r) => r.date < `${shiftYm(ym, -1)}-01`);
+    const prev = span ? 'earlier dates' : `${label(-1)}${older ? ' and earlier' : ''}`, n = (rows) => R.num(rows.length);
     const inc = (r) => T(r).income, gm = (r) => T(r).gmv, pcs = (x) => `${R.num(x)} pcs`;
     const cards = [
       ['Income', M.sales, inc, R.rp, `${n(M.sales)} orders made and paid out in ${mo}`],
@@ -534,11 +535,11 @@
       return `${R.h2(title, sub)}${R.table([['Channel'], ['Orders', 1], ['GMV', 1], ['Platform fee', 1], ['Shipping', 1], ['Affiliate', 1], ['Subsidy', 1], ['Income', 1]],
         V3.CH.map(([k]) => [`${R.dot(SALES_CH[k].color)}${SALES_CH[k].label}`, ...line(per[k])]), ['Total', ...line(t)])}`;
     };
-    return { key: { income: inc(M.income), gmv: gm(M.gmv), orders: M.gmv.length }, title: 'Sales Report', period: mo, meta: [['Period', R.period(M.from, M.to)], ['Channels', 'Shopee, TikTok Shop, Tokopedia']],
+    return { key: { income: inc(M.income), gmv: gm(M.gmv), orders: M.gmv.length, cancelled: M.cancelled.length, returned: M.returned.length }, title: 'Sales Report', period: mo, meta: [['Period', R.period(M.from, M.to)], ['Channels', 'Shopee, TikTok Shop, Tokopedia']],
       body: `<div class="sales-page"><style>.sales-page td { padding-top: 3px; padding-bottom: 3px; } .part-head + .sales-page > h2:first-of-type { display: none; }</style>${R.h2('Sales summary', mo)}${R.tiles(cards.map(([title, rows, fn, fmt, sub, hero]) => R.tile(title, fmt(fn(rows)), sub, hero)), 3)}
         <div class="avoid">${R.h2('By channel', mo)}${R.table([['Summary'], ...V3.CH.map(([k]) => [SALES_CH[k].label, 1]), ['Total', 1]], cards.map(([title, rows, fn, fmt]) => { const per = V3.byCh(rows, fn); return [title, ...V3.CH.map(([k]) => fmt(per[k])), `<b>${fmt(fn(rows))}</b>`]; }))}</div>
         ${part('Income details', `made and paid out in ${mo}`, M.sales)}${part('Carry over details', `earlier orders paid out in ${mo}`, M.carryOver)}
-        ${((m) => `<div class="avoid">${R.h2('GMV, NMV and NMV after ads per day', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}
+        ${span ? '' : ((m) => `<div class="avoid">${R.h2('GMV, NMV and NMV after ads per day', window.ChannelTrend.period(m, 'en'))}${window.ChannelTrend.html(m, 'en')}</div>`)(trendOf(ym))}
         ${ads.length ? window.AdsCal.byDate(ads, 'Ads by date') : ''}</div>`,
       note: 'Income = GMV − platform fee − shipping − affiliate + subsidy. On paid orders, GMV is after refunds. Ad costs taken from an order are in the platform fee. Balance adjustments are not included.' };
   }

@@ -58,7 +58,7 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: #0a0a
 .side-plan > i { background: #e0e0e3; }
 .side-plan > i u { background: #0a0a0a; }
 .side-show { background: #0a0a0a; border-radius: 10px; }
-.main { padding: 0; }
+.main { padding: 0 0 84px; }
 .topbar { top: 0; margin: 0; padding: 10px clamp(16px, 2vw, 32px); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: #fff; color: var(--ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .gx-search { color: var(--muted); }
 .gx-search input { background: #f5f5f6; border-color: transparent; color: var(--ink); border-radius: 10px; }
@@ -156,3 +156,23 @@ table.data tbody tr:hover { box-shadow: none; }
 .pp-key.pp-in, .fin-key.fk-in { background: #0a0a0a; } .pp-key.pp-out, .fin-key.fk-out { background: #a1a1aa; } .fin-key.fk-bal { background: #52525b; }
 .pp-detail tbody tr:hover td, .fin-lk td[data-cell]:hover, .data tr.on td { background: #f0f0f1; }
 .fin-lk tr.fin-head td { background: #f5f5f6; }
+
+/* floating chat (admin-bubble.js); below drawers and pop-ups */
+.cb[hidden] { display: none; }
+.cb-btn { position: fixed; right: 20px; bottom: 20px; z-index: 39; width: 54px; height: 54px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #0a0a0a; color: #fff; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); }
+.cb-btn:hover { background: #2a2a2e; }
+.cb-btn:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 3px; }
+.cb-btn svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.cb-btn i { position: absolute; top: -3px; right: -3px; min-width: 21px; padding: 0 6px; border: 2px solid #fff; border-radius: 99px; background: #b42318; color: #fff; font: 700 11px/18px Inter, sans-serif; text-align: center; }
+.cb-btn i[hidden] { display: none; }
+/* visibility, not display: the chat keeps its place in the list while the panel is closed */
+.cb-panel { position: fixed; right: 20px; bottom: 86px; z-index: 39; width: min(420px, calc(100vw - 40px)); height: min(700px, calc(100dvh - 106px)); display: flex; flex-direction: column; overflow: hidden; visibility: hidden; border: 1px solid #e6e6e8; border-radius: 16px; background: #fff; box-shadow: 0 16px 50px rgba(0, 0, 0, .2); }
+.cb.open .cb-panel { visibility: visible; }
+.cb-panel header { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 16px; border-bottom: 1px solid #e6e6e8; }
+.cb-panel header b { margin-right: auto; }
+.cb-panel iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+@media (max-width: 760px) {
+  .cb-panel { inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+  .cb.open .cb-btn { display: none; }
+}
+@media print { .cb { display: none; } }

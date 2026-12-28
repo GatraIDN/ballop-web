@@ -64,7 +64,7 @@
         return `${P.h2('By ad type')}${P.table([['Ad type'], ['Spend', 1], ['Share', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['CTR', 1], ['CPC', 1]],
           bt.map(([k, x]) => [`${P.dot(chColor(x.ch))}${esc(k)}`, `<b>${P.rp(x.spend)}</b>`, P.pct(tot.spend ? x.spend / tot.spend : NaN), P.rp(x.revenue), roas(x), num(x.orders), cpo(x), ctr(x), cpc(x)]))}`; })()}
       ${one ? '' : adsByDate(rows)}`;
-    return { key: { spend: tot.spend, roas: roas(tot) }, title: one ? 'Daily Ads Report' : 'Ads Report', period: P.period(from, to), onePage: one || byDay.length <= 10,
+    return { key: { spend: tot.spend, revenue: tot.revenue, roas: roas(tot) }, title: one ? 'Daily Ads Report' : 'Ads Report', period: P.period(from, to), onePage: one || byDay.length <= 10,
       meta: [[one ? 'Date' : 'Period', P.period(from, to)], ['Channel', esc(byCh.map(([k]) => chLabel(k)).join(', ') || '–')], ...(one ? [] : [['Days with data', `${num(byDay.length)} days`]])],
       body, note: 'Revenue, orders, impressions &amp; clicks = attribution from each platform ad dashboard (may include orders later cancelled). CTR &amp; CPC only from campaigns that report impressions/clicks.' };
   }

@@ -97,7 +97,10 @@
   // the whole workbook for one month ("2026-11")
   function month(ym, orderRows, settlements, feeGroup) {
     const [y, m] = ym.split('-').map(Number);
-    const from = `${ym}-01`, to = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+    return { ym, ...range(`${ym}-01`, `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`, orderRows, settlements, feeGroup) };
+  }
+  // the same rules for any period: "carry over" = ordered before it, paid out in it
+  function range(from, to, orderRows, settlements, feeGroup) {
     const om = orders(orderRows);
     const paid = new Map(); // order -> first payout date, over all months
     settlements.forEach((s) => { if (!isAdj(s) && paidOn(s) && (!paid.has(s.orderId) || paidOn(s) < paid.get(s.orderId))) paid.set(s.orderId, paidOn(s)); });
@@ -107,9 +110,9 @@
     const gmv = all.filter((o) => !o.cancelled).map((o) => ({ ...o, paid: paid.get(o.id) || '', status: paid.has(o.id) ? 'Sudah Masuk' : 'Belum Masuk' }));
     const cancelled = all.filter((o) => o.cancelled);
     const carryOut = gmv.filter((o) => !o.paid || o.paid > to);
-    return { ym, from, to, sales, carryOver, carryOut, gmv, cancelled, returned: gmv.filter((o) => o.back), income: inc, adjust: adjustments(settlements, from, to) };
+    return { from, to, sales, carryOver, carryOut, gmv, cancelled, returned: gmv.filter((o) => o.back), income: inc, adjust: adjustments(settlements, from, to) };
   }
 
-  const api = { CH, KEYS, isAdj, paidOn, part, income, total, byCh, orders, incomes, adjustments, month };
+  const api = { CH, KEYS, isAdj, paidOn, part, income, total, byCh, orders, incomes, adjustments, month, range };
   if (typeof module !== 'undefined') module.exports = api; else root.SalesV3 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

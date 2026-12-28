@@ -373,6 +373,8 @@ window.BALLOP_DICT = (window.BALLOP_DICT || []).concat([
   ["Semua status","All statuses","전체 상태"],
   ["Diproses","Processing","처리 중"],
   ["Export PDF","","PDF 내보내기"],
+  ["Chat tim","Team chat","팀 채팅"],
+  ["Buka penuh","Open full page","전체 화면으로 열기"],
   ["Kirim daily report","Send daily report","일일 보고서 보내기"],
   ["Kirim ke","Send to","받는 곳"],
   ["Isi pesan","Message","메시지"],
