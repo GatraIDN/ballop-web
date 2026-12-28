@@ -204,6 +204,41 @@
   // a report must never be built from a half-loaded page; a failed save is shown but does not stop it
   const exportNow = (fn) => { if (!st.day) return; try { fn(); } catch (e) { toast(`PDF gagal dibuat: ${e.message}`, true); } if (dirty) flush(); };
 
+  // ---------- send to the chat (/reporting) ----------
+  function chatText() {
+    const R = window.PdfReport, d = st.day.items.filter((t) => !cfg.full || t.id !== 'report'), of = (s) => d.filter((t) => t.status === s), name = cfg.job || 'E-Commerce', L = [`*Daily report ${name} · ${B.fmtDate(st.date)}*`, `Dibuat oleh: ${byName() || '–'}`];
+    const list = (h, rows) => { if (rows.length) L.push('', `*${h}*`, ...rows.map((t, i) => `${i + 1}. ${t.name}${t.note ? ` (${t.note.replace(/\s+/g, ' ')})` : ''}`)); };
+    if (cfg.full) {
+      const r = Object.fromEntries(parts().filter((p) => p.key !== 'task').map((p) => [p.key, p.make()])), { sales, ads, stock } = r;
+      if (sales || ads || stock) L.push('', '*Ringkasan data*');
+      if (sales) L.push(`Income (${sales.period}): ${R.rp(sales.key.income)}`, `GMV: ${R.rp(sales.key.gmv)}, ${R.num(sales.key.orders)} order`);
+      if (ads) L.push(`Biaya iklan (${ads.period}): ${R.rp(ads.key.spend)}`, `ROAS iklan: ${ads.key.roas}`);
+      if (stock) L.push(`Stok bagus: ${R.num(stock.key.good)} pcs, rusak ${R.num(stock.key.damaged)} pcs`);
+    }
+    list(`Tugas selesai (${of('done').length} dari ${stats(d).total})`, of('done')); list('Sedang proses', of('progress')); list('Belum dikerjakan', of('todo'));
+    if (st.day.note) L.push('', '*Catatan*', st.day.note);
+    return L.join('\n').slice(0, 8000);
+  }
+  async function sendChat(e) {
+    if (!st.day) return;
+    const btn = e.currentTarget, secret = st.secret, date = st.date, day = st.day;
+    btn.disabled = true;
+    try {
+      if (!(await flush()) || st.day !== day) return;
+      let report;
+      st.secret = false; // salaries per person never go to the chat
+      try { report = window.PdfReport.capture(cfg.full ? allPdf : taskPdf); } finally { st.secret = secret; }
+      if (!report) return; // the reason was already shown
+      await window.ChatShare.open({ board: cfg.id, text: chatText(), report, onSent: () => {
+        const t = cfg.full && st.day === day && st.date === date && day.items.find((x) => x.id === 'report');
+        if (!t || t.status === 'done') return;
+        const n = new Date();
+        t.status = 'done'; t.at = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+        change(); render();
+      } });
+    } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
+  }
+
   // ---------- task list editor ----------
   function editor() {
     const list = copy(tasks());
@@ -263,7 +298,7 @@
     const inc = cfg.full ? parts().map((p) => p.title).join(' + ') : '';
     v.innerHTML = `
       <header class="bar"><div><h1>${cfg.title}</h1><p class="muted">${cfg.sub} Perubahan tersimpan otomatis. <span id="dtState" role="status"></span></p></div>
-        <button class="btn sm" type="button" id="dtTasks"${cfg.report && st.tab === 'report' ? ' hidden' : ''}>✎ Atur tugas</button>${cfg.report ? '<button class="btn primary" type="button" id="dtTop">⬇ Export PDF</button>' : ''}</header>
+        <button class="btn sm" type="button" id="dtTasks"${cfg.report && st.tab === 'report' ? ' hidden' : ''}>✎ Atur tugas</button>${cfg.report ? '<button class="btn" type="button" id="dtTop">⬇ Export PDF</button><button class="btn primary" type="button" data-chat>Kirim daily report</button>' : ''}</header>
       ${cfg.report ? `<div class="toolbar dt-tabs"><div class="seg glass"><button type="button" data-tab="report" class="${st.tab === 'report' ? 'on' : ''}" aria-pressed="${st.tab === 'report'}">Report</button>${SL.map((s, i) => { const on = st.tab === 'task' && st.slot === i; return `<button type="button" data-tab="task" data-slot="${i}" class="${on ? 'on' : ''}" aria-pressed="${on}">${s.label}</button>`; }).join('')}</div>
         <label class="dt-date">Tanggal report <input class="field" type="date" data-rdate value="${st.date}" max="${today()}"></label>${cfg.periods ? `<label class="dt-date">Periode <select class="field" data-per>${Object.entries(cfg.periods).map(([k, l]) => `<option value="${k}"${k === st.per ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}${cfg.secret && window.A.can('finance') ? `<label class="dt-secret"><input type="checkbox" id="dtSecret"${st.secret ? ' checked' : ''}> ${cfg.secret}</label>` : ''}</div>
       <div class="dv-host"${st.tab === 'report' ? '' : ' hidden'}></div>` : ''}
@@ -273,7 +308,7 @@
         <section class="panel solid dt-export"><div class="panel-head"><div><h2>Export untuk grup</h2><p class="muted small">${cfg.full ? `1 file berisi: ${esc(inc)}` : esc(cfg.pdfInfo || 'PDF berisi report divisi dan tugas yang selesai')}</p></div></div>
           <div class="row"><label>Nama pembuat report<input id="dtBy" maxlength="60" value="${esc(byName())}"></label>
           ${cfg.full && window.A.can('ads') ? `<label>Periode iklan di report<select id="dtAds"><option value="mtd">Awal bulan sampai tanggal report</option><option value="day">Tanggal report saja</option><option value="yday">Sehari sebelumnya</option></select></label>` : ''}</div>
-          <div class="dt-btns">${cfg.full ? '<button class="btn primary" type="button" id="dtAll">⬇ Export semua (1 PDF)</button>' : ''}<button class="btn${cfg.full ? '' : ' primary'}" type="button" id="dtPdf">⬇ ${cfg.full ? 'PDF daily task saja' : 'Export PDF'}</button></div></section>
+          <div class="dt-btns">${cfg.full ? '<button class="btn primary" type="button" id="dtAll">⬇ Export semua (1 PDF)</button>' : ''}<button class="btn${cfg.full ? '' : ' primary'}" type="button" id="dtPdf">⬇ ${cfg.full ? 'PDF daily task saja' : 'Export PDF'}</button>${cfg.full ? '<button class="btn" type="button" data-chat>Kirim daily report</button>' : ''}</div></section>
       </div>
       <section class="panel solid"><div class="panel-head"><div><h2>${head}</h2><p class="muted small">${step === 'week' ? '8 minggu terakhir, klik minggu' : step === 'month' ? '8 bulan terakhir, klik bulan' : '14 hari terakhir, klik tanggal'} untuk membuka</p></div>
           <span class="v3-month"><button class="btn sm" type="button" data-dd="-1" aria-label="Periode sebelumnya">‹</button><input class="field" type="date" id="dtDate" value="${st.date}" max="${today()}" aria-label="Pilih tanggal"><button class="btn sm" type="button" data-dd="1" aria-label="Periode berikutnya"${cur >= nowKey ? ' disabled' : ''}>›</button></span></div>
@@ -316,6 +351,7 @@
     $$('[data-dd]', v).forEach((b) => b.addEventListener('click', () => go(endOf(Number(b.dataset.dd) < 0 ? prevKey(cur) : nextKey(cur)))));
     $('#dtDate').addEventListener('change', (e) => go(e.target.value));
     $('#dtTasks').addEventListener('click', editor);
+    $$('[data-chat]', v).forEach((b) => b.addEventListener('click', sendChat));
     $('#dtBy').addEventListener('input', (e) => { st.me.by = e.target.value; change(); });
     $('#dtAds')?.addEventListener('change', (e) => { st.ads = e.target.value; });
     $('#dtAll')?.addEventListener('click', () => exportNow(allPdf));

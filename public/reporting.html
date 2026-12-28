@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<title>BALLOP Reporting</title>
+<link rel="icon" href="/img/ballop-mark-dark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/reporting.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="loginForm">
+    <img src="/img/ballop-wordmark-dark.png" alt="BALLOP">
+    <h1>Reporting</h1>
+    <p>Masuk dengan akun dashboard Ballop.</p>
+    <label>Username<input id="lu" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+    <div id="le" class="err" role="alert"></div>
+    <button class="btn primary">Masuk</button>
+  </form>
+</div>
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <header><img src="/img/ballop-wordmark-dark.png" alt="BALLOP"><a class="btn sm" id="toAdmin" href="/admin">Dashboard</a></header>
+    <input id="find" type="search" placeholder="Cari pesan atau file" aria-label="Cari pesan atau file" autocomplete="off">
+    <nav id="rooms" aria-label="Topik dan chat"></nav>
+    <footer id="meBox"></footer>
+  </aside>
+  <main class="chat" id="chat"></main>
+  <aside class="info" id="info" hidden></aside>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script src="/reporting.js"></script>
+</body>
+</html>

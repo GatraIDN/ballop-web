@@ -26,6 +26,10 @@
     {
       "source": "/erp",
       "destination": "/erp.html"
+    },
+    {
+      "source": "/reporting",
+      "destination": "/reporting.html"
     }
   ],
   "headers": [

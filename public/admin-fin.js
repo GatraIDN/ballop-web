@@ -467,6 +467,26 @@
     R.open({ title, period: st.tab === 'pay' ? ymLabel(st.ym) : per, meta, body, sign: ['Dibuat oleh (Finance)', 'Diperiksa', 'Disetujui'], note: 'Sumber: Dashboard Finance BALLOP', fileName: `Finance ${title} ${st.tab === 'pay' ? st.ym : perKey()}` });
   }
 
+  // ---------- send the daily report to the chat (/reporting) ----------
+  async function sendChat() {
+    const v = $('#view-fin'), d = taskDay(), rec = taskRec(d), ticked = $$('[data-task]', v).filter((x) => x.checked).map((x) => x.dataset.task);
+    const typed = $$('[data-tnote]', v).some((x) => x.value.trim() !== (rec.note?.[x.dataset.tnote] || '')) || $$('[data-rec]', v).some((x) => x.value !== String(rec.rec?.[x.dataset.rec] ?? ''));
+    if (typed || ticked.sort().join() !== [...rec.done].sort().join()) { toast('Simpan daily task dulu sebelum dikirim', true); return; }
+    const day = st.day, R = window.PdfReport;
+    let report, S;
+    st.day = d; // the report is about this one date
+    try { report = R.capture(pdf); S = cashSummary(d.slice(0, 7), d); } finally { st.day = day; }
+    if (!report) return;
+    const L = taskList().filter((t) => t.id !== 'report'), row = (t, i) => `${i + 1}. ${t.label}${rec.note?.[t.id] ? ` (${rec.note[t.id]})` : ''}`; // `report` is this message
+    const ok = L.filter((t) => rec.done.includes(t.id)), no = L.filter((t) => !rec.done.includes(t.id));
+    const text = [`*Daily report Finance · ${dLabel(d)}*`, `Dibuat oleh: ${rec.by || window.A.me?.user?.name || '–'}`, '', '*Kas & bank*', ...S.map((b) => `${b.name}: ${R.rp(b.close)} (masuk ${R.rp(b.in)}, keluar ${R.rp(b.out)})`), `Total: ${R.rp(sum(S, (b) => b.close))}`,
+      ...(ok.length ? ['', `*Tugas selesai (${ok.length} dari ${L.length})*`, ...ok.map(row)] : []), ...(no.length ? ['', '*Belum dikerjakan*', ...no.map(row)] : [])].join('\n');
+    await window.ChatShare.open({ board: 'dailytask_fin', text, report, onSent: () => {
+      const box = $('[data-task="report"]', $('#view-fin'));
+      if (st.tab === 'task' && taskDay() === d && box && !box.checked) { box.checked = true; saveTask(); }
+    } });
+  }
+
   // ---------- page ----------
   const monthsOf = { sum: () => P.cash.rows.map((r) => r.date.slice(0, 7)), cash: () => P.cash.rows.map((r) => r.date.slice(0, 7)), journal: () => P.journal.rows.map((r) => r.date.slice(0, 7)),
     lk: () => [], task: () => P.cash.rows.map((r) => r.date.slice(0, 7)), pph: () => P.pph.rows.map((r) => r.month), ppn: () => P.ppn.rows.map((r) => r.month), pay: () => P.payroll.rows.map((r) => r.month) };
@@ -476,7 +496,7 @@
     const upd = (p) => (P[p]?.at ? `${p}: ${new Date(P[p].at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} (${esc(P[p].by || '')})` : '');
     const part = { sum: 'cash', task: 'tasks', cash: 'cash', journal: 'journal', lk: 'lk', pph: 'pph', ppn: 'ppn', pay: 'payroll' }[st.tab];
     v.innerHTML = `<header class="bar"><div><h1>Finance</h1><p class="muted small">PT GTS Ballop Indonesia · update terakhir ${upd(part) || '–'}</p></div><div class="fin-head">${st.tab === 'lk' ? '' : monthSel(monthsOf[st.tab]())}${['lk', 'pay'].includes(st.tab) ? '' : `<input type="date" id="finDay" aria-label="Tanggal" value="${st.day}" min="${st.ym}-01" max="${eom(st.ym)}">${st.day ? '<button class="btn sm" id="finDayX" type="button" title="Semua tanggal">✕ Semua tanggal</button>' : ''}`}
-      <button class="btn sm${st.tab === 'task' ? ' primary' : ''}" id="finTask" type="button">✓ Daily task</button><button class="btn sm btn-export" id="finPdf" type="button">PDF</button></div></header>
+      <button class="btn sm${st.tab === 'task' ? ' primary' : ''}" id="finTask" type="button">✓ Daily task</button><button class="btn sm btn-export" id="finPdf" type="button">PDF</button>${st.tab === 'task' ? '<button class="btn sm" id="finChat" type="button">Kirim daily report</button>' : ''}</div></header>
       <nav class="fin-tabs">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${st.tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav>${body}`;
     bind(v);
   }
@@ -489,6 +509,7 @@
     on('#finDayX', 'click', () => { st.day = ''; draw(); });
     on('#finTask', 'click', () => { st.tab = 'task'; if (!st.day && st.ym === today().slice(0, 7)) st.day = today(); draw(); });
     on('#finPdf', 'click', pdf);
+    on('#finChat', 'click', () => sendChat().catch((e) => toast(e.message, true)));
     if (st.tab === 'task') {
       on('#finTaskSave', 'click', saveTask);
       $$('[data-task]', v).forEach((x) => x.addEventListener('change', () => { x.closest('li').classList.toggle('ok', x.checked); x.nextElementSibling.textContent = x.checked ? '✓' : ''; }));

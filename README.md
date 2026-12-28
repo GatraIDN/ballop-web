@@ -33,6 +33,13 @@ ada, server pakai Supabase.
 Catatan: `service_role` key rahasia (akses penuh database). Taruh hanya di env Vercel, jangan di kode/GitHub.
 Restore backup online dibatasi ±4,5 MB per request oleh Vercel.
 
+## Chat tim (`/reporting`)
+
+Akun dan role sama dengan admin. Topik "Umum" untuk semua, topik divisi untuk role-nya + admin, topik privat dan chat pribadi hanya anggotanya.
+Tombol **Kirim daily report** di daily task tiap divisi (Finance: tab Daily task) mengirim teks + PDF ke topik divisi.
+
+Sebelum online: jalankan `supabase/chat.sql` di Supabase > SQL Editor (tabel `chat_*` dan bucket privat `chat`). Isi chat dan filenya tidak ikut tombol backup.
+
 ## Tim, role, dan data operasional
 
 - **Login**: username + password. Owner = `admin` + password admin. Tim dibuat di **Admin › Pengguna & akses**,

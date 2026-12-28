@@ -195,6 +195,7 @@
       <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet"><style>${D.kit.css}${CSS}</style></head><body>
       <div class="bar"><button onclick="window.print()">⬇ Save PDF / Print</button><span>Choose "Save as PDF". Each slide is one page.</span></div>
       ${body}<script>const fit = ${fit.toString()}; (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(fit));</script></body></html>`;
+    if (P.take(html, title)) return;
     const w = window.open('', '_blank');
     if (!w) { window.A.toast('Pop-up diblokir. Izinkan pop-up untuk membuka PDF.', true); return; }
     w.document.write(html);

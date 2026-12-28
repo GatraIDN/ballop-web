@@ -118,6 +118,11 @@
   .one-page .page { min-height: 0; }
   @media print { .one-page .page { zoom: var(--fit, 1); } }`;
 
+  // capture(fn): the report fn would open is returned as { html, name } instead of shown in a new tab (used to send it to the chat)
+  let sink = null;
+  const take = (html, name) => { if (sink) Object.assign(sink, { html, name }); return !!sink; };
+  function capture(fn) { const mine = sink = {}; try { fn(); } finally { sink = null; } return mine.html ? mine : null; }
+
   function open({ title, period: per, meta = [], body, note, sign, onePage, fileName }) {
     const now = new Date();
     const y = now.getFullYear(), mo = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
@@ -141,11 +146,12 @@ ${onePage ? `<script>
   addEventListener('afterprint', () => { document.querySelector('.page').style.zoom = 1; });
 </script>` : ''}
 </body></html>`;
+    if (take(html, docTitle)) return html;
     const w = window.open('', '_blank');
     if (!w) { window.A?.toast?.('Pop-up diblokir browser. Izinkan pop-up untuk halaman admin ini.', true); return null; }
     w.document.open(); w.document.write(html); w.document.close();
     return html;
   }
 
-  window.PdfReport = { open, esc, rp, num, pct, chg, chgPt, tile, tiles, h2, table, dot, bars, longDate, period };
+  window.PdfReport = { open, take, capture, esc, rp, num, pct, chg, chgPt, tile, tiles, h2, table, dot, bars, longDate, period };
 })();

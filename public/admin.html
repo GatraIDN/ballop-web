@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin.css">
   <link rel="stylesheet" href="/admin-glass.css">
+  <link rel="stylesheet" href="/admin-mono.css">
 </head>
 <body>
   <!-- login -->
@@ -23,7 +24,6 @@
       <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
       <button class="btn primary" type="submit">Masuk</button>
       <p class="err" id="loginErr"></p>
-      <p class="login-note">User : <b>ballop</b> · Password : <b>ballop</b></p>
     </form>
   </section>
 
@@ -88,6 +88,7 @@
           <div class="gx-pop" id="menuPop" role="listbox" aria-label="Menu" hidden></div>
         </div>
         <button class="gx-btn gx" id="tintBtn" type="button" data-ic="palette" aria-label="Ganti warna background" title="Ganti warna background"></button>
+        <a class="gx-btn gx" href="/reporting" target="_blank" rel="opener" data-ic="chat" aria-label="Buka chat tim" title="Buka chat tim"></a>
         <a class="gx-btn erp gx" href="/erp" target="_blank" rel="noopener" data-ic="spark" aria-label="Buka ERP" title="Buka ERP"></a>
         <button class="gx-btn bell gx" id="bellBtn" type="button" data-ic="bell" aria-label="Pengingat" aria-expanded="false" aria-controls="bellPop" title="Pengingat"><span class="n" hidden></span></button>
         <button class="gx-user" type="button" data-open="account" aria-label="Akun saya" title="Akun saya"><span id="avatar" aria-hidden="true">B</span><span class="me" id="meBox"></span></button>
@@ -436,6 +437,8 @@
   <script src="/admin-division.js"></script>
   <script src="/admin-csreport.js"></script>
   <script src="/admin-fin.js"></script>
+  <script src="/report-pdf.js"></script>
+  <script src="/admin-chat.js"></script>
   <script src="/admin-daily.js"></script>
   <script src="/admin-glass.js"></script>
 </body>

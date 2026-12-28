@@ -21,7 +21,7 @@
     settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
     web: 'M8 16L18 6M10 6h8v8', logout: 'M14 4H5v16h9M10 12h10M17 9l3 3-3 3', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4',
     palette: 'M12 3a9 9 0 1 0 0 18c2 0 1.500-2 1-3s.500-2 2-2h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM8 10h.010M12 7h.010M16 10h.010', spark: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',
-    bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4', live: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10', target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    chat: 'M4 5h16v11H9l-5 4z', bell: 'M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4', live: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10', target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k] || P.content}"/></svg>`;
   $$('.nav[data-view]').forEach((b) => { $('i', b).innerHTML = svg(b.dataset.view); });

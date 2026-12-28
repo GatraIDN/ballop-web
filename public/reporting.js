@@ -1,0 +1,430 @@
+// BALLOP chat (/reporting). Accounts and roles are the admin's; the server side is lib/chat.js.
+// The page asks for news every few seconds: often while someone is looking at it, rarely when the tab is hidden.
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const IC = { plus: 'M12 5v14M5 12h14', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', hash: 'M5 9h14M5 15h14M10 4L8 20M16 4l-2 16', clip: 'M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 5 5l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500L14.500 7.500', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8v.01', back: 'M15 5l-7 7 7 7', x: 'M6 6l12 12M18 6L6 18', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', out: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9' };
+  const SS = { get() { try { return sessionStorage.getItem('ballop-admin') || ''; } catch { return ''; } }, set(v) { try { v ? sessionStorage.setItem('ballop-admin', v) : sessionStorage.removeItem('ballop-admin'); } catch { /* private mode */ } } };
+  const LS = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+  const ROLE = { admin: 'Admin', ecommerce: 'E-Commerce', cs: 'Customer Service', offline: 'Business Development', gudang: 'Gudang', creative: 'Creative', marketing: 'Marketing', finance: 'Finance', viewer: 'Hanya lihat' };
+
+  let token = SS.get(), S = null, room = '', msgs = new Map(), reads = [], pinned = null, more = false, since = '', gen = 0;
+  let reply = null, edit = null, infoOpen = false, timer = 0, busySync = false, lastTouch = Date.now(), sending = false;
+  const drafts = new Map(), old = new Map(), pics = new Map(); // unsent text per room; quoted messages that are not on screen; picture links
+
+  function toast(t, bad) { const el = $('#toast'); el.textContent = t; el.className = `toast on${bad ? ' err' : ''}`; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = 'toast'; }, bad ? 5000 : 2500); }
+  async function api(q, body) {
+    const mine = token;
+    const res = await fetch(`/api/chat${body ? '' : `?${new URLSearchParams(q)}`}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${mine}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const out = await res.json().catch(() => ({}));
+    if (res.status === 401) { if (mine === token) logout(); throw new Error('Sesi habis, login lagi'); }
+    if (!res.ok) throw new Error(out.error || `Error ${res.status}`);
+    return out;
+  }
+  const post = (body) => api(null, body);
+  const tryDo = async (fn) => { try { return await fn(); } catch (e) { toast(e.message, true); return undefined; } };
+
+  // ---------- login ----------
+  function logout() {
+    token = ''; SS.set(''); clearTimeout(timer); gen++;
+    S = null; room = ''; msgs = new Map(); drafts.clear(); old.clear(); pics.clear(); reply = edit = pinned = null; infoOpen = false;
+    ['#chat', '#rooms', '#info', '#meBox'].forEach((s) => { $(s).innerHTML = ''; });
+    $$('dialog').forEach((d) => d.remove());
+    $('#find').value = ''; $('#info').hidden = true; $('#app').className = 'app'; document.title = 'BALLOP Reporting';
+    $('#app').hidden = true; $('#login').hidden = false; $('#lp').value = '';
+  }
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('#le').textContent = '';
+    try {
+      const res = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('#lu').value, password: $('#lp').value }) });
+      const b = await res.json();
+      if (!res.ok) throw new Error(b.error || 'Gagal masuk');
+      token = b.token; SS.set(token); await boot();
+    } catch (err) { $('#le').textContent = err.message; }
+  });
+  async function boot() {
+    S = await api({ a: 'boot' });
+    $('#login').hidden = true; $('#app').hidden = false;
+    drawMe(); drawRooms(); drawChat();
+    const want = decodeURIComponent(location.hash.slice(1));
+    if (S.rooms.some((r) => r.id === want)) open(want);
+    else if (innerWidth > 760) { const r = sorted().find((x) => x.unread) || S.rooms.find((x) => x.id === 'umum') || S.rooms[0]; if (r) open(r.id); }
+    schedule();
+  }
+
+  // ---------- names and dates ----------
+  const person = (id) => S.people.find((p) => p.id === id);
+  const get = (id) => S.rooms.find((r) => r.id === id);
+  const title = (r) => (r.kind !== 'dm' ? r.name : r.members.filter((x) => x !== S.me.id).map((x) => person(x)?.name || 'Mantan anggota').join(', '));
+  const initials = (n) => n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+  const roles = (p) => p.roles.map((x) => ROLE[x] || x).join(', ');
+  const D = (s) => new Date(s), hm = (s) => D(s).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+  const dayKey = (s) => D(s).toDateString();
+  const dayName = (s) => { const y = new Date(); if (dayKey(s) === y.toDateString()) return 'Hari ini'; y.setDate(y.getDate() - 1); return dayKey(s) === y.toDateString() ? 'Kemarin' : D(s).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
+  const when = (s) => (!s ? '' : dayKey(s) === new Date().toDateString() ? hm(s) : D(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }));
+  const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const sorted = () => [...S.rooms].sort((a, b) => String(b.lastAt || '').localeCompare(String(a.lastAt || '')));
+  const canWrite = () => !S.readOnly;
+
+  // ---------- left: rooms ----------
+  function drawMe() {
+    $('#meBox').innerHTML = `<div class="av">${esc(initials(S.me.name || S.me.username))}</div><div>${esc(S.me.name || S.me.username)}</div>
+      <button class="ib${notifyOn() ? ' on' : ''}" id="bell" type="button" title="Notifikasi" aria-label="Notifikasi" aria-pressed="${notifyOn()}">${svg(IC.bell)}</button><button class="ib" id="logout" type="button" title="Keluar" aria-label="Keluar">${svg(IC.out)}</button>`;
+    $('#logout').onclick = logout;
+    $('#bell').onclick = async () => {
+      if (!('Notification' in window)) { toast('Browser ini tidak mendukung notifikasi', true); return; }
+      if (notifyOn()) LS.set('ballopChatNotify', '0');
+      else if ((await Notification.requestPermission()) === 'granted') { LS.set('ballopChatNotify', '1'); toast('Notifikasi aktif selama halaman ini terbuka'); } else toast('Izin notifikasi ditolak di browser', true);
+      if (S) drawMe();
+    };
+  }
+  const notifyOn = () => 'Notification' in window && Notification.permission === 'granted' && LS.get('ballopChatNotify') === '1';
+  const roomBtn = (r) => `<button type="button" class="room${r.id === room ? ' on' : ''}${r.unread ? ' un' : ''}" data-room="${esc(r.id)}"${r.id === room ? ' aria-current="true"' : ''}>
+    <span class="av">${r.kind === 'dm' ? esc(initials(title(r))) : svg(r.kind === 'public' ? IC.hash : IC.lock)}</span><span><b>${esc(title(r))}</b><small>${r.lastAt ? `${esc(r.lastBy)}: ${esc(r.lastText || r.lastFile)}` : esc(r.about || 'Belum ada pesan')}</small></span>
+    <span>${when(r.lastAt)}${r.unread ? `<i class="n" style="font-style:normal" aria-label="${r.unread} belum dibaca">${r.mentions ? '@' : ''}${r.unread > 99 ? '99+' : r.unread}</i>` : ''}</span></button>`;
+  function drawRooms() {
+    if ($('#find').value.trim().length > 1) return;
+    const plus = (k, t) => (canWrite() ? `<button class="ib" type="button" data-new="${k}" title="${t}" aria-label="${t}">${svg(IC.plus)}</button>` : '');
+    const top = S.rooms.filter((r) => r.kind !== 'dm'), order = ['umum', 'div-ecommerce', 'div-cs', 'div-content', 'div-bd', 'div-finance'];
+    const pos = (r) => { const i = order.indexOf(r.id); return i < 0 ? 99 : i; };
+    top.sort((a, b) => pos(a) - pos(b) || a.name.localeCompare(b.name));
+    const dms = sorted().filter((r) => r.kind === 'dm' && (r.lastAt || r.id === room));
+    const html = `<div class="grp">Topik${plus('room', 'Buat topik')}</div>${top.map(roomBtn).join('')}<div class="grp">Chat pribadi${plus('dm', 'Mulai chat')}</div>${dms.map(roomBtn).join('') || '<p class="muted" style="padding:4px 8px;font-size:13px">Belum ada chat pribadi.</p>'}`;
+    if (drawRooms.last !== html || !$('#rooms').children.length) { const y = $('#rooms').scrollTop; $('#rooms').innerHTML = html; $('#rooms').scrollTop = y; drawRooms.last = html; }
+    const n = S.rooms.reduce((a, r) => a + r.unread, 0);
+    document.title = `${n ? `(${n}) ` : ''}BALLOP Reporting`;
+  }
+  $('#rooms').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-room]'), n = e.target.closest('[data-new]'), h = e.target.closest('[data-hit]');
+    if (r) open(r.dataset.room);
+    if (n) (n.dataset.new === 'dm' ? dmDialog : roomDialog)();
+    if (h) { const id = Number(h.dataset.hit); $('#find').value = ''; drawRooms.last = ''; open(h.dataset.in, id); }
+  });
+  $('#find').addEventListener('input', () => {
+    clearTimeout(drawRooms.t); const q = $('#find').value.trim();
+    if (q.length < 2) { drawRooms.last = ''; drawRooms(); return; }
+    drawRooms.t = setTimeout(() => tryDo(async () => {
+      const hits = await api({ a: 'find', q });
+      if (!S || $('#find').value.trim() !== q) return;
+      $('#rooms').innerHTML = `<div class="grp">${hits.length} hasil</div>${hits.filter((m) => get(m.room)).map((m) => `<button type="button" class="hit" data-hit="${m.id}" data-in="${esc(m.room)}"><small>${esc(title(get(m.room)))} · ${esc(m.by)} · ${when(m.at)}</small><span>${esc(m.text || m.file?.name)}</span></button>`).join('') || '<p class="muted" style="padding:8px">Tidak ada pesan yang cocok.</p>'}`;
+    }), 300);
+  });
+
+  // ---------- opening a room ----------
+  async function open(id, jump) {
+    const r = get(id); if (!r) return;
+    keepDraft();
+    const g = ++gen;
+    room = id; msgs = new Map(); reads = []; pinned = null; more = false; since = ''; reply = edit = null;
+    history.replaceState(null, '', `#${encodeURIComponent(id)}`);
+    $('#app').classList.add('open');
+    drawRooms(); drawChat(); if (infoOpen) drawInfo();
+    await tryDo(async () => {
+      const b = await api({ a: 'list', room: id });
+      if (g !== gen) return;
+      b.messages.forEach((m) => msgs.set(m.id, m)); reads = b.reads; pinned = b.pinned; more = b.more; since = b.now;
+      drawList(true); drawPin();
+      if (jump) await goTo(jump); else markRead();
+    });
+  }
+  async function older() {
+    const g = gen, first = Math.min(...msgs.keys());
+    const b = await api({ a: 'list', room, before: first });
+    if (g !== gen) return false;
+    b.messages.forEach((m) => msgs.set(m.id, m)); more = b.more;
+    const l = $('#list'), from = l.scrollHeight - l.scrollTop;
+    drawList(); l.scrollTop = l.scrollHeight - from;
+    return true;
+  }
+  async function goTo(id) {
+    for (let i = 0; !msgs.has(id) && more && i < 40; i++) if (!(await older())) return;
+    const el = $(`#m${id}`);
+    if (!el) { toast('Pesan tidak ditemukan', true); return; }
+    el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
+  }
+  const atEnd = () => { const l = $('#list'); return !l || l.scrollHeight - l.scrollTop - l.clientHeight < 60; };
+  // read = really on screen: the tab is visible and the list is at its end
+  function markRead() {
+    const r = S && get(room), last = Math.max(0, ...msgs.keys());
+    if (!r || !last || document.hidden || !atEnd() || (reads.find((x) => x.user_id === S.me.id)?.last_id || 0) >= last) return;
+    reads = [...reads.filter((x) => x.user_id !== S.me.id), { user_id: S.me.id, last_id: last }];
+    r.unread = r.mentions = 0; drawRooms();
+    post({ a: 'read', room, id: last }).catch(() => {});
+  }
+
+  // ---------- middle: messages ----------
+  function rich(m) {
+    let t = esc(m.text);
+    const names = m.mentions.map((x) => (x === 'all' ? ['semua', true] : [person(x)?.name, x === S.me.id])).filter(([n]) => n).sort((a, b) => b[0].length - a[0].length);
+    // one pass, so a link or a name is never handled twice
+    const at = names.map(([n]) => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    t = t.replace(new RegExp(`(https?:\\/\\/[^\\s<]+)|\\*([^*\\n]+)\\*${at ? `|@(${at})` : ''}`, 'g'), (all, url, bold, name) => {
+      if (url) { const end = url.match(/(?:&quot;|&#39;|&gt;|[.,!?)])+$/)?.[0] || '', u = url.slice(0, url.length - end.length); return `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>${end}`; }
+      if (bold) return `<b>${bold}</b>`;
+      return `<span class="at${names.find(([n]) => esc(n) === name)?.[1] ? ' me' : ''}">@${name}</span>`;
+    });
+    return t;
+  }
+  const isPic = (f) => /^image\//.test(f.type);
+  const fileCard = (m) => `<button type="button" class="file" data-file="${m.id}" title="${esc(m.file.name)}"><i>${esc((m.file.name.match(/\.(\w{1,4})$/)?.[1] || 'file').toUpperCase())}</i><span><b>${esc(m.file.name)}</b><small>${size(m.file.size)}</small></span></button>`;
+  const short = (m) => (m.deleted ? 'Pesan dihapus' : m.text || m.file?.name || '');
+  function drawList(end) {
+    const l = $('#list'); if (!l) return;
+    const stay = end || atEnd(), top = l.scrollTop, list = [...msgs.values()].sort((a, b) => a.id - b.id);
+    let prev = null;
+    const r = get(room), lastMine = list.filter((m) => m.uid === S.me.id && !m.deleted).pop();
+    const html = `${more ? '<button type="button" class="btn sm more" data-older>Pesan sebelumnya</button>' : ''}${list.map((m) => {
+      const newDay = !prev || dayKey(prev.at) !== dayKey(m.at), first = newDay || prev.uid !== m.uid || m.replyTo || D(m.at) - D(prev.at) > 300000;
+      prev = m;
+      const q = m.replyTo && !m.deleted ? msgs.get(m.replyTo) || old.get(m.replyTo) : null, mine = m.uid === S.me.id;
+      const acts = m.deleted || !canWrite() ? '' : `<div class="acts"><button type="button" data-act="reply">Balas</button>${mine ? '<button type="button" data-act="edit">Edit</button>' : ''}${r.manage || r.kind === 'dm' ? `<button type="button" data-act="pin">${pinned?.id === m.id ? 'Lepas sematan' : 'Sematkan'}</button>` : ''}${mine || r.manage ? '<button type="button" data-act="delete">Hapus</button>' : ''}</div>`;
+      const seen = m === lastMine ? reads.filter((x) => x.user_id !== S.me.id && x.last_id >= m.id && person(x.user_id)).map((x) => person(x.user_id).name) : [];
+      return `${newDay ? `<div class="day">${dayName(m.at)}</div>` : ''}<article class="msg${first ? ' first' : ''}${m.deleted ? ' gone' : ''}" id="m${m.id}" data-id="${m.id}" tabindex="-1">${first ? `<div class="av" aria-hidden="true">${esc(initials(m.by))}</div>` : ''}<div class="body">
+        ${first ? `<div class="who"><b>${esc(m.by)}</b><time datetime="${m.at}">${hm(m.at)}</time></div>` : ''}${m.replyTo && !m.deleted ? `<button type="button" class="quote" data-goto="${m.replyTo}">${q ? `${esc(q.by)}: ${esc(short(q))}` : 'Lihat pesan yang dibalas'}</button>` : ''}
+        ${m.deleted ? '<div class="txt">Pesan dihapus</div>' : `${m.text ? `<div class="txt">${rich(m)}${m.edited ? ' <time>(diedit)</time>' : ''}</div>` : ''}${m.file ? (isPic(m.file) ? `<button type="button" class="pic" data-file="${m.id}" aria-label="Buka ${esc(m.file.name)}"><img data-pic="${m.id}" alt="${esc(m.file.name)}"></button>` : fileCard(m)) : ''}`}
+        ${seen.length ? `<div class="seen" title="${esc(seen.join(', '))}">Dibaca ${esc(seen.length > 3 ? `${seen.length} orang` : seen.join(', '))}</div>` : ''}</div>${acts}</article>`;
+    }).join('')}`;
+    if (!list.length) l.innerHTML = `<div class="empty"><h2>Belum ada pesan</h2><p>${canWrite() ? 'Tulis pesan pertama atau kirim file di sini.' : 'Pesan baru akan muncul di sini.'}</p></div>`;
+    else if (drawList.last !== html || !l.children.length) l.innerHTML = html;
+    drawList.last = html;
+    loadPics(l);
+    l.scrollTop = stay ? l.scrollHeight : top;
+    $('#down').hidden = atEnd();
+  }
+  // picture links last an hour; they are asked for only when the picture is on screen
+  const seePic = new IntersectionObserver((list) => list.filter((x) => x.isIntersecting).forEach(async ({ target }) => {
+    seePic.unobserve(target);
+    const id = Number(target.dataset.pic);
+    try {
+      let p = pics.get(id);
+      if (!p || Date.now() - p.at > 3000000) { p = { url: (await api({ a: 'file', id })).url, at: Date.now() }; pics.set(id, p); }
+      showPic(target, p.url);
+    } catch { target.alt = 'Gambar tidak bisa dimuat'; }
+  }));
+  function showPic(img, url) { const end = atEnd(); img.onload = () => { if (end && img.isConnected) { const l = $('#list'); l.scrollTop = l.scrollHeight; } }; img.src = url; }
+  const loadPics = (l) => { $$('[data-pic]:not([src])', l).forEach((i) => { const p = pics.get(Number(i.dataset.pic)); if (p && Date.now() - p.at < 3000000) showPic(i, p.url); else seePic.observe(i); }); };
+
+  function drawPin() {
+    const el = $('#pin'); if (!el) return;
+    el.hidden = !pinned;
+    const r = get(room);
+    el.innerHTML = pinned ? `<button type="button" data-goto="${pinned.id}"><b>Disematkan:</b> ${esc(short(pinned))}</button>${canWrite() && (r.manage || r.kind === 'dm') ? '<button type="button" class="btn sm" data-unpin>Lepas</button>' : ''}` : '';
+  }
+  const headText = (r) => (r.kind === 'dm' ? (r.members.length > 2 ? `Grup, ${r.members.length} orang` : roles(person(r.members.find((x) => x !== S.me.id)) || { roles: [] })) : `${r.kind === 'public' ? 'Publik' : r.kind === 'private' ? 'Privat' : 'Divisi'}, ${r.people.length} orang${r.about ? ` · ${r.about}` : ''}`);
+  function drawChat() {
+    const r = get(room), c = $('#chat');
+    if (!r) { c.innerHTML = '<div class="empty"><h2>Pilih topik</h2><p>Topik dan chat pribadi ada di sebelah kiri.</p></div>'; return; }
+    drawList.last = '';
+    c.innerHTML = `<header class="top"><button class="ib back" type="button" id="back" aria-label="Kembali">${svg(IC.back)}</button><div><h1>${esc(title(r))}</h1><p>${esc(headText(r))}</p></div><button class="ib${infoOpen ? ' on' : ''}" type="button" id="infoBtn" title="Anggota dan file" aria-label="Anggota dan file">${svg(IC.info)}</button></header>
+      <div class="pin" id="pin" hidden></div><div class="list" id="list" aria-live="polite"><div class="empty">Memuat…</div></div><button type="button" class="btn sm down" id="down" hidden>Ke pesan terbaru</button>
+      ${canWrite() ? `<form class="write" id="write"><div class="menu" id="menu" hidden></div><div class="box"><div id="ctx"></div><textarea id="text" rows="1" maxlength="8000" placeholder="Tulis pesan ke ${esc(title(r))}" aria-label="Pesan"></textarea>
+        <div class="row"><label class="ib" title="Kirim file" style="cursor:pointer">${svg(IC.clip)}<input type="file" id="file" multiple hidden aria-label="Kirim file"></label><span class="muted" id="up" style="font-size:12.5px" role="status"></span><button class="btn primary sm" id="send">Kirim</button></div></div></form>` : '<p class="muted" style="padding:14px 18px;border-top:1px solid var(--line)">Akun ini hanya bisa melihat.</p>'}`;
+    $('#back').onclick = () => { keepDraft(); gen++; room = ''; history.replaceState(null, '', location.pathname); $('#app').classList.remove('open'); closeInfo(); drawRooms(); drawChat(); };
+    $('#infoBtn').onclick = () => { infoOpen = !infoOpen; if (infoOpen) drawInfo(); else closeInfo(); $('#infoBtn').classList.toggle('on', infoOpen); };
+    $('#down').onclick = () => { const l = $('#list'); l.scrollTop = l.scrollHeight; };
+    $('#list').addEventListener('scroll', () => { $('#down').hidden = atEnd(); markRead(); });
+    if (canWrite()) writer();
+  }
+  $('#chat').addEventListener('click', (e) => tryDo(async () => {
+    const f = e.target.closest('[data-file]'), go = e.target.closest('[data-goto]'), act = e.target.closest('[data-act]'), art = e.target.closest('.msg');
+    if (e.target.closest('[data-older]')) { await older(); return; }
+    if (e.target.closest('[data-unpin]')) { await pin(null); return; }
+    if (f) { await openFile(Number(f.dataset.file)); return; }
+    if (go) { await goTo(Number(go.dataset.goto)); return; }
+    if (!act) { $$('.msg.tap').forEach((x) => x !== art && x.classList.remove('tap')); if (art && !e.target.closest('a')) art.classList.toggle('tap'); return; }
+    const m = msgs.get(Number(art.dataset.id));
+    if (act.dataset.act === 'reply') { if (edit) $('#text').value = ''; reply = m; edit = null; drawCtx(); $('#text').focus(); }
+    if (act.dataset.act === 'edit') { edit = m; reply = null; drawCtx(); $('#text').value = m.text; grow(); $('#text').focus(); }
+    if (act.dataset.act === 'pin') await pin(pinned?.id === m.id ? null : m.id);
+    if (act.dataset.act === 'delete' && await ask('Hapus pesan ini?', m.file ? 'Pesan dan filenya hilang untuk semua orang dan tidak bisa dikembalikan.' : 'Pesan hilang untuk semua orang dan tidak bisa dikembalikan.', 'Hapus')) put(await post({ a: 'delete', id: m.id }));
+  }));
+  async function pin(id) { const g = gen; await post({ a: 'pin', room, id }); if (g !== gen) return; pinned = id ? msgs.get(id) : null; drawPin(); drawList(); }
+  // the tab opens before the request, otherwise the browser blocks it
+  async function openFile(id) {
+    const m = msgs.get(id) || old.get(id), show = m && (isPic(m.file) || m.file.type === 'application/pdf'), tab = show ? window.open('', '_blank') : null;
+    try {
+      const { url } = await api({ a: 'file', id });
+      if (tab) { tab.opener = null; tab.location.replace(new URL(url, location.href).href); } else { const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); }
+    } catch (e) { tab?.close(); throw e; }
+  }
+  function put(m) { if (m.room !== room) return; msgs.set(m.id, m); if (m.deleted) { pics.delete(m.id); if (pinned?.id === m.id) { pinned = null; drawPin(); } } drawList(); }
+
+  // ---------- writing ----------
+  const grow = () => { const t = $('#text'); t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
+  const keepDraft = () => { const t = $('#text'); if (t && room && !edit) { if (t.value.trim()) drafts.set(room, t.value); else drafts.delete(room); } };
+  function drawCtx() {
+    const x = edit || reply;
+    $('#ctx').innerHTML = x ? `<div class="ctx"><span><b>${edit ? 'Edit pesan' : `Balas ${esc(x.by)}`}:</b> ${esc(short(x))}</span><button class="ib" type="button" style="width:24px;height:24px" aria-label="Batal">${svg(IC.x)}</button></div>` : '';
+    $('#send').textContent = edit ? 'Simpan' : 'Kirim';
+    const b = $('#ctx button'); if (b) b.onclick = () => { if (edit) $('#text').value = ''; edit = reply = null; drawCtx(); grow(); };
+  }
+  const mentionable = () => [{ id: 'all', name: 'semua' }, ...get(room).people.filter((x) => x !== S.me.id).map(person).filter(Boolean)];
+  const mentionsIn = (t) => mentionable().filter((p) => t.toLowerCase().includes(`@${p.name.toLowerCase()}`)).map((p) => p.id);
+  function writer() {
+    const t = $('#text'), menu = $('#menu');
+    t.value = drafts.get(room) || ''; grow();
+    if (innerWidth > 760) t.focus();
+    let at = -1, pickI = 0, found = [];
+    const close = () => { menu.hidden = true; at = -1; };
+    const draw = () => { menu.innerHTML = found.map((p, i) => `<button type="button" data-i="${i}" class="${i === pickI ? 'on' : ''}">@${esc(p.name)}</button>`).join(''); };
+    const choose = (i) => { const p = found[i], end = t.selectionStart; t.setRangeText(`@${p.name} `, at, end, 'end'); close(); t.focus(); grow(); };
+    const look = () => {
+      const m = t.value.slice(0, t.selectionStart).match(/(^|\s)@([^@\n]{0,30})$/);
+      if (!m) { close(); return; }
+      found = mentionable().filter((p) => p.name.toLowerCase().startsWith(m[2].toLowerCase())).slice(0, 8);
+      if (!found.length) { close(); return; }
+      at = t.selectionStart - m[2].length - 1; pickI = 0; menu.hidden = false; draw();
+    };
+    t.addEventListener('input', () => { grow(); look(); });
+    menu.addEventListener('mousedown', (e) => { const b = e.target.closest('[data-i]'); if (b) { e.preventDefault(); choose(Number(b.dataset.i)); } });
+    t.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (!menu.hidden) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pickI = (pickI + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; draw(); return; }
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(pickI); return; }
+        if (e.key === 'Escape') { close(); return; }
+      }
+      if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('#write').requestSubmit(); }
+    });
+    t.addEventListener('blur', close);
+    t.addEventListener('paste', (e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); sendFiles(f); } });
+    $('#file').addEventListener('change', (e) => { const f = [...e.target.files]; e.target.value = ''; sendFiles(f); });
+    $('#write').addEventListener('submit', (e) => {
+      e.preventDefault(); close();
+      const text = t.value.trim(), g = gen, id = room, was = edit;
+      if (sending || (!text && !(was && was.file))) return;
+      sending = true; $('#send').disabled = true;
+      tryDo(async () => {
+        const m = await post(was ? { a: 'edit', id: was.id, text, mentions: mentionsIn(text) } : { a: 'send', room: id, text, replyTo: reply?.id, mentions: mentionsIn(text) });
+        if (!was) drafts.delete(id);
+        if (g !== gen) return;
+        // what was typed while sending stays
+        if (t.value.trim() === text) t.value = '';
+        edit = reply = null; drawCtx(); grow(); put(m); if (!was) { $('#list').scrollTop = $('#list').scrollHeight; }
+      }).finally(() => { sending = false; if ($('#send')) $('#send').disabled = false; });
+    });
+  }
+  async function sendFiles(files) {
+    if (!files.length || !canWrite() || !room) return;
+    const id = room, r = reply?.id; let i = 0;
+    const say = (t) => { if (room === id && $('#up')) $('#up').textContent = t; };
+    for (const f of files) {
+      say(`Mengirim ${f.name} (${++i}/${files.length})…`);
+      await tryDo(async () => {
+        if (f.size > S.maxFile) throw new Error(`${f.name}: file maksimal ${size(S.maxFile)}`);
+        const type = f.type || 'application/octet-stream', to = await post({ a: 'upload', room: id, type, size: f.size });
+        const up = await fetch(to.uploadUrl, { method: 'PUT', headers: { 'Content-Type': type, 'x-upsert': 'false' }, body: f });
+        if (!up.ok) throw new Error(`${f.name} gagal diupload (${up.status})`);
+        const m = await post({ a: 'send', room: id, file: { path: to.path, name: f.name, type }, replyTo: i === 1 ? r : undefined });
+        if (room === id) { if (r && reply?.id === r) { reply = null; drawCtx(); } put(m); $('#list').scrollTop = $('#list').scrollHeight; }
+      });
+    }
+    say('');
+  }
+  const C = $('#chat');
+  C.addEventListener('dragover', (e) => { if (room && S && canWrite() && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); C.classList.add('drop'); } });
+  C.addEventListener('dragleave', (e) => { if (!C.contains(e.relatedTarget)) C.classList.remove('drop'); });
+  C.addEventListener('drop', (e) => { if (!C.classList.contains('drop')) return; e.preventDefault(); C.classList.remove('drop'); sendFiles([...e.dataTransfer.files]); });
+
+  // ---------- right: members and files ----------
+  const closeInfo = () => { infoOpen = false; $('#info').hidden = true; $('#app').classList.remove('with-info'); $('#infoBtn')?.classList.remove('on'); };
+  const personRow = (p) => `<div class="av">${esc(initials(p.name))}</div><span>${esc(p.name)}${p.id === S.me.id ? ' (saya)' : ''}<small>${esc(roles(p))}</small></span>`;
+  async function drawInfo() {
+    const r = get(room), el = $('#info'); if (!r) { closeInfo(); return; }
+    $('#app').classList.add('with-info'); el.hidden = false;
+    const core = r.id === 'umum' || r.id.startsWith('div-');
+    el.innerHTML = `<header><h2>${esc(title(r))}</h2><button class="ib" type="button" data-x aria-label="Tutup">${svg(IC.x)}</button></header>${r.about ? `<p class="muted">${esc(r.about)}</p>` : ''}
+      ${canWrite() && (r.manage || r.canLeave) ? `<div class="btns">${r.manage ? '<button class="btn sm" type="button" data-edit>Ubah topik</button>' : ''}${r.canLeave ? '<button class="btn sm" type="button" data-leave>Keluar dari topik</button>' : ''}${r.manage && !core ? '<button class="btn sm bad" type="button" data-arch>Arsipkan</button>' : ''}</div>` : ''}
+      <h3>File</h3><div id="files" class="muted">Memuat…</div><h3>${r.people.length} anggota</h3>${r.people.map(person).filter(Boolean).map((p) => (p.id === S.me.id || !canWrite() ? `<div class="person">${personRow(p)}</div>` : `<button class="person" type="button" data-dm="${esc(p.id)}" title="Chat pribadi">${personRow(p)}</button>`)).join('')}`;
+    const g = gen;
+    await tryDo(async () => {
+      const list = await api({ a: 'files', room: r.id });
+      if (g !== gen || !$('#files')) return;
+      list.forEach((m) => old.set(m.id, m));
+      $('#files').innerHTML = list.map(fileCard).join('') || 'Belum ada file.';
+    });
+  }
+  $('#info').addEventListener('click', (e) => tryDo(async () => {
+    const r = get(room), on = (s) => e.target.closest(s);
+    if (on('[data-x]')) closeInfo();
+    if (on('[data-file]')) await openFile(Number(on('[data-file]').dataset.file));
+    if (on('[data-dm]')) await startDm([on('[data-dm]').dataset.dm]);
+    if (on('[data-edit]')) roomDialog(r);
+    if (on('[data-leave]') && await ask('Keluar dari topik ini?', 'Kamu tidak bisa membuka isinya lagi sampai diundang kembali.', 'Keluar')) { await post({ a: 'leave', room }); await gone(); }
+    if (on('[data-arch]') && await ask('Arsipkan topik ini?', 'Topik hilang dari daftar semua anggota. Belum ada tombol untuk mengembalikannya.', 'Arsipkan')) { await post({ a: 'archive', room }); await gone(); }
+  }));
+  async function gone() { closeInfo(); gen++; room = ''; $('#app').classList.remove('open'); await refresh(); drawChat(); }
+  async function refresh() { const b = await api({ a: 'boot' }); if (!S) return; S.rooms = b.rooms; S.people = b.people; drawRooms(); }
+
+  // ---------- dialogs ----------
+  function dialog(html, onOk) {
+    const d = document.createElement('dialog'), back = document.activeElement;
+    d.innerHTML = `<form>${html}</form>`;
+    document.body.append(d); d.showModal();
+    d.addEventListener('close', () => { d.remove(); back?.focus?.(); });
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-no]')) d.close(); });
+    $('form', d).addEventListener('submit', async (e) => {
+      e.preventDefault(); const b = $('.primary', d); b.disabled = true;
+      try { await onOk(d); d.close(); } catch (err) { toast(err.message, true); $('.err', d).textContent = err.message; b.disabled = false; }
+    });
+    return d;
+  }
+  const foot = (ok) => `<div class="err" role="alert"></div><div class="foot"><button class="btn" type="button" data-no>Batal</button><button class="btn primary">${ok}</button></div>`;
+  const ask = (h, p, ok) => new Promise((done) => { let yes = false; dialog(`<h2>${h}</h2><p class="muted">${p}</p>${foot(ok)}`, async () => { yes = true; }).addEventListener('close', () => done(yes)); });
+  const pickList = (sel = []) => `<div class="people">${S.people.filter((p) => p.id !== S.me.id).map((p) => `<label class="person">${personRow(p)}<input type="checkbox" value="${esc(p.id)}"${sel.includes(p.id) ? ' checked' : ''}></label>`).join('') || '<p class="muted" style="padding:8px">Belum ada user lain. Tambah di dashboard, menu Pengguna & akses.</p>'}</div>`;
+  const picked = (d) => $$('.people input:checked', d).map((x) => x.value);
+  function roomDialog(r) {
+    const ed = !!(r && r.id);
+    const d = dialog(`<h2>${ed ? 'Ubah topik' : 'Buat topik'}</h2><label>Nama topik<input name="name" maxlength="60" required value="${esc(ed ? r.name : '')}"></label><label>Keterangan<input name="about" maxlength="200" value="${esc(ed ? r.about : '')}"></label>
+      ${ed ? '' : '<label>Jenis<select name="kind"><option value="public">Publik, semua tim bisa melihat</option><option value="private">Privat, hanya yang diundang</option></select></label>'}
+      <div data-mem${(ed ? r.kind : 'public') === 'public' ? ' hidden' : ''}><p style="font-weight:600;font-size:13px;margin-bottom:5px">${ed && r.kind === 'division' ? 'Anggota tambahan di luar divisi' : 'Anggota'}</p>${pickList(ed ? r.members : [])}</div>${foot(ed ? 'Simpan' : 'Buat topik')}`, async (x) => {
+      const f = $('form', x).elements, { id } = await post({ a: 'room', id: ed ? r.id : undefined, name: f.name.value, about: f.about.value, kind: f.kind?.value, members: picked(x) });
+      await refresh(); if (ed) { if (room === id) { const h = $('.top h1'), n = get(id); h.textContent = title(n); $('.top p').textContent = headText(n); } if (infoOpen) drawInfo(); } else open(id);
+    });
+    const k = $('[name=kind]', d); if (k) k.onchange = () => { $('[data-mem]', d).hidden = k.value === 'public'; };
+  }
+  async function startDm(ids) { const { id } = await post({ a: 'dm', members: ids }); await refresh(); if (innerWidth <= 1080) closeInfo(); open(id); }
+  const dmDialog = () => dialog(`<h2>Mulai chat</h2><p class="muted">Pilih satu orang, atau sampai 9 orang untuk grup kecil.</p>${pickList()}${foot('Mulai chat')}`, async (d) => { const ids = picked(d); if (!ids.length) throw new Error('Pilih minimal 1 orang'); await startDm(ids); });
+
+  // ---------- news from the server ----------
+  function schedule(ms) {
+    clearTimeout(timer); if (!S) return;
+    const idle = Date.now() - lastTouch;
+    timer = setTimeout(sync, ms ?? (document.hidden ? 30000 : idle > 300000 ? 20000 : idle > 60000 ? 8000 : 3000));
+  }
+  async function sync() {
+    if (busySync || !S) return;
+    busySync = true; const g = gen, id = room, me = token;
+    try {
+      const b = await api({ a: 'sync', room: since ? id : '', since: since || new Date().toISOString() });
+      if (!S || token !== me) return;
+      const before = new Map(S.rooms.map((r) => [r.id, r.lastId]));
+      S.rooms = b.rooms; S.people = b.people;
+      if (id && !get(id) && room === id) { toast('Topik ini sudah tidak bisa dibuka'); gen++; room = ''; closeInfo(); $('#app').classList.remove('open'); drawChat(); }
+      if (g === gen && since && id) {
+        since = b.now;
+        // only messages newer than the oldest one shown: older ones come with "Pesan sebelumnya"
+        const first = msgs.size ? Math.min(...msgs.keys()) : 0;
+        b.messages.filter((m) => !more || m.id >= first).forEach((m) => msgs.set(m.id, m));
+        const mineRead = reads.find((x) => x.user_id === S.me.id); reads = b.reads;
+        if (mineRead && !reads.some((x) => x.user_id === S.me.id && x.last_id >= mineRead.last_id)) reads = [...reads.filter((x) => x.user_id !== S.me.id), mineRead];
+        if (JSON.stringify(pinned) !== JSON.stringify(b.pinned)) { pinned = b.pinned; drawPin(); }
+        drawList(); markRead();
+      }
+      drawRooms();
+      if (notifyOn() && (document.hidden || !document.hasFocus())) {
+        S.rooms.filter((r) => r.unread && r.lastId > (before.get(r.id) || 0)).slice(0, 3).forEach((r) => {
+          const n = new Notification(title(r), { body: `${r.lastBy}: ${r.lastText || r.lastFile}`, tag: r.id, icon: '/img/ballop-mark-dark.png' });
+          n.onclick = () => { window.focus(); if (S) open(r.id); n.close(); };
+        });
+      }
+    } catch { /* offline for a moment: the next round tries again */ } finally { busySync = false; schedule(); }
+  }
+  ['pointerdown', 'keydown', 'focus'].forEach((x) => addEventListener(x, () => { const was = Date.now() - lastTouch > 60000; lastTouch = Date.now(); if (was) schedule(0); }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { lastTouch = Date.now(); schedule(0); markRead(); } });
+
+  if (token) boot().catch((e) => { if (token) { $('#login').hidden = false; $('#le').textContent = e.message; } });
+  else $('#login').hidden = false;
+})();
