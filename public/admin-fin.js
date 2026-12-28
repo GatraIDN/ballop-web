@@ -55,7 +55,7 @@
     });
   }
   let seen = {}, srv = {}, undo = [], busy = {}, again = {}, failed = '', savedAt = '';
-  const remember = () => { seen = {}; srv = {}; undo = []; failed = ''; Object.keys(P).forEach((p) => { P[p].rows ||= []; seen[p] = snap(p); srv[p] = seen[p]; }); };
+  const remember = () => { seen = {}; srv = {}; undo = []; failed = ''; Object.keys(P).forEach((p) => { P[p].rows ||= []; if (p === 'lk') addYears(P.lk); seen[p] = snap(p); srv[p] = seen[p]; }); };
   async function load(force) {
     if (P && !force) return P;
     if (!loading) loading = api('/api/fin').then((r) => { P = r.parts; remember(); return P; }).finally(() => { loading = null; });
@@ -75,7 +75,8 @@
   }
   // somebody else saved first: take their version and put only our own changes on top of it
   async function merge(part) {
-    const fresh = (await api('/api/fin')).parts[part], theirs = snap(part, fresh), mine = diff(srv[part], snap(part)), lost = [];
+    const fresh = (await api('/api/fin')).parts[part]; if (part === 'lk') addYears(fresh);
+    const theirs = snap(part, fresh), mine = diff(srv[part], snap(part)), lost = [];
     if (part === 'journal') { // two people can have given the same number to a new entry
       const same = (r) => `${r.date.slice(0, 7)}|${r.no}`, taken = new Set(fresh.rows.map(same)), first = new Set([...srv[part].rows.values()].map((x) => same(JSON.parse(x.s)))), names = {};
       mine.rows.filter((x) => !x.a && x.b).forEach((x) => { const r = JSON.parse(x.b), k = same(r); if (!taken.has(k) || first.has(k)) return; names[k] ||= nextNo(r.date.slice(0, 7), [...fresh.rows, ...P.journal.rows]); r.no = names[k]; x.b = JSON.stringify(r); });
@@ -168,7 +169,7 @@
   function spot(ed) {
     const [id, key] = ed.split('|'), [part, a, b] = id.split('~');
     if (part !== 'lk') return { part, kind: part, row: P[part].rows.find((r) => keyOf(part, r) === a), key };
-    if (a === 'fa') return { part, kind: 'fa', row: (LK().fa || []).find((r) => r.id === b), key };
+    if (a === 'fa') return { part, kind: 'fa', row: (LK0().fa || []).find((r) => r.id === b), key };
     if (a === 'is' || a === 'bs') return { part, kind: 'stmt', st: a, i: +b, row: LK()[a][+b].v, key: +key };
     return { part, kind: 'sales', st: a, row: LK()[a].rows[+b], key: +key };
   }
@@ -475,8 +476,25 @@
   }
 
   // ---------- Laporan keuangan ----------
-  const LK = () => P.lk.lk || P.lk;
-  const LKY = () => String(LK().asOf || '').match(/20\d\d/)?.[0] || '2026';
+  // the first year lies in the document itself, every later year under y<year>; assets are one list for all years
+  const LK0 = (doc = P.lk) => doc.lk || doc;
+  const LKY0 = (doc) => String(LK0(doc).asOf || '').match(/20\d\d/)?.[0] || '2026';
+  const lkYears = () => [LKY0(), ...Object.keys(LK0()).filter((k) => /^y20\d\d$/.test(k)).map((k) => k.slice(1)).sort()];
+  const LKY = () => { const y = st.ym.slice(0, 4); return lkYears().includes(y) ? y : LKY0(); };
+  const lkOf = (y) => (y === LKY0() ? LK0() : LK0()[`y${y}`]);
+  const LK = () => lkOf(LKY());
+  // adds the years up to 2027 or the current one: same accounts, no amounts. Saved with the first change of the statements
+  function addYears(doc) {
+    const L = LK0(doc), first = +LKY0(doc);
+    if (!L.is?.length || !L.bs?.length) return;
+    const zero = (rows) => rows.map((x) => ({ ...x, v: Array(12).fill(0) }));
+    for (let y = first + 1; y <= Math.max(2027, +today().slice(0, 4)); y++) {
+      if (L[`y${y}`]) continue;
+      const Y = L[`y${y}`] = { is: zero(L.is), bs: zero(L.bs) };
+      if (L.online?.cols) Y.online = { cols: [L.online.cols[0], ...MONL, `Total ${y}`], rows: L.online.rows.filter((x) => String(x[0]).length <= 80 && !/sheet/i.test(x[0])).map((x) => [x[0], ...Array(13).fill(x.slice(1).some((c) => typeof c === 'number') ? 0 : '')]) };
+      if (L.offline?.cols) Y.offline = { cols: [...L.offline.cols], rows: [L.offline.cols.map((_, i) => (i === 0 ? 'TOTAL' : i >= 4 && i <= 9 ? 0 : ''))] };
+    }
+  }
   const isHead = (r) => /^[IVX]+\.|^(AKTIVA|PASIVA|KEWAJIBAN|EKUITAS|TOTAL|JUMLAH|LABA|RUGI)/i.test(r.name) || r.name === r.name.toUpperCase();
   // totals of the statements, same formulas as the Excel file: row -> [row, sign]; in the order they must be counted
   const rg = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, 1]);
@@ -501,13 +519,14 @@
   const offRows = () => { const R = LK().offline?.rows || [], t = R.findIndex((r) => r[0] === 'TOTAL'); return { R, t }; };
   const offTotal = () => { const { R, t } = offRows(); if (t >= 0) [4, 5, 6, 7, 8, 9].forEach((c) => { R[t][c] = sum(R.slice(0, t), (r) => r[c]); }); };
   function stmt(k) {
-    const rows = LK()[k] || [], mi = +st.ym.slice(5) - 1, v1 = (x) => (x ? rp(x) : '–');
+    const rows = LK()[k] || [], y = LKY(), mi = +st.ym.slice(5) - 1, v1 = (x) => (x ? rp(x) : '–');
+    const before = mi ? rows : lkOf(String(y - 1))?.[k], pm = (mi + 11) % 12, was = (i) => before?.[i]?.v[pm] || 0;
     const one = (r, i, m, f) => (isAuto(k, i) ? `<td class="num">${f(r.v[m])}</td>` : cell(`lk~${k}~${i}`, m, 'num', f(r.v[m]), 'num'));
     const name = (r, i) => `<td title="${esc(r.en)}">${esc(r.name)}${isAuto(k, i) && !isHead(r) ? ' <span class="fx-auto">otomatis</span>' : ''}</td>`;
     if (st.lkv === 'year') return `<div class="table-wrap" data-sc="lk"><table class="data fin-t fin-lk"><thead><tr><th>Nama akun</th>${MON.map((m) => `<th class="num">${m}</th>`).join('')}</tr></thead><tbody>
       ${rows.map((r, i) => `<tr class="${isHead(r) ? 'fin-head' : ''}">${name(r, i)}${r.v.map((_, m) => one(r, i, m, (v) => (v ? rpS(v) : '–'))).join('')}</tr>`).join('')}</tbody></table></div>`;
-    return `<div class="table-wrap" data-sc="lk"><table class="data fin-t fin-lk fx-one"><thead><tr><th>Nama akun</th><th class="num">${mi ? MONL[mi - 1] : ''}</th><th class="num">${MONL[mi]}</th><th class="num">${mi ? 'Selisih' : ''}</th></tr></thead><tbody>
-      ${rows.map((r, i) => { const d = mi ? r.v[mi] - r.v[mi - 1] : 0; return `<tr class="${isHead(r) ? 'fin-head' : ''}">${name(r, i)}<td class="num muted">${mi ? v1(r.v[mi - 1]) : ''}</td>${one(r, i, mi, v1)}<td class="num muted">${d ? `${d > 0 ? '+' : ''}${rp(d)}` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return `<div class="table-wrap" data-sc="lk"><table class="data fin-t fin-lk fx-one"><thead><tr><th>Nama akun</th><th class="num">${before ? `${MONL[pm]}${mi ? '' : ` ${y - 1}`}` : ''}</th><th class="num">${MONL[mi]}</th><th class="num">${before ? 'Selisih' : ''}</th></tr></thead><tbody>
+      ${rows.map((r, i) => { const d = before ? r.v[mi] - was(i) : 0; return `<tr class="${isHead(r) ? 'fin-head' : ''}">${name(r, i)}<td class="num muted">${before ? v1(was(i)) : ''}</td>${one(r, i, mi, v1)}<td class="num muted">${d ? `${d > 0 ? '+' : ''}${rp(d)}` : ''}</td></tr>`; }).join('')}</tbody></table></div>`;
   }
   function salesTable(k) {
     const T = LK()[k]; if (!T?.cols) return none('Belum ada data.');
@@ -515,7 +534,7 @@
     const text = (c) => esc(String(c ?? '').replace(/ 00:00:00$/, ''));
     return `<div class="table-wrap" data-sc="lk"><table class="data fin-t${off ? '' : ' fin-lk'}"><thead><tr>${T.cols.map((c, i) => `<th class="${T.rows.some((r) => typeof r[i] === 'number') ? 'num' : ''}">${esc(c)}</th>`).join('')}${off ? '<th></th>' : ''}</tr></thead><tbody>
       ${T.rows.slice(0, stop).map((r, i) => {
-        const total = off && i === t, head = !off && r.slice(1).every((c) => !Number(c)) && r[0] === String(r[0]).toUpperCase();
+        const total = off && i === t, head = !off && r.slice(1).every((c) => typeof c !== 'number') && r[0] === String(r[0]).toUpperCase();
         if (!off && String(r[0]).length > 80) return `<tr><td colspan="${last + 1}" class="muted small wrap">${text(r[0])}</td></tr>`;
         return `<tr class="${total || head ? 'fin-head' : ''}">${r.map((c, j) => {
           const n = typeof c === 'number' || (off && j >= 4 && j <= 9), show = n ? (Number(c) ? rp(c) : '–') : text(c), cls = n ? 'num' : j ? '' : 'wrap';
@@ -526,9 +545,9 @@
   }
   function offForm(i, copy) {
     const { R, t } = offRows(), r = i === undefined ? null : R[i], K = LK().offline.cols, NUMS = [4, 5, 6, 7, 8];
-    const row = Object.fromEntries(K.map((_, j) => [`c${j}`, r ? (j === 0 ? String(r[0]).slice(0, 10) : r[j]) : j === 4 ? 1 : ''])); if (!r) row.c0 = defDate();
-    form(r && !copy ? 'Ubah sales offline' : 'Sales offline baru', K.map((c, j) => (j === 9 ? null : [`c${j}`, c.replace(' (Rp)', ''), j === 0 ? 'date' : j >= 7 && j <= 8 ? 'num' : NUMS.includes(j) ? 'dec' : 'text', j === 3 || j === 10 ? [...new Set(R.slice(0, t < 0 ? undefined : t).map((x) => x[j]).filter(Boolean))] : null, j === 12 ? { wide: 1 } : {}])).filter(Boolean), row, (o) => {
-      if (!isDate(o.c0)) return ['c0', 'Tanggal wajib diisi']; if (!o.c2) return ['c2', 'Nama pembeli wajib diisi'];
+    const row = Object.fromEntries(K.map((_, j) => [`c${j}`, r ? (j === 0 ? String(r[0]).slice(0, 10) : r[j]) : j === 4 ? 1 : ''])); if (!r) row.c0 = defDate().slice(0, 4) === LKY() ? defDate() : `${LKY()}-01-01`;
+    form(r && !copy ? 'Ubah sales offline' : 'Sales offline baru', K.map((c, j) => (j === 9 ? null : [`c${j}`, c.replace(' (Rp)', ''), j === 0 ? 'date' : j >= 7 && j <= 8 ? 'num' : NUMS.includes(j) ? 'dec' : 'text', j === 3 || j === 10 ? [...new Set(lkYears().flatMap((y) => lkOf(y).offline?.rows || []).filter((x) => x[0] !== 'TOTAL').map((x) => x[j]).filter(Boolean))] : null, j === 12 ? { wide: 1 } : {}])).filter(Boolean), row, (o) => {
+      if (!isDate(o.c0)) return ['c0', 'Tanggal wajib diisi']; if (o.c0.slice(0, 4) !== LKY()) return ['c0', `Tanggal harus di tahun ${LKY()}. Untuk tahun lain, ganti tahunnya dulu.`]; if (!o.c2) return ['c2', 'Nama pembeli wajib diisi'];
       const n = K.map((_, j) => (j === 9 ? o.c7 - o.c8 : o[`c${j}`]));
       if (r && !copy) R[i] = n; else R.splice(t < 0 ? R.length : t, 0, n);
       offTotal(); save('lk'); return null;
@@ -537,10 +556,10 @@
   const offDel = (i) => { offRows().R.splice(i, 1); offTotal(); save('lk'); toast('Dihapus. Klik Urungkan untuk mengembalikan.'); };
   function faForm(a = {}) {
     form(a.id ? 'Ubah aset tetap' : 'Aset tetap baru', [['name', 'Jenis aktiva', 'text', null, { wide: 1, ph: 'contoh: Laptop Lenovo' }], ['group', 'Kelompok', 'text', ['INVENTARIS KANTOR', 'KENDARAAN', 'BANGUNAN']], ['date', 'Tanggal perolehan', 'date'], ['qty', 'Qty', 'dec'], ['unit', 'Satuan', 'text'], ['cost', 'Harga perolehan', 'num'], ['life', 'Umur (tahun)', 'dec'], ['rate', 'Tarif penyusutan', 'dec', null, { hint: '0.25 berarti 25% per tahun' }]],
-      { group: 'INVENTARIS KANTOR', qty: 1, unit: 'Unit', life: 4, rate: 0.25, ...a }, (o) => { const bad = CHECK.fa(o); if (bad) return bad; const L = LK().fa || (LK().fa = []), i = L.findIndex((x) => x.id === a.id); if (a.id && i >= 0) L[i] = o; else L.push({ ...o, id: uid() }); save('lk'); return null; },
+      { group: 'INVENTARIS KANTOR', qty: 1, unit: 'Unit', life: 4, rate: 0.25, ...a }, (o) => { const bad = CHECK.fa(o); if (bad) return bad; const L = LK0().fa || (LK0().fa = []), i = L.findIndex((x) => x.id === a.id); if (a.id && i >= 0) L[i] = o; else L.push({ ...o, id: uid() }); save('lk'); return null; },
       { del: a.id && (() => faDel(a.id)), live: (o) => `<div><span>Penyusutan per bulan</span><b>${rp(o.life > 0 ? o.cost / (o.life * 12) : 0)}</b></div>` });
   }
-  const faDel = (id) => { LK().fa = LK().fa.filter((x) => x.id !== id); save('lk'); toast('Dihapus. Klik Urungkan untuk mengembalikan.'); };
+  const faDel = (id) => { LK0().fa = LK0().fa.filter((x) => x.id !== id); save('lk'); toast('Dihapus. Klik Urungkan untuk mengembalikan.'); };
   function tabLk() {
     const L = LK(), y = LKY(), two = st.lk === 'is' || st.lk === 'bs', mi = +st.ym.slice(5) - 1;
     const months = `<div class="fx-sub">${segs('lkv', [['one', 'Per bulan'], ['year', 'Setahun']])}${st.lkv === 'one' ? `<div class="fx-mon" role="group" aria-label="Bulan">${MON.map((m, i) => `<button type="button" data-act="mon" data-id="${y}-${String(i + 1).padStart(2, '0')}" class="${i === mi ? 'on' : ''}">${m}</button>`).join('')}</div>` : ''}</div>`;
@@ -549,12 +568,12 @@
       const gap = st.lk === 'bs' && stmtOk() ? Math.round(L.bs[26].v[mi] - L.bs[50].v[mi]) : null;
       body = months + panel(st.lk === 'is' ? `Laba rugi ${y}` : `Neraca ${y}`, gap === null || st.lkv === 'year' ? '' : `<span class="small">${gap ? `<b class="neg">Aktiva dan hutang + modal selisih ${rp(gap)}</b>` : '<b class="pos">Aktiva = hutang + modal</b>'}</span>`, `${stmt(st.lk)}<p class="fx-note">${stmtOk() ? 'Baris total dihitung otomatis. Laba bersih di laba rugi ikut mengubah laba berjalan di neraca.' : 'Baris total tidak dihitung otomatis karena susunan akunnya berbeda dari Excel.'}</p>`);
     } else if (st.lk === 'fa') {
-      const fa = L.fa || [];
+      const fa = LK0().fa || [];
       body = panel('Aset tetap', `<span class="muted small">${fa.length} aset</span>`, fa.length ? `<div class="table-wrap"><table class="data fin-t"><thead><tr><th>Jenis aktiva</th><th>Kelompok</th><th>Tgl perolehan</th><th class="num">Qty</th><th class="num">Harga perolehan</th><th class="num">Umur (th)</th><th class="num">Penyusutan/bln</th><th class="num">Akum. s/d ${MON[mi]}</th><th class="num">Nilai buku</th><th></th></tr></thead><tbody>
         ${fa.map((a) => { const id = `lk~fa~${a.id}`, per = a.cost / Math.max(1, a.life * 12), months2 = Math.max(0, (Number(st.ym.slice(0, 4)) - Number(a.date.slice(0, 4))) * 12 + Number(st.ym.slice(5)) - Number(a.date.slice(5, 7)) + 1), acc = Math.min(a.cost, per * months2);
           return `<tr>${cell(id, 'name', 'text', `<b>${esc(a.name)}</b>`)}${cell(id, 'group', 'text', esc(a.group))}${cell(id, 'date', 'date', dLabel(a.date))}${cell(id, 'qty', 'num', a.qty, 'num')}${mcell(id, 'cost', a.cost)}${cell(id, 'life', 'num', a.life, 'num')}<td class="num">${rp(per)}</td><td class="num">${rp(acc)}</td><td class="num"><b>${rp(a.cost - acc)}</b></td>${acts('fa', a.id)}</tr>`; }).join('')}</tbody></table></div>` : none('Belum ada aset.', 'fa', '+ Aset'));
     } else body = panel(st.lk === 'online' ? 'Sales toko online' : 'Sales offline', '', `${salesTable(st.lk)}<p class="fx-note">${st.lk === 'online' ? 'Kolom total per baris ikut terhitung. Baris total dan OVERALL tidak, jadi ubah juga kalau angkanya berubah.' : 'Laba kotor dan baris TOTAL dihitung otomatis.'}</p>`);
-    return `<div class="fx-sub">${segs('lk', [['is', 'Laba rugi'], ['bs', 'Neraca'], ['fa', 'Aset tetap'], ['online', 'Sales online'], ['offline', 'Sales offline']])}<span class="muted small">${esc(L.asOf ? `Laporan per ${L.asOf}` : '')}</span></div>${body}`;
+    return `<div class="fx-sub">${segs('lk', [['is', 'Laba rugi'], ['bs', 'Neraca'], ['fa', 'Aset tetap'], ['online', 'Sales online'], ['offline', 'Sales offline']])}<div class="seg" role="group" aria-label="Tahun">${lkYears().map((x) => `<button type="button" data-act="lkYear" data-id="${x}" class="${x === y ? 'on' : ''}" aria-pressed="${x === y}">${x}</button>`).join('')}</div><span class="muted small">${esc(L.asOf ? `Laporan per ${L.asOf}` : '')}</span></div>${body}`;
   }
 
   // ---------- PPh Unifikasi ----------
@@ -660,7 +679,7 @@
   }
   function tabSum() {
     const ym = st.ym, S = cashSummary(ym, st.day), y = ym.slice(0, 4), mi = +ym.slice(5) - 1;
-    const IS = LKY() === y ? LK().is || [] : [], find = (re) => IS.find((r) => re.test(r.name));
+    const IS = lkOf(y)?.is || [], find = (re) => IS.find((r) => re.test(r.name));
     const rev = find(/^I\. PENDAPATAN/i), net = [...IS].reverse().find((r) => /LABA|RUGI/i.test(r.name) && /BERSIH|SETELAH/i.test(r.name)) || IS.at(-1);
     const pph = sum(P.pph.rows.filter((r) => r.month === ym), (r) => r.pph), pay = P.payroll.rows.filter((r) => r.month === ym).map(calc);
     const ppnIn = sum(P.ppn.rows.filter((r) => r.month === ym && r.kind === 'Masukan'), (r) => r.ppn);
@@ -670,14 +689,14 @@
     const unj = P.cash.rows.filter((r) => r.date.slice(0, 7) === ym).length, jn = entries(ym).length;
     const pphOpen = P.pph.rows.filter((r) => r.status !== 'Lapor').length;
     const payMonths = new Set(P.payroll.rows.map((r) => r.month));
-    const lkMonth = (rev?.v || []).reduce((a, v, i) => (v ? i : a), -1);
+    const lm = addMonth(today().slice(0, 7), -1), lkDone = !!lkOf(lm.slice(0, 4))?.is?.some((r) => /^I\. PENDAPATAN/i.test(r.name) && r.v[+lm.slice(5) - 1]);
     const todo = [
       [lastCash >= today() || lastCash >= B.addDays(today(), -1), 'Input kas harian (Daily Report)', `transaksi terakhir ${dLabel(lastCash) || '–'}`, 'cash'],
       [lastJ >= B.addDays(today(), -3), 'Jurnal transaksi kas & bank', `jurnal terakhir ${dLabel(lastJ) || '–'} · bulan ini ${jn} jurnal dari ${unj} transaksi kas`, 'journal'],
       [pphOpen === 0, 'Bukti potong PPh Unifikasi', pphOpen ? `${pphOpen} belum ada no. bupot` : 'semua sudah lapor', 'pph'],
       [P.ppn.rows.some((r) => r.month === addMonth(today().slice(0, 7), -1)), 'Rekap PPN bulan lalu', `masa ${ymLabel(addMonth(today().slice(0, 7), -1))}`, 'ppn'],
       [payMonths.has(addMonth(today().slice(0, 7), -1)), 'Rekap gaji & PPh 21 bulan lalu', `masa ${ymLabel(addMonth(today().slice(0, 7), -1))}`, 'pay'],
-      [lkMonth >= new Date().getMonth() - 1, 'Laporan keuangan bulanan', `terisi sampai ${lkMonth >= 0 ? MONL[lkMonth] : '–'} ${y}`, 'lk'],
+      [lkDone, 'Laporan keuangan bulan lalu', `${ymLabel(lm)} ${lkDone ? 'sudah terisi' : 'belum diisi'}`, 'lk'],
     ];
     const quick = [['cash', '+ Transaksi kas'], ['journal', '+ Jurnal'], ['pph', '+ Bukti potong PPh'], ['ppn', '+ Faktur PPN']];
     return `<div class="fx-sub">${quick.map(([k, l]) => `<button type="button" class="btn" data-act="add" data-k="${k}">${l}</button>`).join('')}</div>
@@ -812,7 +831,7 @@
   const chips = (list) => `<div class="fx-sub">${segs('f', list)}</div>`;
   const GROUPS = [['Harian', [['sum', 'Ringkasan'], ['task', 'Daily task'], ['cash', 'Kas harian']]], ['Pembukuan', [['journal', 'Jurnal'], ['lk', 'Laporan keuangan']]], ['Pajak', [['pph', 'PPh Unifikasi'], ['ppn', 'PPN']]], ['Karyawan', [['pay', 'Gaji & PPh 21']]]];
   const monthsOf = { cash: () => P.cash.rows.map((r) => r.date.slice(0, 7)), journal: () => P.journal.rows.map((r) => r.date.slice(0, 7)), pph: () => P.pph.rows.map((r) => r.month), ppn: () => P.ppn.rows.map((r) => r.month), pay: () => P.payroll.rows.map((r) => r.month) };
-  const FORMS = { cash: [cashForm, (id) => P.cash.rows.find((r) => r.id === id)], pph: [pphForm, (id) => P.pph.rows.find((r) => r.id === id)], ppn: [ppnForm, (id) => P.ppn.rows.find((r) => r.id === id)], payroll: [payForm, (id) => P.payroll.rows.find((r) => r.id === id)], coa: [coaForm, (id) => P.coa.rows.find((r) => r.code === id)], fa: [faForm, (id) => LK().fa.find((r) => r.id === id)] };
+  const FORMS = { cash: [cashForm, (id) => P.cash.rows.find((r) => r.id === id)], pph: [pphForm, (id) => P.pph.rows.find((r) => r.id === id)], ppn: [ppnForm, (id) => P.ppn.rows.find((r) => r.id === id)], payroll: [payForm, (id) => P.payroll.rows.find((r) => r.id === id)], coa: [coaForm, (id) => P.coa.rows.find((r) => r.code === id)], fa: [faForm, (id) => LK0().fa.find((r) => r.id === id)] };
   const SEARCH = { cash: 'Cari keterangan atau voucher', journal: 'Cari keterangan atau akun', pph: 'Cari vendor atau bupot', ppn: 'Cari perusahaan atau faktur', pay: 'Cari karyawan' };
   function adder() { // the main button of the tab
     if (st.tab === 'cash') return ['cash', '+ Transaksi']; if (st.tab === 'pph') return ['pph', '+ Bukti potong']; if (st.tab === 'ppn') return ['ppn', '+ Faktur']; if (st.tab === 'pay') return ['payroll', '+ Karyawan'];
@@ -852,6 +871,8 @@
     // from another tab it opens today's daily task first, so what is sent is what is on screen
     chat: () => { if (st.tab !== 'task') { st.ym = today().slice(0, 7); st.day = today(); go('task'); } sendChat().catch((e) => toast(e.message, true)); },
     set: (b) => { st[b.dataset.key] = b.dataset.id; if (b.dataset.key !== 'f') { st.q = ''; st.f = 'all'; } draw(); },
+    // the current month, or the last month of that year with income, or January
+    lkYear: (b) => { const y = b.dataset.id, v = lkOf(y).is?.[0]?.v || [], last = v.reduce((a, x, i) => (x ? i : a), 0); st.ym = y === today().slice(0, 4) && !last ? today().slice(0, 7) : `${y}-${String(last + 1).padStart(2, '0')}`; st.day = ''; draw(); },
     mon: (b) => { st.ym = b.dataset.id; st.day = ''; draw(); }, month: (b) => { st.ym = addMonth(st.ym, +b.dataset.id); st.day = ''; draw(); },
     day: (b) => { st.day = shiftDay(taskDay(), +b.dataset.id); st.ym = st.day.slice(0, 7); draw(); }, today: () => { st.day = today(); st.ym = st.day.slice(0, 7); draw(); }, allDays: () => { st.day = ''; draw(); },
     acc: (b) => { st.acc = b.dataset.id; draw(); }, bank: (b) => bankForm(b.dataset.id), quick: (b) => quickAdd(b.closest('tr')), staff: () => staffList(), csv: () => exportCsv(),
