@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node lib/stamp.js",
   "outputDirectory": "public",
   "regions": ["dub1"],
   "cleanUrls": false,

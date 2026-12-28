@@ -33,6 +33,8 @@ ada, server pakai Supabase.
 Catatan: `service_role` key rahasia (akses penuh database). Taruh hanya di env Vercel, jangan di kode/GitHub.
 Restore backup online dibatasi ±4,5 MB per request oleh Vercel.
 
+Saat deploy, `lib/stamp.js` memberi `?v=` ke semua script dan CSS supaya browser tidak memakai versi lama.
+
 `"regions": ["dub1"]` di `vercel.json` (Dublin) harus sama dengan lokasi database Supabase (`eu-west-1`, Irlandia). Kalau database pindah, ganti juga region ini, karena tiap request membaca database beberapa kali.
 
 ## Chat tim (`/reporting`)

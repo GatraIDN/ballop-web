@@ -46,7 +46,8 @@ label input, label textarea, label select { font-weight: 400; font-size: 14px; }
 .grp .ib { width: 26px; height: 26px; }
 .grp svg { width: 15px; height: 15px; }
 .grp > span { margin-right: auto; }
-.grp.sub { padding-top: 10px; }
+.fw + .fw, .in + .fw { border-top: 1px solid var(--line); }
+.fw { padding: 3px 0; }
 .fold { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 8px; border-radius: 10px; text-align: left; }
 .fold:hover { background: var(--soft-2); }
 .fold b { flex: 1; min-width: 0; font-weight: 700; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -60,7 +61,8 @@ label input, label textarea, label select { font-weight: 400; font-size: 14px; }
 .rw { position: relative; }
 .rw.has .room { padding-right: 36px; }
 .dots { position: absolute; right: 4px; top: 50%; width: 28px; height: 32px; margin-top: -16px; }
-.dots svg { stroke-width: 3; }
+.dots:not(.add) svg { stroke-width: 3; }
+.fw .dots { top: 50%; }
 .room.on + .dots { color: #fff; background: none; }
 .room.on + .dots:hover { background: #2f2f33; }
 .pop { position: fixed; z-index: 20; width: 190px; padding: 5px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .14); }
@@ -194,3 +196,8 @@ dialog .foot { display: flex; justify-content: flex-end; gap: 8px; }
   .ib { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* with a mouse the three dots show on hover; on a touch screen they are always there */
+@media (hover: hover) {
+  .rw .dots:not(.add) { opacity: 0; }
+  .rw:hover .dots, .rw:focus-within .dots { opacity: 1; }
+}

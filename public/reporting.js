@@ -95,7 +95,7 @@
   const folders = () => [...S.folders].sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
   // open or closed is remembered per browser; the folders everyone needs daily start open
   const foldKey = 'ballopChatFolders', foldSet = () => { try { return JSON.parse(LS.get(foldKey)) || {}; } catch { return {}; } };
-  const isOpen = (id) => foldSet()[id] ?? ['s00', 's02'].includes(id);
+  const isOpen = (id) => foldSet()[id] ?? ['s00', 's02', 'loose', 'dm'].includes(id);
   const setOpen = (id, on) => { LS.set(foldKey, JSON.stringify({ ...foldSet(), [id]: on })); drawRooms(); };
   function drawRooms() {
     if ($('#find').value.trim().length > 1) return;
@@ -104,14 +104,18 @@
     const pos = (r) => { const i = order.indexOf(r.id); return i < 0 ? 99 : i; };
     top.sort((a, b) => pos(a) - pos(b) || a.name.localeCompare(b.name));
     const dms = sorted().filter((r) => r.kind === 'dm' && (r.lastAt || r.id === room));
+    // one section: its header opens and closes it. more = the button at the right (menu or plus)
+    const section = (f, list, empty, more = '') => {
+      const shut = !isOpen(f.id), n = list.reduce((a, r) => a + r.unread, 0);
+      return `<div class="rw fw${more ? ' has' : ''}"><button type="button" class="fold" data-fold="${esc(f.id)}" aria-expanded="${!shut}">${svg(IC.fold)}<b>${esc(f.name)}</b>${shut && n ? `<i class="n" aria-label="${n} belum dibaca">${n > 99 ? '99+' : n}</i>` : ''}${svg(IC.down)}</button>${more}</div>
+        ${shut ? '' : `<div class="in">${list.map(roomBtn).join('') || `<p class="muted none">${empty}</p>`}</div>`}`;
+    };
     const folderHtml = (f) => {
       const list = top.filter((r) => r.folder === f.id); if (!list.length && !admin()) return '';
-      const shut = !isOpen(f.id), n = list.reduce((a, r) => a + r.unread, 0);
-      return `<div class="rw fw${admin() ? ' has' : ''}"><button type="button" class="fold" data-fold="${esc(f.id)}" aria-expanded="${!shut}">${svg(IC.fold)}<b>${esc(f.name)}</b>${shut && n ? `<i class="n" aria-label="${n} belum dibaca">${n > 99 ? '99+' : n}</i>` : ''}${svg(IC.down)}</button>${admin() ? `<button type="button" class="ib dots" data-fmenu="${esc(f.id)}" aria-haspopup="menu" title="Menu folder" aria-label="Menu folder ${esc(f.name)}">${svg(IC.dots)}</button>` : ''}</div>
-        ${shut ? '' : `<div class="in">${list.map(roomBtn).join('') || '<p class="muted none">Folder masih kosong</p>'}</div>`}`;
+      return section(f, list, 'Folder masih kosong', admin() ? `<button type="button" class="ib dots" data-fmenu="${esc(f.id)}" aria-haspopup="menu" title="Menu folder" aria-label="Menu folder ${esc(f.name)}">${svg(IC.dots)}</button>` : '');
     };
     const loose = top.filter((r) => !r.folder);
-    const html = `<div class="grp"><span>Folder & topik</span>${admin() ? `<button class="ib" type="button" data-new="folder" title="Buat folder" aria-label="Buat folder">${svg(IC.fold)}</button>` : ''}${plus('room', 'Buat topik')}</div>${folders().map(folderHtml).join('')}${loose.length && S.folders.length ? '<div class="grp sub">Tanpa folder</div>' : ''}${loose.map(roomBtn).join('')}<div class="grp">Chat pribadi${plus('dm', 'Mulai chat')}</div>${dms.map(roomBtn).join('') || '<p class="muted" style="padding:4px 8px;font-size:13px">Belum ada chat pribadi.</p>'}`;
+    const html = `<div class="grp"><span>Folder & topik</span>${admin() ? `<button class="ib" type="button" data-new="folder" title="Buat folder" aria-label="Buat folder">${svg(IC.fold)}</button>` : ''}${plus('room', 'Buat topik')}</div>${folders().map(folderHtml).join('')}${loose.length ? section({ id: 'loose', name: 'Tanpa folder' }, loose, '') : ''}${section({ id: 'dm', name: 'Chat pribadi' }, dms, 'Belum ada chat pribadi', plus('dm', 'Mulai chat').replace('class="ib"', 'class="ib dots add"'))}`;
     if (drawRooms.last !== html || !$('#rooms').children.length) { const y = $('#rooms').scrollTop; $('#rooms').innerHTML = html; $('#rooms').scrollTop = y; drawRooms.last = html; }
     const n = S.rooms.reduce((a, r) => a + r.unread, 0);
     if (panel) parent.postMessage({ ballopUnread: n }, location.origin);
