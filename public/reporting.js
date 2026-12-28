@@ -34,7 +34,7 @@
   // ---------- login ----------
   function logout() {
     token = ''; SS.set(''); clearTimeout(timer); gen++;
-    S = null; room = ''; msgs = new Map(); drafts.clear(); old.clear(); pics.clear(); reply = edit = pinned = null; infoOpen = false;
+    S = null; room = ''; msgs = new Map(); drafts.clear(); files.clear(); old.clear(); pics.clear(); reply = edit = pinned = null; infoOpen = false;
     ['#chat', '#rooms', '#info', '#meBox'].forEach((s) => { $(s).innerHTML = ''; });
     $$('dialog, .pop').forEach((d) => d.remove());
     $('#find').value = ''; $('#info').hidden = true; $('#app').className = 'app'; document.title = 'BALLOP Reporting';
@@ -248,8 +248,8 @@
     drawList.last = '';
     c.innerHTML = `<header class="top"><button class="ib back" type="button" id="back" aria-label="Kembali">${svg(IC.back)}</button><div><h1>${esc(title(r))}</h1><p>${esc(headText(r))}</p></div><button class="ib${infoOpen ? ' on' : ''}" type="button" id="infoBtn" title="Anggota dan file" aria-label="Anggota dan file">${svg(IC.info)}</button></header>
       <div class="pin" id="pin" hidden></div><div class="list" id="list" aria-live="polite"><div class="empty">Memuat…</div></div><button type="button" class="btn sm down" id="down" hidden>Ke pesan terbaru</button>
-      ${canWrite() ? `<form class="write" id="write"><div class="menu" id="menu" hidden></div><div class="box"><div id="ctx"></div><textarea id="text" rows="1" maxlength="8000" placeholder="Tulis pesan ke ${esc(title(r))}" aria-label="Pesan"></textarea>
-        <div class="row"><label class="ib" title="Kirim file" style="cursor:pointer">${svg(IC.clip)}<input type="file" id="file" multiple hidden aria-label="Kirim file"></label><span class="muted" id="up" style="font-size:12.5px" role="status"></span><button class="btn primary sm" id="send">Kirim</button></div></div></form>` : '<p class="muted" style="padding:14px 18px;border-top:1px solid var(--line)">Akun ini hanya bisa melihat.</p>'}`;
+      ${canWrite() ? `<form class="write" id="write"><div class="menu" id="menu" hidden></div><div class="box"><div id="ctx"></div><div id="atts" class="atts"></div><textarea id="text" rows="1" maxlength="8000" placeholder="Tulis pesan ke ${esc(title(r))}" aria-label="Pesan"></textarea>
+        <div class="row"><label class="ib" title="Lampirkan file" style="cursor:pointer">${svg(IC.clip)}<input type="file" id="file" multiple hidden aria-label="Lampirkan file"></label><span class="muted" id="up" style="font-size:12.5px" role="status"></span><button class="btn primary sm" id="send">Kirim</button></div></div></form>` : '<p class="muted" style="padding:14px 18px;border-top:1px solid var(--line)">Akun ini hanya bisa melihat.</p>'}`;
     $('#back').onclick = () => { keepDraft(); gen++; room = ''; history.replaceState(null, '', location.pathname); $('#app').classList.remove('open'); closeInfo(); drawRooms(); drawChat(); };
     $('#infoBtn').onclick = () => { infoOpen = !infoOpen; if (infoOpen) drawInfo(); else closeInfo(); $('#infoBtn').classList.toggle('on', infoOpen); };
     $('#down').onclick = () => { const l = $('#list'); l.scrollTop = l.scrollHeight; };
@@ -304,7 +304,7 @@
   const mentionsIn = (t) => mentionable().filter((p) => t.toLowerCase().includes(`@${p.name.toLowerCase()}`)).map((p) => p.id);
   function writer() {
     const t = $('#text'), menu = $('#menu');
-    t.value = drafts.get(room) || ''; grow();
+    t.value = drafts.get(room) || ''; grow(); drawFiles();
     if (innerWidth > 760) t.focus();
     let at = -1, pickI = 0, found = [];
     const close = () => { menu.hidden = true; at = -1; };
@@ -329,44 +329,64 @@
       if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('#write').requestSubmit(); }
     });
     t.addEventListener('blur', close);
-    t.addEventListener('paste', (e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); sendFiles(f); } });
-    $('#file').addEventListener('change', (e) => { const f = [...e.target.files]; e.target.value = ''; sendFiles(f); });
+    t.addEventListener('paste', (e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } });
+    $('#file').addEventListener('change', (e) => { const f = [...e.target.files]; e.target.value = ''; addFiles(f); });
     $('#write').addEventListener('submit', (e) => {
       e.preventDefault(); close();
-      const text = t.value.trim(), g = gen, id = room, was = edit;
-      if (sending || (!text && !(was && was.file))) return;
+      const text = t.value.trim(), g = gen, id = room, was = edit, list = was ? [] : [...(files.get(id) || [])];
+      if (sending || (!text && !list.length && !(was && was.file))) return;
+      const say = (x) => { if (g === gen && $('#up')) $('#up').textContent = x; };
       sending = true; $('#send').disabled = true;
       tryDo(async () => {
-        const m = await post(was ? { a: 'edit', id: was.id, text, mentions: mentionsIn(text) } : { a: 'send', room: id, text, replyTo: reply?.id, mentions: mentionsIn(text) });
-        if (!was) drafts.delete(id);
-        if (g !== gen) return;
-        // what was typed while sending stays
-        if (t.value.trim() === text) t.value = '';
-        edit = reply = null; drawCtx(); grow(); put(m); if (!was) { $('#list').scrollTop = $('#list').scrollHeight; }
-      }).finally(() => { sending = false; if ($('#send')) $('#send').disabled = false; });
+        const to = reply?.id, asked = mentionsIn(text);
+        // one message holds one file: the text goes with the first, more files follow as their own messages
+        for (let i = 0; i < Math.max(1, list.length); i++) {
+          const f = list[i], first = i === 0;
+          if (f) say(list.length > 1 ? `Mengirim ${i + 1} dari ${list.length}…` : 'Mengirim…');
+          const file = f && await upload(id, f);
+          const m = await post(was ? { a: 'edit', id: was.id, text, mentions: asked } : { a: 'send', room: id, text: first ? text : '', file, replyTo: first ? to : undefined, mentions: first ? asked : [] });
+          if (f) unfile(id, f);
+          if (first && !was) drafts.delete(id);
+          if (g !== gen) continue;
+          // what was typed while sending stays
+          if (first) { if (t.value.trim() === text) t.value = ''; edit = reply = null; drawCtx(); grow(); }
+          put(m); if (!was) $('#list').scrollTop = $('#list').scrollHeight;
+        }
+      }).finally(() => { sending = false; say(''); if ($('#send')) $('#send').disabled = false; });
     });
   }
-  async function sendFiles(files) {
-    if (!files.length || !canWrite() || !room) return;
-    const id = room, r = reply?.id; let i = 0;
-    const say = (t) => { if (room === id && $('#up')) $('#up').textContent = t; };
-    for (const f of files) {
-      say(`Mengirim ${f.name} (${++i}/${files.length})…`);
-      await tryDo(async () => {
-        if (f.size > S.maxFile) throw new Error(`${f.name}: file maksimal ${size(S.maxFile)}`);
-        const type = f.type || 'application/octet-stream', to = await post({ a: 'upload', room: id, type, size: f.size });
-        const up = await fetch(to.uploadUrl, { method: 'PUT', headers: { 'Content-Type': type, 'x-upsert': 'false' }, body: f });
-        if (!up.ok) throw new Error(`${f.name} gagal diupload (${up.status})`);
-        const m = await post({ a: 'send', room: id, file: { path: to.path, name: f.name, type }, replyTo: i === 1 ? r : undefined });
-        if (room === id) { if (r && reply?.id === r) { reply = null; drawCtx(); } put(m); $('#list').scrollTop = $('#list').scrollHeight; }
-      });
-    }
-    say('');
+  // files wait in the message box until Kirim, per room
+  const files = new Map();
+  function addFiles(list) {
+    if (!list.length || !canWrite() || !room) return;
+    const big = list.filter((f) => f.size > S.maxFile), ok = list.filter((f) => f.size && f.size <= S.maxFile);
+    if (big.length) tryDo(async () => { throw new Error(`${big[0].name}: file maksimal ${size(S.maxFile)}`); });
+    if (edit) { edit = null; $('#text').value = drafts.get(room) || ''; drawCtx(); grow(); }
+    files.set(room, [...(files.get(room) || []), ...ok]); drawFiles(); $('#text').focus();
+  }
+  function unfile(id, f) { const l = (files.get(id) || []).filter((x) => x !== f); if (l.length) files.set(id, l); else files.delete(id); if (room === id) drawFiles(); }
+  function drawFiles() {
+    const el = $('#atts'); if (!el) return;
+    $$('img', el).forEach((i) => URL.revokeObjectURL(i.src));
+    el.innerHTML = '';
+    (files.get(room) || []).forEach((f) => {
+      const x = document.createElement('div'), id = room; x.className = 'att';
+      x.innerHTML = `${/^image\/(png|jpe?g|webp|gif|avif)$/.test(f.type) ? '<img alt="">' : `<i>${esc((f.name.match(/\.(\w{1,4})$/)?.[1] || 'file').toUpperCase())}</i>`}<span><b>${esc(f.name)}</b><small>${size(f.size)}</small></span><button type="button" class="ib" aria-label="Batal kirim ${esc(f.name)}" title="Batal kirim">${svg(IC.x)}</button>`;
+      if ($('img', x)) $('img', x).src = URL.createObjectURL(f);
+      $('button', x).onclick = () => { if (!sending) unfile(id, f); };
+      el.append(x);
+    });
+  }
+  async function upload(id, f) {
+    const type = f.type || 'application/octet-stream', to = await post({ a: 'upload', room: id, type, size: f.size });
+    const up = await fetch(to.uploadUrl, { method: 'PUT', headers: { 'Content-Type': type, 'x-upsert': 'false' }, body: f });
+    if (!up.ok) throw new Error(`${f.name} gagal diupload (${up.status})`);
+    return { path: to.path, name: f.name, type };
   }
   const C = $('#chat');
   C.addEventListener('dragover', (e) => { if (room && S && canWrite() && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); C.classList.add('drop'); } });
   C.addEventListener('dragleave', (e) => { if (!C.contains(e.relatedTarget)) C.classList.remove('drop'); });
-  C.addEventListener('drop', (e) => { if (!C.classList.contains('drop')) return; e.preventDefault(); C.classList.remove('drop'); sendFiles([...e.dataTransfer.files]); });
+  C.addEventListener('drop', (e) => { if (!C.classList.contains('drop')) return; e.preventDefault(); C.classList.remove('drop'); addFiles([...e.dataTransfer.files]); });
 
   // ---------- right: members and files ----------
   const closeInfo = () => { infoOpen = false; $('#info').hidden = true; $('#app').classList.remove('with-info'); $('#infoBtn')?.classList.remove('on'); };

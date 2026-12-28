@@ -45,6 +45,9 @@ Saat deploy, `lib/stamp.js` memberi `?v=` ke semua script dan CSS supaya browser
 
 Akun dan role sama dengan admin. Topik "Umum" untuk semua, topik divisi untuk role-nya + admin, topik privat dan chat pribadi hanya anggotanya.
 Tombol **Kirim daily report** di daily task tiap divisi (Finance: tab Daily task) mengirim teks + PDF ke topik divisi.
+File yang dilampirkan di chat menunggu di kotak ketik sampai Kirim; teks ikut di pesan file pertama.
+
+Finance (`public/admin-fin.js`): klik sel di tabel untuk mengubah (Enter simpan, Tab ke sel berikutnya, Esc batal), tersimpan otomatis, bisa di-Urungkan. Kalau dua orang menyimpan bersamaan, perubahan digabung per baris. Baris total laba rugi dan neraca dihitung otomatis (`TOTALS`).
 
 Sebelum online: jalankan `supabase/chat.sql` di Supabase > SQL Editor (tabel `chat_*` dan bucket privat `chat`). Isi chat dan filenya tidak ikut tombol backup.
 

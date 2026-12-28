@@ -201,3 +201,9 @@ dialog .foot { display: flex; justify-content: flex-end; gap: 8px; }
   .rw .dots:not(.add) { opacity: 0; }
   .rw:hover .dots, .rw:focus-within .dots { opacity: 1; }
 }
+/* files waiting in the message box */
+.atts { display: flex; flex-wrap: wrap; gap: 6px; } .atts:not(:empty) { padding: 4px 4px 6px; }
+.att { display: flex; align-items: center; gap: 9px; max-width: min(280px, 100%); padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font-size: 13px; }
+.att img, .att > i { flex: none; width: 36px; height: 36px; border-radius: 7px; object-fit: cover; } .att > i { display: grid; place-items: center; background: var(--ink); color: #fff; font: 700 10px Inter, sans-serif; }
+.att span { min-width: 0; display: grid; } .att b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .att small { color: var(--muted); }
+.att .ib { width: 26px; height: 26px; flex: none; }
