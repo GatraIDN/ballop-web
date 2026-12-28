@@ -54,13 +54,40 @@ Semua yang dipakai adalah **file atau data terbaru yang di-download/diambil lang
    Export) tiap hari; kalau belum ada, minta. `python -X utf8 -I tools/daily/pickpack-xlsx.py "<xlsx>" <scratchpad>/ppmoves.json`
    → `node --env-file=.env tools/import-pickpack.js <scratchpad>/ppmoves.json` dry run → `--write`. Menu Riwayat gudang
    membaca kv `ppmoves` (user tidak perlu upload).
+7c. **Google Sheet "BALLOP Work Plan" › tab `Ads Summary`** (wajib tiap hari, permintaan user 2026-12-28). Ikuti
+   "Update Ads Summary harian" di bawah. Jalankan setelah langkah 3 dan 5, karena angkanya diambil dari DB.
 8. **Laporan akhir** ke user: tabel per langkah, angka (order baru, omzet, spend, saldo, SKU stok yang berubah),
    dan daftar yang dilewati atau perlu dicek.
+
+## Google Sheet utama = "BALLOP Work Plan" (database daily work Ballop, permintaan user 2026-12-28)
+https://docs.google.com/spreadsheets/d/1HLvts7vcQRgEWT0jN-3vou1QxZdr30kGvedqqyWpVNM/edit
+Semua catatan kerja harian Ballop yang perlu Google Sheet masuk ke sini, jangan bikin sheet baru. Tab yang diisi Claude:
+`Ads Summary` (gid 139861599, tiap hari) dan `Campaign` (gid 1880852009, tiap submit campaign). Tab lain
+(Overview, Work Plan, Timeline, Decisions, Data Check, Budget, January Calendar, Content Plan, Price) hanya diubah kalau user minta.
+Tulis lewat konektor Google Sheets (`update_values`), tanpa browser.
+
+## Update Ads Summary harian
+Kolom C = tanggal 1, D = tanggal 2, dst (tanggal 28 = AD). Isi mulai **hari terakhir yang sudah terisi** (biasanya baru
+sebagian hari, jadi ditimpa) sampai hari ini. Hari yang lebih lama jangan diubah.
+- **Baris 8-11 (spending, sampai hari ini)** dan **22, 23, 28, 29 (QTY & GMV, sampai kemarin)**:
+  `node --env-file=.env tools/daily/ads-summary.js <dari> <sampai>` mencetak isi per baris. QTY/GMV = order tanpa yang batal per tanggal
+  order; Shopee = net + diskon Shopee; TikTok tanpa order Tokopedia.
+- **Baris 18-21 (Shopee, sampai kemarin)**, dari tab `seller.shopee.co.id/datacenter/overview`: fetch
+  `/api/mydata/v3/dashboard/key-metrics/?start_time=<unix 00:00 WIB>&end_time=<+86400>&period=day&fetag=fetag` per hari (URL harus string).
+  Visitor = `hybrid_uv`, Click = `product_clicks`, CTR = `product_clicks / shop_pv`, Conversion = `shop_uv_to_confirmed_buyers_rate`.
+  B20 dan B21 = rumus yang sama dengan `period=month`, tanggal 1 sampai kemarin.
+- **Baris 24-27 (TikTok, sampai kemarin)**, dari `seller-id.tokopedia.com/compass/data-overview?shop_region=ID&platform_data_source=shop`:
+  bungkus fetch/XHR, pilih tanggal 1 sampai kemarin di Metrik utama, baca respons `us_overview_day_trend` (`data[0].intervals[].rows[0].values`).
+  Visitor = 6071, Click = 8018, CTR = 8018 / 8016, Conversion = 6073. B26 = total 8018 / total 8016.
+- CTR dan conversion ditulis sebagai pecahan (0,0456 = 4,56%). **Jangan timpa rumus**: kolom B selain B20, B21, B26, dan baris 12.
+- Setelah menulis, baca ulang kolomnya dan cocokkan. ID metrik bisa berubah: cek dulu dengan hari yang sudah terisi.
+- Ganti bulan: tab ini khusus Desember 2026. Awal bulan duplikat tab-nya jadi `Ads Summary <Bulan YYYY>`, kosongkan angkanya, ganti
+  judul, tanggal, hari, minggu, dan kategori, lalu catat gid barunya di sini. Tab bulan lama jangan dihapus.
 
 ## Submit campaign Shopee
 Kalau user minta submit campaign/promo Shopee: ikuti **`campaign-shopee-ballop.md`**.
 Ringkas: stok dashboard > 15, rekomendasi Shopee >= net price (kolom K sheet harga), stok promo = minimal sesi (maks. 10),
-semua hasil (termasuk yang dilewati) dicatat di Google Sheet "Ballop - Log Campaign Shopee". Hemat token: tanpa screenshot.
+yang disubmit dicatat di "BALLOP Work Plan" tab `Campaign`, yang dilewati di "Ballop - Log Campaign Shopee" tab `Skip`. Hemat token: tanpa screenshot.
 
 ## Repo & deploy
 - Repo `D:\Claude\ballop-web` → GitHub `GatraIDN/ballop-web`, branch `main`, auto-deploy Vercel ke **ballop.web.id**.
