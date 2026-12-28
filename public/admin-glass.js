@@ -107,8 +107,6 @@
   });
   document.addEventListener('admin:ready', () => {
     clearStatus();
-    const name = $('#meBox b').textContent.trim();
-    $('#avatar').textContent = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'B';
     if (calm.matches) return;
     $$('#sideNav > *').filter((x) => !x.hidden && !x.classList.contains('folded')).forEach((x, i) => x.style.setProperty('--d', `${i * 22}ms`));
     $('#app').classList.add('gx-boot');

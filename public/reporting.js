@@ -49,11 +49,12 @@
       token = b.token; SS.set(token); await boot();
     } catch (err) { $('#le').textContent = err.message; }
   });
+  document.addEventListener('avatars', () => { if (!S) return; drawMe(); if (!$('#find').value) drawRooms(); if (room) drawList(); if (infoOpen) drawInfo(); });
   async function boot() {
     S = await api({ a: 'boot' });
     $('#login').hidden = true; $('#app').hidden = false;
     $('#report').hidden = !canWrite();
-    drawMe(); drawRooms(); drawChat();
+    drawMe(); drawRooms(); drawChat(); window.Avatars.load(token);
     const want = decodeURIComponent(location.hash.slice(1));
     if (S.rooms.some((r) => r.id === want)) open(want);
     else if (innerWidth > 760) { const r = sorted().find((x) => x.unread) || S.rooms.find((x) => x.id === 'umum') || S.rooms[0]; if (r) open(r.id); }
@@ -76,7 +77,7 @@
 
   // ---------- left: rooms ----------
   function drawMe() {
-    $('#meBox').innerHTML = `<div class="av">${esc(initials(S.me.name || S.me.username))}</div><div>${esc(S.me.name || S.me.username)}</div>
+    $('#meBox').innerHTML = `<div class="av">${window.Avatars.html(S.me.id, initials(S.me.name || S.me.username))}</div><div>${esc(S.me.name || S.me.username)}</div>
       <button class="ib${notifyOn() ? ' on' : ''}" id="bell" type="button" title="Notifikasi" aria-label="Notifikasi" aria-pressed="${notifyOn()}">${svg(IC.bell)}</button><button class="ib" id="logout" type="button" title="Keluar" aria-label="Keluar">${svg(IC.out)}</button>`;
     $('#logout').onclick = logout;
     $('#bell').onclick = async () => {
@@ -89,7 +90,7 @@
   const notifyOn = () => 'Notification' in window && Notification.permission === 'granted' && LS.get('ballopChatNotify') === '1';
   const dots = (r) => canWrite() && (r.manage || r.canLeave);
   const roomBtn = (r) => `<div class="rw${dots(r) ? ' has' : ''}"><button type="button" class="room${r.id === room ? ' on' : ''}${r.unread ? ' un' : ''}" data-room="${esc(r.id)}"${r.id === room ? ' aria-current="true"' : ''}>
-    <span class="av">${r.kind === 'dm' ? esc(initials(title(r))) : svg(r.kind === 'public' ? IC.hash : IC.lock)}</span><span><b>${esc(title(r))}</b><small>${r.lastAt ? `${esc(r.lastBy)}: ${esc(r.lastText || r.lastFile)}` : esc(r.about || 'Belum ada pesan')}</small></span>
+    <span class="av">${r.kind === 'dm' ? window.Avatars.html(r.members.length === 2 ? r.members.find((x) => x !== S.me.id) : '', initials(title(r))) : svg(r.kind === 'public' ? IC.hash : IC.lock)}</span><span><b>${esc(title(r))}</b><small>${r.lastAt ? `${esc(r.lastBy)}: ${esc(r.lastText || r.lastFile)}` : esc(r.about || 'Belum ada pesan')}</small></span>
     <span>${when(r.lastAt)}${r.unread ? `<i class="n" style="font-style:normal" aria-label="${r.unread} belum dibaca">${r.mentions ? '@' : ''}${r.unread > 99 ? '99+' : r.unread}</i>` : ''}</span></button>${dots(r) ? `<button type="button" class="ib dots${r.id === room ? ' on' : ''}" data-menu="${esc(r.id)}" aria-haspopup="menu" title="Menu topik" aria-label="Menu topik ${esc(title(r))}">${svg(IC.dots)}</button>` : ''}</div>`;
   const admin = () => canWrite() && S.me.roles.includes('admin');
   const folders = () => [...S.folders].sort((a, b) => a.name.localeCompare(b.name, 'id', { numeric: true }));
@@ -210,7 +211,7 @@
       const q = m.replyTo && !m.deleted ? msgs.get(m.replyTo) || old.get(m.replyTo) : null, mine = m.uid === S.me.id;
       const acts = m.deleted || !canWrite() ? '' : `<div class="acts"><button type="button" data-act="reply">Balas</button>${mine ? '<button type="button" data-act="edit">Edit</button>' : ''}${r.manage || r.kind === 'dm' ? `<button type="button" data-act="pin">${pinned?.id === m.id ? 'Lepas sematan' : 'Sematkan'}</button>` : ''}${mine || r.manage ? '<button type="button" data-act="delete">Hapus</button>' : ''}</div>`;
       const seen = m === lastMine ? reads.filter((x) => x.user_id !== S.me.id && x.last_id >= m.id && person(x.user_id)).map((x) => person(x.user_id).name) : [];
-      return `${newDay ? `<div class="day">${dayName(m.at)}</div>` : ''}<article class="msg${first ? ' first' : ''}${m.deleted ? ' gone' : ''}" id="m${m.id}" data-id="${m.id}" tabindex="-1">${first ? `<div class="av" aria-hidden="true">${esc(initials(m.by))}</div>` : ''}<div class="body">
+      return `${newDay ? `<div class="day">${dayName(m.at)}</div>` : ''}<article class="msg${first ? ' first' : ''}${m.deleted ? ' gone' : ''}" id="m${m.id}" data-id="${m.id}" tabindex="-1">${first ? `<div class="av" aria-hidden="true">${window.Avatars.html(m.uid, initials(m.by))}</div>` : ''}<div class="body">
         ${first ? `<div class="who"><b>${esc(m.by)}</b><time datetime="${m.at}">${hm(m.at)}</time></div>` : ''}${m.replyTo && !m.deleted ? `<button type="button" class="quote" data-goto="${m.replyTo}">${q ? `${esc(q.by)}: ${esc(short(q))}` : 'Lihat pesan yang dibalas'}</button>` : ''}
         ${m.deleted ? '<div class="txt">Pesan dihapus</div>' : `${m.text ? `<div class="txt">${rich(m)}${m.edited ? ' <time>(diedit)</time>' : ''}</div>` : ''}${m.file ? (isPic(m.file) ? `<button type="button" class="pic" data-file="${m.id}" aria-label="Buka ${esc(m.file.name)}"><img data-pic="${m.id}" alt="${esc(m.file.name)}"></button>` : fileCard(m)) : ''}`}
         ${seen.length ? `<div class="seen" title="${esc(seen.join(', '))}">Dibaca ${esc(seen.length > 3 ? `${seen.length} orang` : seen.join(', '))}</div>` : ''}</div>${acts}</article>`;
@@ -390,7 +391,7 @@
 
   // ---------- right: members and files ----------
   const closeInfo = () => { infoOpen = false; $('#info').hidden = true; $('#app').classList.remove('with-info'); $('#infoBtn')?.classList.remove('on'); };
-  const personRow = (p) => `<div class="av">${esc(initials(p.name))}</div><span>${esc(p.name)}${p.id === S.me.id ? ' (saya)' : ''}<small>${esc(roles(p))}</small></span>`;
+  const personRow = (p) => `<div class="av">${window.Avatars.html(p.id, initials(p.name))}</div><span>${esc(p.name)}${p.id === S.me.id ? ' (saya)' : ''}<small>${esc(roles(p))}</small></span>`;
   async function drawInfo() {
     const r = get(room), el = $('#info'); if (!r) { closeInfo(); return; }
     $('#app').classList.add('with-info'); el.hidden = false;

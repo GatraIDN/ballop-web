@@ -117,7 +117,9 @@
     $('#meBox').innerHTML = `<b></b><span>${u.roles.join(' · ')}</span>`;
     $('#meBox b').textContent = u.name;
     $('#accountInfo').textContent = `${u.username} · role: ${u.roles.join(', ')}`;
-    $('#accountSlot').appendChild($('#pwForm'));
+    $('#accountSlot').append($('#photoCard'), $('#pwForm'));
+    drawPhoto();
+    if (window.top === window) window.Avatars.load(token);
   }
 
   async function boot() {
@@ -711,6 +713,18 @@
   }
   $('#galFiles').addEventListener('change', (e) => { uploadGallery(e.target.files); e.target.value = ''; });
   dropZone($('#galDrop'), uploadGallery);
+
+  // ---------- profile photo ----------
+  const initials = (n) => String(n || '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'B';
+  function drawPhoto() {
+    if (!me) return;
+    const { id, name } = me.user, pic = window.Avatars.html(id, initials(name));
+    $('#avatar').innerHTML = pic; $('#photoMe').innerHTML = pic; $('#photoDel').hidden = !window.Avatars.has(id);
+    $('#photoSet').textContent = window.Avatars.has(id) ? 'Ganti foto' : 'Pasang foto';
+  }
+  document.addEventListener('avatars', drawPhoto);
+  $('#photoSet').addEventListener('click', () => window.Avatars.choose(me.user.id, token).then((ok) => ok && toast('Foto profil diganti')).catch((e) => toast(e.message, true)));
+  $('#photoDel').addEventListener('click', () => { if (confirm('Hapus foto profil?')) window.Avatars.remove(me.user.id, token).then(() => toast('Foto profil dihapus')).catch((e) => toast(e.message, true)); });
 
   // ---------- password + backup ----------
   $('#pwForm').addEventListener('submit', async (e) => {

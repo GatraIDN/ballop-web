@@ -47,6 +47,8 @@ Akun dan role sama dengan admin. Topik "Umum" untuk semua, topik divisi untuk ro
 Tombol **Kirim daily report** di daily task tiap divisi (Finance: tab Daily task) mengirim teks + PDF ke topik divisi.
 File yang dilampirkan di chat menunggu di kotak ketik sampai Kirim; teks ikut di pesan file pertama.
 
+Foto profil (`public/avatar.js`): tiap user menggantinya di Akun saya, admin juga lewat Pengguna & akses. Disimpan kecil (192 px) di kv `avatars`, ikut backup.
+
 Finance (`public/admin-fin.js`): klik sel di tabel untuk mengubah (Enter simpan, Tab ke sel berikutnya, Esc batal), tersimpan otomatis, bisa di-Urungkan. Kalau dua orang menyimpan bersamaan, perubahan digabung per baris. Baris total laba rugi dan neraca dihitung otomatis (`TOTALS`). Laporan keuangan per tahun: 2026 di dokumen `fin2_lk` sendiri, tahun berikutnya di `y2027` dst., ditambahkan otomatis.
 
 Sebelum online: jalankan `supabase/chat.sql` di Supabase > SQL Editor (tabel `chat_*` dan bucket privat `chat`). Isi chat dan filenya tidak ikut tombol backup.

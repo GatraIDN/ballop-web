@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/admin-glass.css">
   <link rel="stylesheet" href="/admin-mono.css">
   <link rel="stylesheet" href="/admin-fin.css">
+  <link rel="stylesheet" href="/avatar.css">
 </head>
 <body>
   <!-- login -->
@@ -219,6 +220,7 @@
             <button class="btn primary" type="submit">Simpan pengaturan</button>
           </form>
           <div class="settings-side">
+            <section class="card solid form" id="photoCard"><h2>Foto profil</h2><div class="av-me"><span class="u-ava xl" id="photoMe" style="--c:#0a0a0a"></span><div><button class="btn primary" type="button" id="photoSet">Ganti foto</button><button class="btn" type="button" id="photoDel" hidden>Hapus foto</button></div></div><p class="muted small">Tampil di dashboard dan chat tim.</p></section>
             <form class="card solid form" id="pwForm">
               <h2>Ganti password</h2>
               <label>Password sekarang<input type="password" name="current" autocomplete="current-password" required></label>
@@ -419,6 +421,7 @@
   <script src="/i18n-site.js"></script>
   <script src="/i18n-admin.js"></script>
   <script src="/i18n.js"></script>
+  <script src="/avatar.js"></script>
   <script src="/admin.js"></script>
   <script src="/admin-trend.js"></script>
   <script src="/admin-biz.js?v=20261221"></script>

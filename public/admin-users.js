@@ -40,7 +40,7 @@
       <div class="st-filters solid"><label class="grow">Cari<input type="search" id="uQ" placeholder="Nama atau username…" value="${esc(st.q)}"></label></div>
       <div class="u-grid">${list.map((u) => `
         <button type="button" class="u-card${u.active ? '' : ' off'}" data-uid="${esc(u.id)}">
-          <span class="u-ava" style="--c:${ROLE_COLOR[u.roles[0]] || '#8a8f99'}">${esc(initials(u))}</span>
+          <span class="u-ava" style="--c:${ROLE_COLOR[u.roles[0]] || '#8a8f99'}">${window.Avatars.html(u.id, initials(u))}</span>
           <span class="u-main"><b>${esc(u.name || u.username)}</b><small>@${esc(u.username)}</small><span class="u-roles">${u.roles.map(roleChip).join('')}</span></span>
           <span class="badge ${u.active ? 'live' : 'bad'}">${u.active ? 'Aktif' : 'Nonaktif'}</span>
         </button>`).join('') || `<p class="muted" style="grid-column:1/-1;text-align:center;padding:30px">${users.length ? 'Tidak ada pengguna di filter ini.' : 'Belum ada pengguna tim. Klik “+ Tambah pengguna”.'}</p>`}</div>`;
@@ -103,8 +103,9 @@
   function openForm(u) {
     const x = u ? structuredClone(u) : { username: '', name: '', roles: [], active: true, password: '' };
     const box = popup(`<form class="raw-card u-pop" autocomplete="off">
-      <header><span class="u-ava lg" style="--c:${ROLE_COLOR[x.roles[0]] || '#8a8f99'}">${esc(initials(x))}</span><div><span class="muted small">${u ? 'Edit pengguna' : 'Pengguna baru'}</span><h2>${esc(x.name || x.username || 'Pengguna baru')}</h2></div><button class="btn sm" type="button" data-close>✕</button></header>
+      <header><span class="u-ava lg" style="--c:${ROLE_COLOR[x.roles[0]] || '#8a8f99'}">${window.Avatars.html(x.id, initials(x))}</span><div><span class="muted small">${u ? 'Edit pengguna' : 'Pengguna baru'}</span><h2>${esc(x.name || x.username || 'Pengguna baru')}</h2></div><button class="btn sm" type="button" data-close>✕</button></header>
       <div class="raw-body">
+        ${u ? '<div class="av-row"><button class="btn sm" type="button" data-photo>Ganti foto</button><button class="btn sm" type="button" data-nophoto>Hapus foto</button></div>' : ''}
         <div class="st-form-grid">
           <label>Username (untuk login)<input name="username" value="${esc(x.username)}" autocapitalize="off" spellcheck="false"></label>
           <label>Nama<input name="name" value="${esc(x.name)}"></label>
@@ -118,6 +119,13 @@
     </form>`);
     const form = box.querySelector('form');
     form.elements.username.focus();
+    if (u) {
+      const no = form.querySelector('[data-nophoto]'), tok = () => sessionStorage.getItem('ballop-admin');
+      const show = () => { no.hidden = !window.Avatars.has(u.id); form.querySelector('.u-ava').innerHTML = window.Avatars.html(u.id, initials(u)); };
+      show();
+      form.querySelector('[data-photo]').addEventListener('click', () => window.Avatars.choose(u.id, tok()).then((ok) => { if (ok) { show(); toast('Foto diganti'); } }).catch((e) => toast(e.message, true)));
+      no.addEventListener('click', () => { if (confirm(`Hapus foto ${u.name || u.username}?`)) window.Avatars.remove(u.id, tok()).then(() => { show(); toast('Foto dihapus'); }).catch((e) => toast(e.message, true)); });
+    }
     wirePicks(form);
     form.querySelector('[data-show]').addEventListener('click', (e) => { const p = form.elements.password; p.type = p.type === 'password' ? 'text' : 'password'; e.target.textContent = p.type === 'password' ? 'Lihat' : 'Sembunyikan'; });
     form.querySelector('[data-del]')?.addEventListener('click', async () => {
@@ -144,6 +152,7 @@
     } catch (e) { toast(e.message, true); return false; }
   }
 
+  document.addEventListener('avatars', () => { if (users.length && !$('#view-users').hidden) render(); });
   document.addEventListener('admin:view', async (e) => {
     if (e.detail !== 'users' || !window.A.can('users')) return;
     try { [users, waiting] = await Promise.all([api('/api/users'), api('/api/signups')]); mark(); } catch (err) { toast(err.message, true); return; }
