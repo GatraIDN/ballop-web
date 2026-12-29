@@ -83,3 +83,9 @@ pindahkan ke tab `Campaign`. Sumber data semuanya `data/campaign-log.json`.
   Program VIP yang sudah aktif tidak punya tombol take down.
 - Draf bisa dirapikan lewat `preview/delete` dan `preview/edit` {campaign_stock}; harga di `preview/edit` diabaikan, jadi ubah harga lewat UI.
 - `get_session_list`: sesi Mall Monday dan sebagian 1.1 ada di `data.list`, bukan `general.product_session`.
+
+## Cek 2026-12-29 (tidak ada yang disubmit)
+- Jangan panggil `product/online/selector/verify` langsung: memicu captcha Shopee. Cek kelayakan lewat tombol Tambah Produk (`__add`).
+- Kolom stok di draf adalah stok tersedia toko, sama di dua sesi yang dicek (30 Des dan 15 Jan). Kalau semua varian <= 15 di satu sesi, sesi lain tidak perlu dibuka.
+- `__keep([])` lambat: hapus maksimal 3 produk per panggilan.
+- Tab `Campaign` sekarang kolom A-P (Stok Dashboard sudah tidak ada).
