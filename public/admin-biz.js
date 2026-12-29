@@ -28,7 +28,6 @@
     other: { label: 'Lainnya', color: '#8a8f99' },
   };
   const ADS_CH = {
-    meta: { label: 'Meta Ads', color: '#6250d6' },
     shopee: { label: 'Shopee Ads', color: '#eb6834' },
     tiktok: { label: 'TikTok Ads', color: '#2a78d6' },
     lazada: { label: 'Lazada Ads', color: '#e87ba4' },
@@ -37,7 +36,7 @@
     other: { label: 'Lainnya', color: '#8a8f99' },
   };
   const isGmvMax = (c) => /gmv\s*max/i.test(c || '');
-  const ADS_CAMPAIGNS = ['Product Ads Shopee', 'Shop Ads Shopee', 'Banner Ads Shopee', 'CPAS Shopee', 'GMV Max Tiktok', 'Manual Campaign Tiktok', 'Live Ads Tiktok', 'Meta Ads'];
+  const ADS_CAMPAIGNS = ['Product Ads Shopee', 'Shop Ads Shopee', 'Banner Ads Shopee', 'CPAS Shopee', 'GMV Max Tiktok', 'Manual Campaign Tiktok', 'Live Ads Tiktok'];
   const STATUS = { completed: 'Selesai', returned: 'Retur', cancelled: 'Batal' };
   const EXP_CATS = ['Gaji', 'Packaging', 'Ongkir', 'Sewa', 'Event', 'Konten / KOL', 'Operasional', 'Lainnya'];
   const DEMO = '[DEMO]';
@@ -618,8 +617,8 @@
   }
 
   // ---------- ads budget: saldo per ad account, typed from each platform ----------
-  const BUDGET = [['shopee', 'Shopee Ads', 'Saldo Iklan di Shopee Seller Centre'], ['shopeeExt', 'Shopee External Ads (Iklan Meta)', 'Meta Saldo Iklan di menu Iklan Meta Shopee'],
-    ['tiktok', 'TikTok Ads', 'Available cash balance di Payment Portfolio'], ['metaCampaign', 'Meta Ads · saldo campaign', 'Akun "Campaign Ads" di Meta Billing'], ['metaCpas', 'Meta Ads · saldo CPAS', 'Akun "CPAS Shopee" di Meta Billing']];
+  const BUDGET = [['shopee', 'Shopee Ads', 'Saldo Iklan di Shopee Seller Centre'], ['shopeeExt', 'Shopee External Ads', 'Meta Saldo Iklan di menu Iklan Meta Shopee'],
+    ['tiktok', 'TikTok Ads', 'Available cash balance di Payment Portfolio']];
   const budgetLast = () => [...(data.adbudget || [])].sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0];
   function budgetTab() {
     const list = [...(data.adbudget || [])].sort((a, b) => b.date.localeCompare(a.date));
@@ -631,15 +630,13 @@
       <div class="sec-head" style="--sec:#c2410c"><div><h2>Ads budget</h2><p>Sisa saldo tiap akun iklan, diisi dari dashboard masing-masing platform. ${L ? `Update terakhir ${fmtDate(L.date)}${L.updatedBy ? ` oleh ${esc(L.updatedBy)}` : ''}.` : 'Belum ada data.'}</p></div>${canW ? '<button class="btn sm btn-export" type="button" id="budgetAdd">+ Update saldo</button>' : ''}</div>
       <div class="kpis">
         <div class="kpi solid hero"><div class="k-label">Total saldo iklan</div><div class="k-value">${money(tot(L))}</div>${prev ? `<div class="k-delta">${fmtDate(prev.date)}: ${money(tot(prev))}</div>` : ''}</div>
-        ${BUDGET.slice(0, 3).map(card).join('')}
-        <div class="kpi solid"><div class="k-label">Meta Ads (total 2 saldo)</div><div class="k-value">${L ? money((L.metaCampaign || 0) + (L.metaCpas || 0)) : '–'}</div><div class="k-delta">campaign ${L ? money(L.metaCampaign || 0) : '–'} · CPAS ${L ? money(L.metaCpas || 0) : '–'}</div><div class="k-src">Meta Billing › Akun iklan</div></div>
-        ${BUDGET.slice(3).map(card).join('')}
+        ${BUDGET.map(card).join('')}
       </div>
       <section class="panel solid">
         <div class="panel-head"><h2>Riwayat saldo</h2><span class="muted small">${canW ? 'klik baris untuk ubah' : ''}</span></div>
         <div class="table-wrap"><table class="data">
-          <thead><tr><th>Tanggal</th>${BUDGET.map(([, l]) => `<th class="num">${esc(l.replace(' (Iklan Meta)', ''))}</th>`).join('')}<th class="num">Total</th><th>Catatan</th></tr></thead>
-          <tbody>${list.map((x) => `<tr ${canW ? `data-budget="${x.id}" style="cursor:pointer"` : ''}><td>${fmtDate(x.date)}</td>${BUDGET.map(([k]) => `<td class="num">${money(x[k] || 0)}</td>`).join('')}<td class="num"><b>${money(tot(x))}</b></td><td>${esc(x.note || '')}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Belum ada data saldo.</td></tr>'}</tbody>
+          <thead><tr><th>Tanggal</th>${BUDGET.map(([, l]) => `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Total</th><th>Catatan</th></tr></thead>
+          <tbody>${list.map((x) => `<tr ${canW ? `data-budget="${x.id}" style="cursor:pointer"` : ''}><td>${fmtDate(x.date)}</td>${BUDGET.map(([k]) => `<td class="num">${money(x[k] || 0)}</td>`).join('')}<td class="num"><b>${money(tot(x))}</b></td><td>${esc(x.note || '')}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada data saldo.</td></tr>'}</tbody>
         </table></div>
       </section>`;
   }
@@ -678,7 +675,9 @@
     const put = async (list) => { data.adbudget = await api('/api/adbudget', json('PUT', list)); close(); if (!$('#view-adbudget')?.hidden) renderBudgetPage(); else renderDashboard(); };
     $('#bgSave', box).addEventListener('click', async () => {
       const d = $('#bgDate', box).value; if (!d) { toast('Isi tanggal', true); return; }
-      const x = { id: rec?.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), date: d, note: $('#bgNote', box).value,
+      // the Meta balances are no longer shown; keep the stored ones when a record is changed
+      const old = (data.adbudget || []).find((y) => y.id === rec?.id) || (data.adbudget || []).find((y) => y.date === d) || {};
+      const x = { metaCampaign: old.metaCampaign || 0, metaCpas: old.metaCpas || 0, id: rec?.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), date: d, note: $('#bgNote', box).value,
         updatedBy: window.A.me?.user?.name || window.A.me?.user?.username || '', updatedAt: new Date().toISOString().slice(0, 16) };
       $$('[data-bg]', box).forEach((el) => { x[el.dataset.bg] = Number(el.value.replace(/[^0-9]/g, '')) || 0; });
       // one record per date: saving a date that already exists replaces it
@@ -771,7 +770,7 @@
     fee: 'Export income · jumlah potongan biaya marketplace (admin, layanan, program, transaksi)',
     orders: 'Export order · pesanan selesai + diproses · unit = jumlah pasang',
     aov: 'Omzet pesanan ÷ jumlah pesanan',
-    ads: 'Seller Centre Shopee & TikTok (GMV Max) + input manual Meta, CPAS, TikTok Ads Manager',
+    ads: 'Seller Centre Shopee & TikTok (GMV Max) + input manual TikTok Ads Manager',
     ratio: 'Penghasilan bersih ÷ GMV kotor (keduanya dari export income)',
     offline: 'Menu Penjualan offline · transaksi selesai · qty keluar',
   };
@@ -834,7 +833,7 @@
       const chs = X.channels.filter((c) => c.key !== 'offline');
       const t = chs.reduce((o, c) => { ['omzet', 'orders', 'units', 'all', 'cancelled', 'returned', 'gmv', 'net', 'fees', 'adSpend', 'adRevenue', 'margin'].forEach((k) => { o[k] += c[k] || 0; }); return o; },
         { omzet: 0, orders: 0, units: 0, all: 0, cancelled: 0, returned: 0, gmv: 0, net: 0, fees: 0, adSpend: 0, adRevenue: 0, margin: 0 });
-      // ads that belong to no sales channel (Meta, Google) still count as online ad spend
+      // ads that belong to no sales channel (e.g. Google) still count as online ad spend
       X.adOnly.forEach((x) => { t.adSpend += x.spend; t.adRevenue += x.revenue; t.margin -= x.spend; });
       t.chs = chs; t.profit = t.margin - X.m.expenses;
       return t;
@@ -858,7 +857,7 @@
       L(`GMV iklan : ${repMoney(c.adRevenue)}`),
       L(`ROAS iklan : ${repRatio(c.adSpend ? c.adRevenue / c.adSpend : NaN)}`),
       ...(S.live.sessions ? [L(`TikTok LIVE : ${repMoney(S.live.gmv)} (${num(S.live.sessions)} sesi)`)] : []),
-      ...SALDO.map(([k, l]) => { const b = budgetLast(), bk = { shopee: 'shopee', tiktok: 'tiktok', cpas: 'metaCpas' }[k]; return L(`${l} : ${saldoText(r[k] || '') || (b && b[bk] ? repMoney(b[bk]) : '-')}`); }),
+      ...SALDO.map(([k, l]) => { const b = budgetLast(), bk = { shopee: 'shopee', tiktok: 'tiktok' }[k]; return L(`${l} : ${saldoText(r[k] || '') || (b && b[bk] ? repMoney(b[bk]) : '-')}`); }),
       ...(top.length ? ['', '*Produk terlaris*', ...top.map((x, i) => `${i + 1}. ${x.name} : ${num(x.units)} pasang`)] : []),
     ].join('\n');
   }
@@ -923,7 +922,6 @@
   };
   const normChannel = (v, map) => {
     const s = String(v || '').toLowerCase();
-    if (map === ADS_CH && /(meta|facebook|fb|instagram|ig)/.test(s)) return 'meta';
     if (/shopee/.test(s)) return 'shopee';
     if (/tiktok|tik tok/.test(s)) return 'tiktok';
     if (/lazada/.test(s)) return 'lazada';
@@ -1321,7 +1319,7 @@
     const p = window.A.products[0] || { sku: 'PP-01', sizes: ['42'], price: 1499000 };
     const ex = {
       sales: [today(), 'shopee', 'INV123', p.sku, p.sizes[0] || '', 1, p.price, 0, 0, 0, 'completed', ''],
-      ads: [today(), 'meta', 'Prospecting', 250000, 40000, 900, 4, 5996000, ''],
+      ads: [today(), 'shopee', 'Product Ads Shopee', 250000, 40000, 900, 4, 5996000, ''],
       expenses: [today(), 'Packaging', 150000, 'Box + tissue'],
       stock: [today(), 'in', p.sku, p.sizes[0] || '', 20, p.cost || 650000, 'Restock'],
     }[name];
@@ -1569,12 +1567,12 @@
           data.sales.push({ id: '', date, channel: ch, orderId: `D${inv++}`, productId: p.id, size: pick(p.sizes.length ? p.sizes : ['']), qty: rnd() < 0.1 ? 2 : 1, price, discount: disc, fee: Math.round(price * feeRate), shipping: ch === 'website' ? 15000 : 0, status: rnd() < 0.04 ? 'returned' : 'completed', note: DEMO });
         }
       });
-      [['meta', 180000, 1.4], ['shopee', 120000, 3.2], ['tiktok', 150000, 2.6]].forEach(([ch, base, roas]) => {
+      [['shopee', 120000, 3.2], ['tiktok', 150000, 2.6]].forEach(([ch, base, roas]) => {
         const spend = Math.round(base * boost * (0.7 + rnd() * 0.6) / 1000) * 1000;
-        const impressions = Math.round(spend / (ch === 'meta' ? 25 : 18));
+        const impressions = Math.round(spend / 18);
         const clicks = Math.round(impressions * (0.009 + rnd() * 0.012));
         const revenue = Math.round(spend * roas * (0.6 + rnd() * 0.8) / 1000) * 1000;
-        data.ads.push({ id: '', date, channel: ch, campaign: ch === 'meta' ? 'Prospecting Padel' : ch === 'shopee' ? 'Iklan Pencarian' : 'Live + Video Shopping', spend, impressions, clicks, orders: Math.round(revenue / 1350000), revenue, note: DEMO });
+        data.ads.push({ id: '', date, channel: ch, campaign: ch === 'shopee' ? 'Iklan Pencarian' : 'Live + Video Shopping', spend, impressions, clicks, orders: Math.round(revenue / 1350000), revenue, note: DEMO });
       });
       if (d % 15 === 0) data.expenses.push({ id: '', date, category: pick(['Packaging', 'Konten / KOL', 'Event', 'Operasional']), amount: Math.round((300000 + rnd() * 1500000) / 1000) * 1000, note: DEMO });
     }

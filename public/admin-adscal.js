@@ -12,17 +12,25 @@
   const st = { month: today().slice(0, 7) };
   const est = { range: 'mtd', from: '', to: '', limit: 150 };
 
-  // "By date" table (spend, revenue, ROAS, … per day): used by the ads PDF and the summary PDF
-  function adsByDate(rows, title = 'By date') {
-    const P = window.PdfReport, zero = () => ({ spend: 0, revenue: 0, orders: 0, clicks: 0 }), g = {}, tot = zero();
-    rows.forEach((a) => [g[a.date] = g[a.date] || zero(), tot].forEach((x) => Object.keys(x).forEach((k) => { x[k] += a[k] || 0; })));
+  // "By date" table (spend split into Shopee, TikTok/Tokopedia and the rest, revenue, ROAS, … per day): used by the ads PDF and the summary PDF.
+  // A period over more than one month gets the same table per month below it
+  function adsByDate(rows, title = 'By date', monthly = false) {
+    const P = window.PdfReport, zero = () => ({ spend: 0, revenue: 0, orders: 0, clicks: 0, shopee: 0, tiktok: 0, others: 0 }), g = {}, tot = zero();
+    const keyOf = (a) => (monthly ? a.date.slice(0, 7) : a.date), label = (k) => (monthly ? P.longDate(`${k}-01`).replace(/^1 /, '') : P.longDate(k).replace(/([A-Z][a-z]{2})[a-z]+/, '$1'));
+    rows.forEach((a) => [g[keyOf(a)] = g[keyOf(a)] || zero(), tot].forEach((x) => {
+      ['spend', 'revenue', 'orders', 'clicks'].forEach((k) => { x[k] += a[k] || 0; });
+      x[a.channel === 'shopee' || a.channel === 'tiktok' ? a.channel : 'others'] += a.spend || 0;
+    }));
+    const split = (x) => [P.rp(x.shopee), P.rp(x.tiktok), ...(tot.others ? [P.rp(x.others)] : [])];
     const line = (x) => [P.rp(x.revenue), x.spend && x.revenue > 0 ? `${(x.revenue / x.spend).toLocaleString('en-US', { maximumFractionDigits: 2 })}×` : '–', P.num(x.orders), x.orders ? P.rp(x.spend / x.orders) : '–', P.num(x.clicks)];
     return `${P.h2(title, 'all campaigns combined')}
-      ${P.table([['Date'], ['Spend', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['Clicks', 1]],
-        Object.keys(g).sort().map((d) => [P.longDate(d), `<b>${P.rp(g[d].spend)}</b>`, ...line(g[d])]), ['Total', P.rp(tot.spend), ...line(tot)])}`;
+      <style>.ads-by td { font-size: 9px; padding-left: 4px; padding-right: 4px; white-space: nowrap; } .ads-by th { font-size: 7.5px; padding-left: 4px; padding-right: 4px; }</style>
+      <div class="ads-by">${P.table([[monthly ? 'Month' : 'Date'], ['Shopee spend', 1], ['TikTok/<br>Tokopedia spend', 1], ...(tot.others ? [['Other spend', 1]] : []), ['Total spend', 1], ['Revenue', 1], ['ROAS', 1], ['Orders', 1], ['Cost/order', 1], ['Clicks', 1]],
+        Object.keys(g).sort().map((d) => [label(d), ...split(g[d]), `<b>${P.rp(g[d].spend)}</b>`, ...line(g[d])]), ['Total', ...split(tot), P.rp(tot.spend), ...line(tot)])}</div>
+      ${!monthly && new Set(rows.map((a) => a.date.slice(0, 7))).size > 1 ? adsByDate(rows, title.replace('date', 'month'), true) : ''}`;
   }
   // ad type of one row, shared by the PDF and the Excel export
-  const typeOf = (a) => (/dari Seller Centre/.test(a.note || '') ? (a.note || '').split(' · ')[0].replace('Iklan Produk', 'Product Ads').replace('Iklan Toko+', 'Shop Ads').replace('Iklan Live', 'Live Ads').replace('Iklan Banner', 'Banner Ads') : /cpas/i.test(a.campaign) ? 'CPAS (Meta × Shopee)' : /gmv max/i.test(a.campaign) ? 'GMV Max' : a.channel === 'meta' ? 'Meta Ads' : a.channel === 'tiktok' ? 'TikTok Ads Manager' : 'Other');
+  const typeOf = (a) => (/dari Seller Centre/.test(a.note || '') ? (a.note || '').split(' · ')[0].replace('Iklan Produk', 'Product Ads').replace('Iklan Toko+', 'Shop Ads').replace('Iklan Live', 'Live Ads').replace('Iklan Banner', 'Banner Ads') : /cpas/i.test(a.campaign) ? 'CPAS Shopee' : /gmv max/i.test(a.campaign) ? 'GMV Max' : a.channel === 'tiktok' ? 'TikTok Ads Manager' : 'Other');
 
   // ---------- PDF: one day (from the popup, may be unsaved) or a period ----------
   function adsReport(from, to, list) {

@@ -93,7 +93,7 @@ Tema: putih, kartu glass (seperti notifikasi iPhone) dan kartu solid putih denga
   harga, diskon, fee marketplace, ongkir ditanggung, status (selesai / retur / batal).
 - **Stok**: sisa per produk per ukuran = barang masuk + penyesuaian − terjual. Restock bisa sekaligus semua
   ukuran. Nilai stok pakai rata-rata harga modal restock (atau HPP produk).
-- **Iklan**: spending harian per channel (Meta, Shopee Ads, TikTok Ads, Google, Lainnya) + impresi, klik,
+- **Iklan**: spending harian per channel (Shopee Ads, TikTok Ads, Google, Lainnya) + impresi, klik,
   order dan revenue atribusi → CTR, CPC, ROAS.
 - **Biaya**: biaya operasional (gaji, packaging, event, KOL, dll), masuk ke laba rugi.
 - Semua ledger: filter, cari, klik baris untuk edit, **import/export CSV** (unduh template dulu; tanggal
